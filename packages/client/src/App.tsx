@@ -4,6 +4,7 @@ import { MapView } from "./map/MapView.tsx";
 import { clearAutosave, loadAutosave, writeAutosave } from "./state/storage.ts";
 import { initialUiState, uiReducer } from "./state/uiReducer.ts";
 import { ColonyScreen } from "./ui/ColonyScreen.tsx";
+import { DiplomacyScreen } from "./ui/DiplomacyScreen.tsx";
 import { EuropeScreen } from "./ui/EuropeScreen.tsx";
 import { KingLetter } from "./ui/KingLetter.tsx";
 import { SettlementDialog } from "./ui/SettlementDialog.tsx";
@@ -45,6 +46,7 @@ export const App = () => {
         dispatch({ type: "closeColony" });
         dispatch({ type: "closeEurope" });
         dispatch({ type: "closeSettlement" });
+        dispatch({ type: "closeDiplomacy" });
         return;
       }
       const step = KEY_STEPS[event.code];
@@ -104,6 +106,7 @@ export const App = () => {
         gold={player?.gold ?? 0}
         taxRate={player?.taxRate ?? 0}
         onEurope={() => dispatch({ type: "openEurope" })}
+        onDiplomacy={() => dispatch({ type: "openDiplomacy" })}
         onZoom={(step) => setZoomRequest((previous) => ({ step, id: (previous?.id ?? 0) + 1 }))}
         onNewGame={() => {
           setSavedGame(game);
@@ -122,6 +125,7 @@ export const App = () => {
           dispatch={dispatch}
         />
       )}
+      {ui.diplomacyOpen && <DiplomacyScreen game={game} journal={ui.journal} dispatch={dispatch} />}
       {ui.europeOpen && <EuropeScreen game={game} shipId={ui.europeShipId} journal={ui.journal} dispatch={dispatch} />}
       {player?.taxDemand != null && <KingLetter demand={player.taxDemand} currentRate={player.taxRate} dispatch={dispatch} />}
     </div>

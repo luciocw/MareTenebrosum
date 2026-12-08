@@ -6,7 +6,7 @@ Você parte da Europa com um navio e um punhado de colonos. Explora uma costa de
 
 O nome vem de *Mare Tenebrosum*, o "mar tenebroso": o nome medieval do Atlântico desconhecido, além do qual os mapas desenhavam monstros.
 
-**Status:** Fases 1 a 4 concluídas — mapa gerado por seed, navegação, névoa de guerra, colônias com produção e construção, comércio com a Europa e povos nativos. O design completo está em [`docs/GDD.md`](docs/GDD.md).
+**Status:** Fases 1 a 5 concluídas — mapa gerado por seed, navegação, névoa de guerra, colônias, comércio com a Europa, povos nativos e potências rivais com IA. O design completo está em [`docs/GDD.md`](docs/GDD.md).
 
 ---
 
@@ -101,6 +101,9 @@ MareTenebrosum/
 │   │       ├── market.ts      # Preços do mercado europeu
 │   │       ├── europe.ts      # Viagens, comércio, impostos, recrutamento
 │   │       ├── natives.ts     # Aldeias, atitude, ensino, comércio, conflito
+│   │       ├── ai.ts          # IA das potências rivais
+│   │       ├── diplomacy.ts   # Paz, guerra e tensão
+│   │       ├── combat.ts      # Combate e conquista de colônias
 │   │       ├── turn.ts        # Fim de turno e ordens de destino
 │   │       ├── fog.ts         # Névoa de guerra
 │   │       ├── save.ts        # Save versionado e validado
@@ -144,6 +147,8 @@ npm run build      # gera a versão final em packages/client/dist
 | Ir à Europa | Levar o navio ao alto-mar (leste) e tocar em "Navegar para a Europa" | Igual |
 | Porto europeu | Botão "Europa" na barra do topo | Igual |
 | Aldeia nativa | Tocar na aldeia: a unidade selecionada vai até ela e o diálogo abre | Igual |
+| Diplomacia | Botão ⚔ / "Diplomacia" na barra do topo | Igual |
+| Atacar | Com um soldado ao lado, tocar na unidade ou colônia inimiga (só em guerra) | Igual |
 
 A partida é salva automaticamente no navegador a cada ação.
 
@@ -176,6 +181,13 @@ A partida é salva automaticamente no navegador a cada ação.
 - Presentes em ouro melhoram a relação.
 - O soldado pode atacar: a vitória saqueia ouro, mas o povo inteiro passa a odiar a colônia; a derrota custa as armas.
 - Aldeias hostis atacam colônias próximas e levam bens; paliçada ou soldados na colônia repelem o ataque.
+
+### Rivais europeus (Fase 5)
+
+- Duas potências rivais, escolhidas pela seed entre Portugal, Espanha, Inglaterra, França e Holanda, chegam mais ao norte e mais ao sul e jogam pela IA: desembarcam, fundam e expandem colônias, constroem, recrutam colonos e guarnecem com soldados.
+- Relações de paz ou guerra com cada rival. Colônias perto das deles aumentam a tensão; passando do limite, o rival declara guerra. A paz só é aceita depois que a guerra esfria.
+- Combate: soldados atacam unidades e colônias inimigas. Colônia dá +50% de defesa (paliçada, +100%), colinas e florestas também ajudam. Soldado que perde fica sem armas; colônia sem soldados que perde o combate é tomada, com quem está nela.
+- Unidades e colônias estrangeiras só aparecem onde as nossas enxergam.
 
 ## Roteiro
 

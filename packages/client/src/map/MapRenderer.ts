@@ -302,6 +302,7 @@ export class MapRenderer {
     this.colonyLayer.addChild(pips);
 
     for (const colony of game.colonies) {
+      if (colony.owner !== game.currentPlayerId && !isExplored(game, game.currentPlayerId, colony.position)) continue;
       const nation = findPlayer(game, colony.owner)?.nation ?? "portugal";
       const sprite = new Sprite(colonyTexture(nation));
       sprite.position.set(colony.position.x * TILE, colony.position.y * TILE);
@@ -323,8 +324,11 @@ export class MapRenderer {
     this.unitLayer.removeChildren().forEach((child) => child.destroy());
     const nationOf = (owner: string): NationId => findPlayer(game, owner)?.nation ?? "portugal";
     const stacks = new Map<string, Unit[]>();
+    const seen = visibleTiles(game, game.currentPlayerId);
     for (const unit of game.units) {
       if (unit.carriedBy !== null || unit.work !== null || unit.europe !== null) continue;
+      // Unidades estrangeiras só aparecem onde as nossas enxergam.
+      if (unit.owner !== game.currentPlayerId && !seen.has(unit.position.y * game.map.width + unit.position.x)) continue;
       const key = `${unit.position.x},${unit.position.y}`;
       stacks.set(key, [...(stacks.get(key) ?? []), unit]);
     }
