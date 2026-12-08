@@ -6,8 +6,9 @@ import type { GameState } from "./types.ts";
 /**
  * Versão do formato de save. Suba quando o formato mudar.
  * v2: colônias, trabalho dos colonos e relatório do turno.
+ * v3: ouro, mercado, impostos, viagens à Europa e carga nos navios.
  */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 const positionSchema = z.object({ x: z.number().int(), y: z.number().int() });
 const amountsSchema = z.record(z.enum(GOODS), z.number().int());
@@ -23,8 +24,12 @@ const eventSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("colonistStarved"), colonyId: z.string() }),
   z.object({ kind: z.literal("buildingCompleted"), colonyId: z.string(), building: z.enum(BUILDINGS), level: z.number().int() }),
   z.object({ kind: z.literal("constructionNeedsTools"), colonyId: z.string(), building: z.enum(BUILDINGS), tools: z.number().int() }),
-  z.object({ kind: z.literal("goodsSpoiled"), colonyId: z.string(), good: z.enum(GOODS), amount: z.number().int() })
+  z.object({ kind: z.literal("goodsSpoiled"), colonyId: z.string(), good: z.enum(GOODS), amount: z.number().int() }),
+  z.object({ kind: z.literal("shipReachedEurope"), unitId: z.string() }),
+  z.object({ kind: z.literal("shipReachedNewWorld"), unitId: z.string() })
 ]);
+
+const marketSchema = z.record(z.enum(GOODS), z.object({ bid: z.number().int(), pressure: z.number().int() }));
 
 const gameStateSchema: z.ZodType<GameState> = z.object({
   version: z.literal(SAVE_VERSION),
@@ -40,7 +45,15 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
     z.object({
       id: z.string(),
       nation: z.enum(NATIONS),
-      explored: z.array(z.number().int().min(0).max(1))
+      explored: z.array(z.number().int().min(0).max(1)),
+      gold: z.number().int(),
+      taxRate: z.number().int().min(0).max(100),
+      market: marketSchema,
+      boycotts: z.array(z.enum(GOODS)),
+      taxDemand: z.object({ rate: z.number().int(), good: z.enum(GOODS) }).nullable(),
+      tradeVolume: z.number().int().min(0),
+      nextTaxReview: z.number().int(),
+      recruitPrice: z.number().int().positive()
     })
   ),
   currentPlayerId: z.string(),
@@ -53,7 +66,15 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
       movesLeft: z.number().int().min(0),
       carriedBy: z.string().nullable(),
       destination: positionSchema.nullable(),
-      work: z.object({ colonyId: z.string(), job: jobSchema }).nullable()
+      work: z.object({ colonyId: z.string(), job: jobSchema }).nullable(),
+      europe: z
+        .object({
+          status: z.enum(["outbound", "docked", "inbound"]),
+          turnsLeft: z.number().int().min(0),
+          returnTo: positionSchema
+        })
+        .nullable(),
+      goods: amountsSchema
     })
   ),
   nextUnitId: z.number().int().positive(),

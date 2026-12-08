@@ -4,6 +4,8 @@ import { MapView } from "./map/MapView.tsx";
 import { clearAutosave, loadAutosave, writeAutosave } from "./state/storage.ts";
 import { initialUiState, uiReducer } from "./state/uiReducer.ts";
 import { ColonyScreen } from "./ui/ColonyScreen.tsx";
+import { EuropeScreen } from "./ui/EuropeScreen.tsx";
+import { KingLetter } from "./ui/KingLetter.tsx";
 import { NewGameScreen } from "./ui/NewGameScreen.tsx";
 import { OrdersPanel } from "./ui/OrdersPanel.tsx";
 import { TopBar } from "./ui/TopBar.tsx";
@@ -40,6 +42,7 @@ export const App = () => {
     const onKey = (event: KeyboardEvent): void => {
       if (event.code === "Escape") {
         dispatch({ type: "closeColony" });
+        dispatch({ type: "closeEurope" });
         return;
       }
       const step = KEY_STEPS[event.code];
@@ -95,6 +98,9 @@ export const App = () => {
         nation={player?.nation ?? "portugal"}
         year={game.year}
         turn={game.turn}
+        gold={player?.gold ?? 0}
+        taxRate={player?.taxRate ?? 0}
+        onEurope={() => dispatch({ type: "openEurope" })}
         onZoom={(step) => setZoomRequest((previous) => ({ step, id: (previous?.id ?? 0) + 1 }))}
         onNewGame={() => {
           setSavedGame(game);
@@ -102,7 +108,9 @@ export const App = () => {
         }}
       />
       <OrdersPanel game={game} selected={selected} journal={ui.journal} dispatch={dispatch} />
-      {openColony !== null && <ColonyScreen game={game} colony={openColony} pickId={ui.colonyPickId} dispatch={dispatch} />}
+      {openColony !== null && <ColonyScreen game={game} colony={openColony} pickId={ui.colonyPickId} journal={ui.journal} dispatch={dispatch} />}
+      {ui.europeOpen && <EuropeScreen game={game} shipId={ui.europeShipId} journal={ui.journal} dispatch={dispatch} />}
+      {player?.taxDemand != null && <KingLetter demand={player.taxDemand} currentRate={player.taxRate} dispatch={dispatch} />}
     </div>
   );
 };

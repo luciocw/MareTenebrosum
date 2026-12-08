@@ -1,7 +1,11 @@
 import {
+  amountOf,
   cargoOf,
   colonyAt,
   foundColonyBlocker,
+  GOODS,
+  isHighSeas,
+  maxMoves,
   isWaterAt,
   MOVE_STEP,
   terrainAt,
@@ -11,9 +15,11 @@ import {
   type Unit
 } from "@mare/engine";
 import type { Dispatch } from "react";
-import { useTranslate, type Translate } from "../i18n/i18n.tsx";
+import { goodIcon } from "../art/goods.ts";
+import { useTranslate } from "../i18n/i18n.tsx";
 import { TERRAIN_NAME_KEYS, UNIT_NAME_KEYS } from "../i18n/names.ts";
 import type { JournalEntry, UiAction } from "../state/uiReducer.ts";
+import { Journal } from "./Journal.tsx";
 
 interface OrdersPanelProps {
   readonly game: GameState;
@@ -24,12 +30,6 @@ interface OrdersPanelProps {
 
 /** Movimento em passos inteiros (3 pontos = 1 passo). */
 const steps = (points: number): number => Math.ceil(points / MOVE_STEP);
-
-export const translateEntry = (t: Translate, entry: JournalEntry): string => {
-  const translated: Record<string, string | number> = { ...entry.params };
-  for (const [name, key] of Object.entries(entry.keyParams ?? {})) translated[name] = t(key);
-  return t(entry.key, translated);
-};
 
 /**
  * Painel inferior em forma de livro-razão: diário de bordo, a unidade
@@ -44,6 +44,8 @@ export const OrdersPanel = ({ game, selected, journal, dispatch }: OrdersPanelPr
   const colonyHere = selected === null ? null : colonyAt(game, selected.position);
   const canFound = selected !== null && foundColonyBlocker(game, selected.id) === null;
   const inPort = selected !== null && !isWaterAt(game.map, selected.position);
+  const canSailToEurope = selected !== null && UNIT_INFO[selected.kind].domain === "sea" && isHighSeas(game, selected);
+  const goodsAboard = selected === null ? [] : GOODS.filter((good) => amountOf(selected.goods, good) > 0);
   const shipsHere =
     selected === null || selected.carriedBy !== null || UNIT_INFO[selected.kind].domain !== "land"
       ? []
@@ -53,14 +55,7 @@ export const OrdersPanel = ({ game, selected, journal, dispatch }: OrdersPanelPr
 
   return (
     <footer className="ledger">
-      {journal.length > 0 && (
-        <div className="ledger__journal">
-          <span className="ledger__journal-title">{t("journal.title")}</span>
-          {journal.map((entry, index) => (
-            <p key={index}>{translateEntry(t, entry)}</p>
-          ))}
-        </div>
-      )}
+      <Journal entries={journal} />
 
       <div className="ledger__body">
         {selected === null ? (
@@ -71,7 +66,7 @@ export const OrdersPanel = ({ game, selected, journal, dispatch }: OrdersPanelPr
             <dl className="ledger__rows">
               <dt>{t("hud.moves")}</dt>
               <dd className="numeral">
-                {steps(selected.movesLeft)}/{steps(UNIT_INFO[selected.kind].moves)}
+                {steps(selected.movesLeft)}/{steps(maxMoves(game, selected))}
               </dd>
               {terrain !== null && (
                 <>
@@ -87,7 +82,12 @@ export const OrdersPanel = ({ game, selected, journal, dispatch }: OrdersPanelPr
                 <span className="ledger__cargo-title">
                   {t("hud.cargo")} <span className="numeral">{cargo.length}/{slots}</span>
                 </span>
-                {cargo.length === 0 ? (
+                {goodsAboard.map((good) => (
+                  <span key={good} className="numeral cargo-chip">
+                    <img className="pixel-icon" src={goodIcon(good)} width={14} height={14} alt="" /> {amountOf(selected?.goods ?? {}, good)}
+                  </span>
+                ))}
+                {cargo.length === 0 && goodsAboard.length === 0 ? (
                   <span className="ledger__note">{t("hud.cargoEmpty")}</span>
                 ) : (
                   cargo.map((unit) => (
@@ -109,6 +109,11 @@ export const OrdersPanel = ({ game, selected, journal, dispatch }: OrdersPanelPr
         )}
 
         <div className="ledger__actions">
+          {canSailToEurope && (
+            <button type="button" className="ink-button ink-button--primary" onClick={() => dispatch({ type: "sailToEurope" })}>
+              {t("action.sailToEurope")}
+            </button>
+          )}
           {canFound && (
             <button type="button" className="ink-button ink-button--primary" onClick={() => dispatch({ type: "foundColony" })}>
               {t("colony.found")}

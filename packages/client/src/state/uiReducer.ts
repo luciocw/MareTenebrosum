@@ -1,7 +1,19 @@
 import {
+  answerTaxDemand,
   armColonist,
   assignWork,
+  boardInEurope,
   boardShip,
+  buyGoods,
+  findPlayer,
+  leaveShipInEurope,
+  liftBoycott,
+  loadGoods,
+  purchaseUnit,
+  sailToEurope,
+  sailToNewWorld,
+  sellGoods,
+  unloadGoods,
   clearDestination,
   colonyAt,
   createGame,
@@ -26,7 +38,11 @@ import {
   unitsAt,
   unloadUnit,
   type BuildingKind,
+  type CargoError,
   type ColonyError,
+  type EuropeError,
+  type Good,
+  type UnitKind,
   type GameEvent,
   type GameState,
   type MoveError,
@@ -34,7 +50,7 @@ import {
   type Position
 } from "@mare/engine";
 import type { MessageKey } from "../i18n/ptBR.ts";
-import { buildingNameKey, GOOD_NAME_KEYS } from "../i18n/names.ts";
+import { buildingNameKey, EUROPE_PORT_KEYS, GOOD_NAME_KEYS, UNIT_NAME_KEYS } from "../i18n/names.ts";
 
 export interface JournalEntry {
   readonly key: MessageKey;
@@ -58,6 +74,9 @@ export interface UiState {
   readonly openColonyId: string | null;
   /** Colono escolhido na tela da colônia, esperando um destino. */
   readonly colonyPickId: string | null;
+  readonly europeOpen: boolean;
+  /** Navio escolhido no cais europeu para comprar e vender. */
+  readonly europeShipId: string | null;
 }
 
 export type UiAction =
@@ -82,7 +101,21 @@ export type UiAction =
   | { readonly type: "releaseWork"; readonly unitId: string }
   | { readonly type: "arm"; readonly unitId: string }
   | { readonly type: "disarm"; readonly unitId: string }
-  | { readonly type: "setConstruction"; readonly building: BuildingKind | null };
+  | { readonly type: "setConstruction"; readonly building: BuildingKind | null }
+  | { readonly type: "loadGoods"; readonly shipId: string; readonly good: Good; readonly amount: number }
+  | { readonly type: "unloadGoods"; readonly shipId: string; readonly good: Good; readonly amount: number }
+  | { readonly type: "sailToEurope" }
+  | { readonly type: "openEurope" }
+  | { readonly type: "closeEurope" }
+  | { readonly type: "chooseEuropeShip"; readonly shipId: string }
+  | { readonly type: "sell"; readonly good: Good; readonly amount: number }
+  | { readonly type: "buy"; readonly good: Good; readonly amount: number }
+  | { readonly type: "sailToNewWorld"; readonly shipId: string }
+  | { readonly type: "purchase"; readonly kind: UnitKind }
+  | { readonly type: "boardInEurope"; readonly unitId: string; readonly shipId: string }
+  | { readonly type: "leaveShipInEurope"; readonly unitId: string }
+  | { readonly type: "answerTax"; readonly accept: boolean }
+  | { readonly type: "liftBoycott"; readonly good: Good };
 
 export const initialUiState: UiState = {
   game: null,
@@ -90,15 +123,27 @@ export const initialUiState: UiState = {
   journal: [],
   focus: null,
   openColonyId: null,
-  colonyPickId: null
+  colonyPickId: null,
+  europeOpen: false,
+  europeShipId: null
 };
 
-const journalForError = (error: MoveError | ColonyError): JournalEntry[] => [{ key: `journal.${error}` }];
+type ActionError = MoveError | ColonyError | CargoError | EuropeError;
+
+const journalForError = (error: ActionError): JournalEntry[] => [{ key: `journal.${error}` }];
 
 const focusOn = (state: UiState, position: Position): CameraFocus => ({ position, id: (state.focus?.id ?? 0) + 1 });
 
 /** Traduz um evento do motor numa linha do diário de bordo. */
 const journalForEvent = (game: GameState, event: GameEvent): JournalEntry => {
+  if (event.kind === "shipReachedEurope" || event.kind === "shipReachedNewWorld") {
+    const ship = findUnit(game, event.unitId);
+    const nation = findPlayer(game, game.currentPlayerId)?.nation ?? "portugal";
+    return {
+      key: event.kind === "shipReachedEurope" ? "journal.shipReachedEurope" : "journal.shipReachedNewWorld",
+      keyParams: { ship: UNIT_NAME_KEYS[ship?.kind ?? "caravel"], port: EUROPE_PORT_KEYS[nation] }
+    };
+  }
   const colony = findColony(game, event.colonyId)?.name ?? "";
   switch (event.kind) {
     case "colonyFounded":
@@ -166,7 +211,7 @@ const tapTile = (state: UiState, game: GameState, position: Position): UiState =
 /** Aplica uma ação da tela da colônia; erro vira linha no diário. */
 const colonyAction = (
   state: UiState,
-  result: { readonly ok: true; readonly state: GameState } | { readonly ok: false; readonly error: ColonyError | MoveError },
+  result: { readonly ok: true; readonly state: GameState } | { readonly ok: false; readonly error: ActionError },
   keepPick = false
 ): UiState => {
   if (!result.ok) return { ...state, journal: journalForError(result.error) };
@@ -230,7 +275,7 @@ export const uiReducer = (state: UiState, action: UiAction): UiState => {
 
     case "endTurn": {
       const next = endTurn(game);
-      const selected = selectNext({ ...state, journal: [], openColonyId: null, colonyPickId: null }, next, null);
+      const selected = selectNext({ ...state, journal: [], openColonyId: null, colonyPickId: null, europeOpen: false }, next, null);
       const reports = next.reports.map((event) => journalForEvent(next, event));
       return { ...selected, journal: [{ key: "journal.turnBegins", params: { year: next.year } }, ...reports, ...selected.journal] };
     }
@@ -309,5 +354,65 @@ export const uiReducer = (state: UiState, action: UiAction): UiState => {
       if (state.openColonyId === null) return state;
       return colonyAction(state, setConstruction(game, state.openColonyId, action.building), true);
     }
+
+    case "loadGoods":
+      return colonyAction(state, loadGoods(game, action.shipId, action.good, action.amount), true);
+
+    case "unloadGoods":
+      return colonyAction(state, unloadGoods(game, action.shipId, action.good, action.amount), true);
+
+    case "sailToEurope": {
+      if (state.selectedUnitId === null) return state;
+      const result = sailToEurope(game, state.selectedUnitId);
+      if (!result.ok) return { ...state, journal: journalForError(result.error) };
+      return selectNext({ ...state, journal: [] }, result.state, state.selectedUnitId);
+    }
+
+    case "openEurope": {
+      const docked = game.units.find((u) => u.owner === game.currentPlayerId && u.europe?.status === "docked" && UNIT_INFO[u.kind].domain === "sea");
+      return { ...state, europeOpen: true, openColonyId: null, europeShipId: state.europeShipId ?? docked?.id ?? null, journal: [] };
+    }
+
+    case "closeEurope":
+      return { ...state, europeOpen: false };
+
+    case "chooseEuropeShip":
+      return { ...state, europeShipId: action.shipId };
+
+    case "sell":
+      if (state.europeShipId === null) return state;
+      return colonyAction(state, sellGoods(game, state.europeShipId, action.good, action.amount), true);
+
+    case "buy":
+      if (state.europeShipId === null) return state;
+      return colonyAction(state, buyGoods(game, state.europeShipId, action.good, action.amount), true);
+
+    case "sailToNewWorld": {
+      const result = sailToNewWorld(game, action.shipId);
+      if (!result.ok) return { ...state, journal: journalForError(result.error) };
+      return { ...state, game: result.state, europeShipId: state.europeShipId === action.shipId ? null : state.europeShipId };
+    }
+
+    case "purchase":
+      return colonyAction(state, purchaseUnit(game, action.kind), true);
+
+    case "boardInEurope":
+      return colonyAction(state, boardInEurope(game, action.unitId, action.shipId), true);
+
+    case "leaveShipInEurope":
+      return colonyAction(state, leaveShipInEurope(game, action.unitId), true);
+
+    case "answerTax": {
+      const demand = findPlayer(game, game.currentPlayerId)?.taxDemand ?? null;
+      const result = answerTaxDemand(game, action.accept);
+      if (!result.ok || demand === null) return state;
+      const entry: JournalEntry = action.accept
+        ? { key: "journal.taxAccepted", params: { rate: demand.rate } }
+        : { key: "journal.boycott", keyParams: { good: GOOD_NAME_KEYS[demand.good] } };
+      return { ...state, game: result.state, journal: [entry] };
+    }
+
+    case "liftBoycott":
+      return colonyAction(state, liftBoycott(game, action.good), true);
   }
 };

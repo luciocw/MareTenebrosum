@@ -1,4 +1,5 @@
 import type { NationId } from "@mare/engine";
+import { goldIcon } from "../art/goods.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
 import { Flag } from "./Flag.tsx";
 
@@ -6,17 +7,24 @@ interface TopBarProps {
   readonly nation: NationId;
   readonly year: number;
   readonly turn: number;
+  readonly gold: number;
+  readonly taxRate: number;
+  readonly onEurope: () => void;
   readonly onNewGame: () => void;
   readonly onZoom: (step: number) => void;
 }
 
-export const TopBar = ({ nation, year, turn, onNewGame, onZoom }: TopBarProps) => {
+export const TopBar = ({ nation, year, turn, gold, taxRate, onEurope, onNewGame, onZoom }: TopBarProps) => {
   const t = useTranslate();
   return (
     <header className="topbar">
       <div className="topbar__crown">
         <Flag nation={nation} scale={2} />
         <span className="topbar__nation">{t(`nation.${nation}`)}</span>
+        <span className="topbar__gold numeral" title={t("hud.gold")}>
+          <img className="pixel-icon" src={goldIcon()} width={14} height={14} alt={t("hud.gold")} /> {gold}
+        </span>
+        <span className="topbar__tax">{t("hud.tax", { rate: taxRate })}</span>
       </div>
       <div className="topbar__date">
         <span className="topbar__year">{t("hud.year", { year })}</span>
@@ -29,8 +37,12 @@ export const TopBar = ({ nation, year, turn, onNewGame, onZoom }: TopBarProps) =
         <button type="button" className="ink-button ink-button--icon" onClick={() => onZoom(1)} aria-label="+">
           +
         </button>
-        <button type="button" className="ink-button" onClick={onNewGame}>
-          {t("action.newGame")}
+        <button type="button" className="ink-button" onClick={onEurope}>
+          {t("hud.europe")}
+        </button>
+        <button type="button" className="ink-button topbar__new" onClick={onNewGame} aria-label={t("action.newGame")}>
+          <span className="label-long">{t("action.newGame")}</span>
+          <span className="label-short">{t("action.newGameShort")}</span>
         </button>
       </div>
     </header>

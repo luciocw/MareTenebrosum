@@ -1,4 +1,5 @@
 import type { BuildingKind, BuildingLevels, Good, GoodAmounts } from "./economy.ts";
+import type { Market } from "./market.ts";
 import type { NationId, Terrain, UnitKind } from "./rules.ts";
 
 export interface Position {
@@ -15,11 +16,38 @@ export interface GameMap {
 
 export type PlayerId = string;
 
+/** Pedido do Rei para subir o imposto, esperando resposta. */
+export interface TaxDemand {
+  readonly rate: number;
+  /** Bem que será boicotado se o jogador recusar. */
+  readonly good: Good;
+}
+
 export interface Player {
   readonly id: PlayerId;
   readonly nation: NationId;
   /** 1 = tile já explorado, 0 = desconhecido. Mesmo índice dos tiles. */
   readonly explored: readonly number[];
+  readonly gold: number;
+  /** Imposto sobre as vendas na Europa, em %. */
+  readonly taxRate: number;
+  readonly market: Market;
+  /** Bens que a metrópole se recusa a negociar. */
+  readonly boycotts: readonly Good[];
+  readonly taxDemand: TaxDemand | null;
+  /** Ouro bruto vendido desde o início, usado para decidir quando o Rei sobe impostos. */
+  readonly tradeVolume: number;
+  readonly nextTaxReview: number;
+  /** Preço atual para recrutar um colono na Europa. */
+  readonly recruitPrice: number;
+}
+
+/** Viagem entre o Novo Mundo e a Europa. */
+export interface Voyage {
+  readonly status: "outbound" | "docked" | "inbound";
+  readonly turnsLeft: number;
+  /** Onde o navio reaparece ao voltar ao Novo Mundo. */
+  readonly returnTo: Position;
 }
 
 /** Onde um colono trabalha dentro da colônia. */
@@ -44,6 +72,10 @@ export interface Unit {
   readonly destination: Position | null;
   /** Trabalho numa colônia, ou null se está livre no mapa. */
   readonly work: Work | null;
+  /** Viagem ou estadia na Europa, ou null se está no Novo Mundo. */
+  readonly europe: Voyage | null;
+  /** Bens no porão (só navios). */
+  readonly goods: GoodAmounts;
 }
 
 export interface Colony {
@@ -65,10 +97,12 @@ export type GameEvent =
   | { readonly kind: "colonistStarved"; readonly colonyId: string }
   | { readonly kind: "buildingCompleted"; readonly colonyId: string; readonly building: BuildingKind; readonly level: number }
   | { readonly kind: "constructionNeedsTools"; readonly colonyId: string; readonly building: BuildingKind; readonly tools: number }
-  | { readonly kind: "goodsSpoiled"; readonly colonyId: string; readonly good: Good; readonly amount: number };
+  | { readonly kind: "goodsSpoiled"; readonly colonyId: string; readonly good: Good; readonly amount: number }
+  | { readonly kind: "shipReachedEurope"; readonly unitId: string }
+  | { readonly kind: "shipReachedNewWorld"; readonly unitId: string };
 
 export interface GameState {
-  readonly version: 2;
+  readonly version: 3;
   readonly seed: number;
   readonly turn: number;
   readonly year: number;

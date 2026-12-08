@@ -1,3 +1,4 @@
+import { newPlayer } from "./europe.ts";
 import { emptyExplored } from "./fog.ts";
 import type { Terrain } from "./rules.ts";
 import type { GameMap, GameState } from "./types.ts";
@@ -27,12 +28,12 @@ export const stateFromRows = (rows: readonly string[], fullyExplored = true): Ga
   const map = mapFromRows(rows);
   const explored = fullyExplored ? map.tiles.map(() => 1) : emptyExplored(map);
   return {
-    version: 2,
+    version: 3,
     seed: 0,
     turn: 1,
     year: 1492,
     map,
-    players: [{ id: "p1", nation: "portugal", explored }],
+    players: [newPlayer("p1", { nation: "portugal", explored })],
     currentPlayerId: "p1",
     units: [],
     nextUnitId: 1,

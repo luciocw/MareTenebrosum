@@ -45,7 +45,7 @@ export const revealForPlayer = (
 /** Revela o entorno de todas as unidades de um jogador. */
 export const revealAllUnits = (state: GameState, playerId: PlayerId): GameState => {
   const byUnits = state.units
-    .filter((unit) => unit.owner === playerId && unit.carriedBy === null && unit.work === null)
+    .filter((unit) => unit.owner === playerId && unit.carriedBy === null && unit.work === null && unit.europe === null)
     .reduce((acc, unit) => revealForPlayer(acc, playerId, unit.position, UNIT_INFO[unit.kind].sight), state);
   return state.colonies
     .filter((colony) => colony.owner === playerId)
@@ -65,7 +65,7 @@ export const isExplored = (state: GameState, playerId: PlayerId, position: Posit
 export const visibleTiles = (state: GameState, playerId: PlayerId): Set<number> => {
   const eyes = [
     ...state.units
-      .filter((unit) => unit.owner === playerId && unit.carriedBy === null && unit.work === null)
+      .filter((unit) => unit.owner === playerId && unit.carriedBy === null && unit.work === null && unit.europe === null)
       .map((unit) => ({ position: unit.position, sight: UNIT_INFO[unit.kind].sight })),
     ...state.colonies
       .filter((colony) => colony.owner === playerId)

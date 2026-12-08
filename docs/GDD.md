@@ -274,8 +274,9 @@ Cada fase termina com algo jogável. A arte fica provisória até a fase 7.
 5. **Rivais:** potências com IA, diplomacia básica, combate.
 6. **Independência:** sinos, personagens, declaração, guerra final. Aqui o jogo está completo de ponta a ponta.
 7. **Acabamento:** arte final, som, tutorial, equilíbrio, UX mobile.
-8. **Lançamento:** testes fechados, lojas, Steam, página do jogo.
-9. **Expansões:** Vinland, Oceania, África.
+8. **Revisão geral (pré-MVP):** revisão completa de tudo o que foi feito — todo o código, todas as interações, UI e UX —, caça a falhas, erros e pontos fracos, melhorias e sugestões a incluir antes do MVP.
+9. **Lançamento:** testes fechados, lojas, Steam, página do jogo.
+10. **Expansões:** Vinland, Oceania, África.
 
 ## Publicação e monetização
 

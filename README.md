@@ -6,7 +6,7 @@ Você parte da Europa com um navio e um punhado de colonos. Explora uma costa de
 
 O nome vem de *Mare Tenebrosum*, o "mar tenebroso": o nome medieval do Atlântico desconhecido, além do qual os mapas desenhavam monstros.
 
-**Status:** Fases 1 e 2 concluídas — mapa gerado por seed, navegação, névoa de guerra, colônias com trabalho, produção, crescimento e construção. O design completo está em [`docs/GDD.md`](docs/GDD.md).
+**Status:** Fases 1, 2 e 3 concluídas — mapa gerado por seed, navegação, névoa de guerra, colônias com produção e construção, e comércio com a Europa (mercado, impostos, recrutamento). O design completo está em [`docs/GDD.md`](docs/GDD.md).
 
 ---
 
@@ -97,6 +97,9 @@ MareTenebrosum/
 │   │       ├── colony.ts      # Fundar colônia, trabalho, armar/dar baixa
 │   │       ├── production.ts  # Produção, construção, crescimento, estrago
 │   │       ├── economy.ts     # Bens, rendimentos e prédios
+│   │       ├── cargo.ts       # Carga de bens nos navios
+│   │       ├── market.ts      # Preços do mercado europeu
+│   │       ├── europe.ts      # Viagens, comércio, impostos, recrutamento
 │   │       ├── turn.ts        # Fim de turno e ordens de destino
 │   │       ├── fog.ts         # Névoa de guerra
 │   │       ├── save.ts        # Save versionado e validado
@@ -137,6 +140,8 @@ npm run build      # gera a versão final em packages/client/dist
 | Fundar colônia | Botão "Fundar colônia" com um colono ou soldado em terra | Igual |
 | Abrir colônia | Tocar na colônia | Clicar, `Esc` fecha |
 | Mudar trabalho | Na colônia: tocar no colono e depois no tile ou oficina | Igual |
+| Ir à Europa | Levar o navio ao alto-mar (leste) e tocar em "Navegar para a Europa" | Igual |
+| Porto europeu | Botão "Europa" na barra do topo | Igual |
 
 A partida é salva automaticamente no navegador a cada ação.
 
@@ -150,6 +155,15 @@ A partida é salva automaticamente no navegador a cada ação.
 - Soldados podem dar baixa (os mosquetes vão para o armazém) e colonos podem se armar.
 - Colônias no litoral funcionam como porto: navios atracam, desembarcam e embarcam gente.
 
+### Comércio (Fase 3)
+
+- Navios carregam bens: cada 100 unidades ocupam um espaço do porão, dividido com os passageiros.
+- Do alto-mar a leste, o navio navega para a Europa (2 turnos) e volta ao ponto de onde saiu.
+- No porto europeu (Lisboa, Sevilha, Londres, La Rochelle, Amsterdã, Veneza ou Bergen) se vende e compra: vender muito derruba o preço, comprar muito sobe, e com o tempo os preços voltam ao normal.
+- O Rei cobra imposto sobre as vendas e, conforme o comércio cresce, manda uma carta pedindo aumento. Recusar boicota o bem até pagar a multa.
+- No cais europeu se contratam colonos (cada vez mais caros), soldados, batedores e caravelas.
+- Bônus já ativos: navios portugueses andam mais, Veneza começa com mais ouro e negocia impostos menores, e o mercado holandês cai à metade da velocidade.
+
 ## Roteiro
 
 Cada fase termina com algo jogável.
@@ -161,8 +175,9 @@ Cada fase termina com algo jogável.
 5. **Rivais:** potências com IA, diplomacia básica, combate.
 6. **Independência:** sinos, personagens, declaração, guerra final.
 7. **Acabamento:** arte final, som, tutorial, equilíbrio, UX mobile.
-8. **Lançamento:** testes fechados, lojas, Steam.
-9. **Expansões:** Vinland, Oceania, África.
+8. **Revisão geral (pré-MVP):** revisão completa de código, interações, UI e UX; caça a falhas e erros; melhorias e sugestões antes do MVP.
+9. **Lançamento:** testes fechados, lojas, Steam.
+10. **Expansões:** Vinland, Oceania, África.
 
 ## Convenções
 
