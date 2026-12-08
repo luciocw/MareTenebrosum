@@ -1,11 +1,30 @@
 import { z } from "zod";
+import { BUILDINGS, GOODS } from "./economy.ts";
 import { NATIONS, TERRAINS, UNIT_KINDS } from "./rules.ts";
 import type { GameState } from "./types.ts";
 
-/** Versão do formato de save. Suba quando o formato mudar e escreva a migração. */
-export const SAVE_VERSION = 1;
+/**
+ * Versão do formato de save. Suba quando o formato mudar.
+ * v2: colônias, trabalho dos colonos e relatório do turno.
+ */
+export const SAVE_VERSION = 2;
 
 const positionSchema = z.object({ x: z.number().int(), y: z.number().int() });
+const amountsSchema = z.record(z.enum(GOODS), z.number().int());
+
+const jobSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("tile"), position: positionSchema, good: z.enum(GOODS) }),
+  z.object({ kind: z.literal("building"), building: z.enum(BUILDINGS) })
+]);
+
+const eventSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("colonyFounded"), colonyId: z.string() }),
+  z.object({ kind: z.literal("colonyGrew"), colonyId: z.string(), unitId: z.string() }),
+  z.object({ kind: z.literal("colonistStarved"), colonyId: z.string() }),
+  z.object({ kind: z.literal("buildingCompleted"), colonyId: z.string(), building: z.enum(BUILDINGS), level: z.number().int() }),
+  z.object({ kind: z.literal("constructionNeedsTools"), colonyId: z.string(), building: z.enum(BUILDINGS), tools: z.number().int() }),
+  z.object({ kind: z.literal("goodsSpoiled"), colonyId: z.string(), good: z.enum(GOODS), amount: z.number().int() })
+]);
 
 const gameStateSchema: z.ZodType<GameState> = z.object({
   version: z.literal(SAVE_VERSION),
@@ -33,10 +52,25 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
       position: positionSchema,
       movesLeft: z.number().int().min(0),
       carriedBy: z.string().nullable(),
-      destination: positionSchema.nullable()
+      destination: positionSchema.nullable(),
+      work: z.object({ colonyId: z.string(), job: jobSchema }).nullable()
     })
   ),
-  nextUnitId: z.number().int().positive()
+  nextUnitId: z.number().int().positive(),
+  colonies: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      owner: z.string(),
+      position: positionSchema,
+      buildings: z.record(z.enum(BUILDINGS), z.number().int().min(0)),
+      storage: amountsSchema,
+      construction: z.enum(BUILDINGS).nullable(),
+      hammers: z.number().int().min(0)
+    })
+  ),
+  nextColonyId: z.number().int().positive(),
+  reports: z.array(eventSchema)
 });
 
 export type LoadResult = { readonly ok: true; readonly state: GameState } | { readonly ok: false; readonly error: string };

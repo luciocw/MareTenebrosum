@@ -1,3 +1,4 @@
+import type { BuildingKind, BuildingLevels, Good, GoodAmounts } from "./economy.ts";
 import type { NationId, Terrain, UnitKind } from "./rules.ts";
 
 export interface Position {
@@ -21,6 +22,16 @@ export interface Player {
   readonly explored: readonly number[];
 }
 
+/** Onde um colono trabalha dentro da colônia. */
+export type Job =
+  | { readonly kind: "tile"; readonly position: Position; readonly good: Good }
+  | { readonly kind: "building"; readonly building: BuildingKind };
+
+export interface Work {
+  readonly colonyId: string;
+  readonly job: Job;
+}
+
 export interface Unit {
   readonly id: string;
   readonly kind: UnitKind;
@@ -31,10 +42,33 @@ export interface Unit {
   readonly carriedBy: string | null;
   /** Destino de uma ordem de movimento em andamento, ou null. */
   readonly destination: Position | null;
+  /** Trabalho numa colônia, ou null se está livre no mapa. */
+  readonly work: Work | null;
 }
 
+export interface Colony {
+  readonly id: string;
+  readonly name: string;
+  readonly owner: PlayerId;
+  readonly position: Position;
+  readonly buildings: BuildingLevels;
+  readonly storage: GoodAmounts;
+  /** Prédio em construção, ou null. */
+  readonly construction: BuildingKind | null;
+  readonly hammers: number;
+}
+
+/** Acontecimentos do último fim de turno, para o diário de bordo. */
+export type GameEvent =
+  | { readonly kind: "colonyFounded"; readonly colonyId: string }
+  | { readonly kind: "colonyGrew"; readonly colonyId: string; readonly unitId: string }
+  | { readonly kind: "colonistStarved"; readonly colonyId: string }
+  | { readonly kind: "buildingCompleted"; readonly colonyId: string; readonly building: BuildingKind; readonly level: number }
+  | { readonly kind: "constructionNeedsTools"; readonly colonyId: string; readonly building: BuildingKind; readonly tools: number }
+  | { readonly kind: "goodsSpoiled"; readonly colonyId: string; readonly good: Good; readonly amount: number };
+
 export interface GameState {
-  readonly version: 1;
+  readonly version: 2;
   readonly seed: number;
   readonly turn: number;
   readonly year: number;
@@ -43,4 +77,8 @@ export interface GameState {
   readonly currentPlayerId: PlayerId;
   readonly units: readonly Unit[];
   readonly nextUnitId: number;
+  readonly colonies: readonly Colony[];
+  readonly nextColonyId: number;
+  /** Eventos do último fim de turno. */
+  readonly reports: readonly GameEvent[];
 }

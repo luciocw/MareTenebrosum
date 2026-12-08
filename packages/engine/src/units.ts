@@ -42,7 +42,8 @@ export const addUnit = (state: GameState, spec: NewUnit): { state: GameState; un
     position: spec.position,
     movesLeft: UNIT_INFO[spec.kind].moves,
     carriedBy: spec.carriedBy ?? null,
-    destination: null
+    destination: null,
+    work: null
   };
   return {
     state: { ...state, units: [...state.units, unit], nextUnitId: state.nextUnitId + 1 },

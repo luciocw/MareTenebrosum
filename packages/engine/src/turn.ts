@@ -1,10 +1,12 @@
 import { moveAlongPath } from "./movement.ts";
+import { runColonies } from "./production.ts";
 import { UNIT_INFO } from "./rules.ts";
 import type { GameState, Unit } from "./types.ts";
 import { replaceUnit } from "./units.ts";
 
 /** A unidade ainda pode agir neste turno e não está seguindo uma ordem. */
-export const isAwaitingOrders = (unit: Unit): boolean => unit.movesLeft > 0 && unit.destination === null;
+export const isAwaitingOrders = (unit: Unit): boolean =>
+  unit.movesLeft > 0 && unit.destination === null && unit.work === null;
 
 /**
  * Próxima unidade do jogador atual esperando ordens, em ciclo depois de `afterId`.
@@ -21,16 +23,18 @@ export const skipUnit = (state: GameState, unitId: string): GameState =>
   replaceUnit(state, unitId, (unit) => ({ ...unit, movesLeft: 0 }));
 
 /**
- * Fim de turno: o ano avança, as unidades recuperam o movimento e as que
- * têm ordem de destino continuam andando.
+ * Fim de turno: as colônias produzem, o ano avança, as unidades recuperam o
+ * movimento e as que têm ordem de destino continuam andando.
  */
 export const endTurn = (state: GameState): GameState => {
+  const colonies = runColonies(state, state.currentPlayerId);
   const refreshed: GameState = {
-    ...state,
+    ...colonies.state,
+    reports: colonies.events,
     turn: state.turn + 1,
     year: state.year + 1,
-    units: state.units.map((unit) =>
-      unit.owner === state.currentPlayerId ? { ...unit, movesLeft: UNIT_INFO[unit.kind].moves } : unit
+    units: colonies.state.units.map((unit) =>
+      unit.owner === state.currentPlayerId && unit.work === null ? { ...unit, movesLeft: UNIT_INFO[unit.kind].moves } : unit
     )
   };
 

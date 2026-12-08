@@ -69,3 +69,6 @@ export const NATIONS = ["portugal", "spain", "england", "france", "netherlands",
 export type NationId = (typeof NATIONS)[number];
 
 export const START_YEAR = 1492;
+
+/** Raio de visão de uma colônia. */
+export const COLONY_SIGHT = 2;

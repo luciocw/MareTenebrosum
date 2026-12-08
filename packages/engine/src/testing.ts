@@ -27,7 +27,7 @@ export const stateFromRows = (rows: readonly string[], fullyExplored = true): Ga
   const map = mapFromRows(rows);
   const explored = fullyExplored ? map.tiles.map(() => 1) : emptyExplored(map);
   return {
-    version: 1,
+    version: 2,
     seed: 0,
     turn: 1,
     year: 1492,
@@ -35,6 +35,9 @@ export const stateFromRows = (rows: readonly string[], fullyExplored = true): Ga
     players: [{ id: "p1", nation: "portugal", explored }],
     currentPlayerId: "p1",
     units: [],
-    nextUnitId: 1
+    nextUnitId: 1,
+    colonies: [],
+    nextColonyId: 1,
+    reports: []
   };
 };
