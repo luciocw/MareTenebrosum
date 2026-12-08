@@ -2,6 +2,7 @@
  * Combate entre potências em guerra: soldados atacam unidades e colônias.
  * Força relativa decide a chance; o sorteio é reproduzível pela seed.
  */
+import { hasEffect } from "./fathers.ts";
 import { colonyAt, replaceColony } from "./colony.ts";
 import { atWar, raiseTension } from "./diplomacy.ts";
 import { BELLS_PER_REBEL } from "./economy.ts";
@@ -97,7 +98,7 @@ export const attack = (state: GameState, attackerId: string, target: Position): 
   const defenderPlayer = state.players.find((p) => p.id === defender.owner);
   const attackerPlayer = state.players.find((p) => p.id === attacker.owner);
   // Paul Revere: colonos armam-se para defender a colônia.
-  const revere = defender.kind === "colonist" && enemyColony !== null && defenderPlayer?.fathers.includes("revere") === true;
+  const revere = defender.kind === "colonist" && enemyColony !== null && hasEffect(defenderPlayer, "militia");
   const baseDefense = revere ? 2 : DEFENSE_STRENGTH[defender.kind];
   // Depois da declaração, a rebeldia da colônia fortalece a defesa.
   const workers = enemyColony === null ? 0 : state.units.filter((u) => u.work?.colonyId === enemyColony.id).length;

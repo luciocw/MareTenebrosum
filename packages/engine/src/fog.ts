@@ -1,3 +1,4 @@
+import { hasEffect } from "./fathers.ts";
 import { chebyshevDistance, inBounds, positionOf, tileIndex } from "./map.ts";
 import { COLONY_SIGHT, UNIT_INFO } from "./rules.ts";
 import type { GameMap, GameState, Player, PlayerId, Position } from "./types.ts";
@@ -45,7 +46,7 @@ export const revealForPlayer = (
 /** Revela o entorno de todas as unidades de um jogador. */
 /** De Soto no conselho: todas as unidades enxergam mais longe. */
 const sightBonus = (state: GameState, playerId: PlayerId): number =>
-  findPlayer(state, playerId)?.fathers.includes("deSoto") === true ? 1 : 0;
+  hasEffect(findPlayer(state, playerId), "sight") ? 1 : 0;
 
 export const revealAllUnits = (state: GameState, playerId: PlayerId): GameState => {
   const byUnits = state.units

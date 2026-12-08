@@ -2,6 +2,7 @@
  * Relações entre as potências europeias: paz ou guerra, e a tensão que
  * leva de uma à outra.
  */
+import { hasEffect } from "./fathers.ts";
 import { chebyshevDistance } from "./map.ts";
 import type { GameEvent, GameState, PlayerId, Relation } from "./types.ts";
 
@@ -83,7 +84,7 @@ export const runDiplomacy = (state: GameState): { state: GameState; events: Game
     if (relation === null) continue;
     const friction = borderFriction(current, human.id, rival.id);
     // Franklin no conselho: a diplomacia acalma os ânimos mais depressa.
-    const calm = human.fathers.includes("franklin") ? 2 : 1;
+    const calm = hasEffect(human, "diplomacy") ? 2 : 1;
     current = raiseTension(current, human.id, rival.id, friction * 2 - calm);
     const updated = relationOf(current, human.id, rival.id);
     if (updated === null) continue;

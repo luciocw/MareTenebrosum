@@ -68,6 +68,7 @@ import {
   type GameState,
   type MoveError,
   type NationId,
+  type CampaignId,
   type Position
 } from "@mare/engine";
 import type { MessageKey } from "../i18n/ptBR.ts";
@@ -118,7 +119,7 @@ export interface UiState {
 }
 
 export type UiAction =
-  | { readonly type: "newGame"; readonly nation: NationId; readonly seed: number }
+  | { readonly type: "newGame"; readonly nation: NationId; readonly seed: number; readonly campaign: CampaignId }
   | { readonly type: "loadGame"; readonly game: GameState }
   | { readonly type: "abandonGame" }
   | { readonly type: "select"; readonly unitId: string }
@@ -379,7 +380,7 @@ const colonyAction = (
 
 export const uiReducer = (state: UiState, action: UiAction): UiState => {
   if (action.type === "newGame") {
-    const game = createGame({ seed: action.seed, nation: action.nation });
+    const game = createGame({ seed: action.seed, nation: action.nation, campaign: action.campaign });
     const first = nextUnitToMove(game, null);
     return {
       ...initialUiState,

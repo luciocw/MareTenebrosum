@@ -310,7 +310,13 @@ export const TRIBE_COLORS: Readonly<Record<TribeId, string>> = {
   aztec: "#2f8a7e",
   inca: "#d4a640",
   iroquois: "#8a5a32",
-  sioux: "#b0382a"
+  sioux: "#b0382a",
+  beothuk: "#a8452e",
+  mikmaq: "#3f6e8c",
+  innu: "#6e7f5a",
+  maori: "#7a2e24",
+  aboriginal: "#c0702a",
+  tahitian: "#2f9a8a"
 };
 
 /** Aldeia: ocas de palha. Desenho original. */

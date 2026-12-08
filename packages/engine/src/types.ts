@@ -1,3 +1,4 @@
+import type { CampaignId } from "./campaigns.ts";
 import type { BuildingKind, BuildingLevels, Good, GoodAmounts } from "./economy.ts";
 import type { FatherId } from "./fathers.ts";
 import type { Market } from "./market.ts";
@@ -172,7 +173,9 @@ export type GameEvent =
     };
 
 export interface GameState {
-  readonly version: 6;
+  readonly version: 7;
+  /** Continente e época da partida. */
+  readonly campaign: CampaignId;
   readonly seed: number;
   readonly turn: number;
   readonly year: number;

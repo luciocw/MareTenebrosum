@@ -1,3 +1,4 @@
+import { playerHasEffect } from "./fathers.ts";
 import { colonyAt, isCoastal } from "./colony.ts";
 import { isExplored, revealForPlayer } from "./fog.ts";
 import { settlementAt } from "./natives.ts";
@@ -52,7 +53,7 @@ const stepCost = (state: GameState, unit: Unit, to: Position): number | null => 
 };
 
 const revealFor = (state: GameState, unit: Unit, at: Position): GameState => {
-  const deSoto = state.players.find((p) => p.id === unit.owner)?.fathers.includes("deSoto") === true ? 1 : 0;
+  const deSoto = playerHasEffect(state, unit.owner, "sight") ? 1 : 0;
   return revealForPlayer(state, unit.owner, at, UNIT_INFO[unit.kind].sight + deSoto);
 };
 

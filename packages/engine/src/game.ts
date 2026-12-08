@@ -1,10 +1,11 @@
+import { CAMPAIGN_INFO, type CampaignId } from "./campaigns.ts";
 import { initialDiplomacy } from "./diplomacy.ts";
 import { newPlayer } from "./europe.ts";
 import { emptyExplored, revealAllUnits } from "./fog.ts";
 import { generateMap, startingSeaPosition } from "./generate.ts";
 import { generateSettlements } from "./natives.ts";
 import { hashToUnit } from "./rng.ts";
-import { START_YEAR, type NationId } from "./rules.ts";
+import type { NationId } from "./rules.ts";
 import type { GameState } from "./types.ts";
 import { addUnit } from "./units.ts";
 
@@ -13,21 +14,22 @@ export const DEFAULT_MAP_HEIGHT = 56;
 
 export const HUMAN_PLAYER_ID = "p1";
 
-/** Potências que a IA pode jogar como rivais. */
-export const RIVAL_POOL: readonly NationId[] = ["portugal", "spain", "england", "france", "netherlands"];
-export const RIVAL_COUNT = 2;
-
 /** Escolhe os rivais de forma reproduzível pela seed, sem repetir a nação do jogador. */
-export const pickRivals = (seed: number, human: NationId): NationId[] =>
-  RIVAL_POOL.filter((nation) => nation !== human)
+export const pickRivals = (seed: number, human: NationId, campaign: CampaignId = "americas"): NationId[] => {
+  const { rivalPool, rivalCount } = CAMPAIGN_INFO[campaign];
+  return rivalPool
+    .filter((nation) => nation !== human)
     .map((nation, i) => ({ nation, order: hashToUnit(seed, i, 77) }))
     .sort((a, b) => a.order - b.order)
-    .slice(0, RIVAL_COUNT)
+    .slice(0, rivalCount)
     .map(({ nation }) => nation);
+};
 
 export interface NewGameOptions {
   readonly seed: number;
   readonly nation: NationId;
+  /** Continente e época; Américas se não for informado. */
+  readonly campaign?: CampaignId;
   readonly width?: number;
   readonly height?: number;
 }
@@ -37,19 +39,24 @@ export interface NewGameOptions {
  * levando um colono e um soldado.
  */
 export const createGame = (options: NewGameOptions): GameState => {
+  const campaign = options.campaign ?? "americas";
+  const info = CAMPAIGN_INFO[campaign];
   const map = generateMap({
     width: options.width ?? DEFAULT_MAP_WIDTH,
     height: options.height ?? DEFAULT_MAP_HEIGHT,
-    seed: options.seed
+    seed: options.seed,
+    shape: info.shape,
+    climate: info.climate
   });
 
-  const rivals = pickRivals(options.seed, options.nation);
+  const rivals = pickRivals(options.seed, options.nation, campaign);
   const rivalIds = rivals.map((_, i) => `ai${i + 1}`);
   const initial: GameState = {
-    version: 6,
+    version: 7,
+    campaign,
     seed: options.seed,
     turn: 1,
-    year: START_YEAR,
+    year: info.startYear,
     map,
     players: [
       newPlayer(HUMAN_PLAYER_ID, { nation: options.nation, explored: emptyExplored(map) }),
@@ -60,7 +67,7 @@ export const createGame = (options: NewGameOptions): GameState => {
     nextUnitId: 1,
     colonies: [],
     nextColonyId: 1,
-    settlements: generateSettlements(map, options.seed, startingSeaPosition(map)),
+    settlements: generateSettlements(map, options.seed, startingSeaPosition(map), campaign),
     diplomacy: initialDiplomacy([HUMAN_PLAYER_ID, ...rivalIds]),
     outcome: null,
     reports: []

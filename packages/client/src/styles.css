@@ -1335,3 +1335,49 @@ button {
 .game-menu .language-picker__option {
   flex: 1;
 }
+
+/* Escolha da campanha */
+.campaigns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.6rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.campaign {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.2rem 0.6rem;
+  width: 100%;
+  height: 100%;
+  padding: 0.6rem 0.7rem;
+  background: transparent;
+  border: 1px dashed var(--ink-faint);
+  text-align: left;
+}
+
+.campaign--chosen {
+  border: 1px solid var(--ink);
+  outline: 1px solid var(--ink);
+  outline-offset: 2px;
+  background: var(--parchment-deep);
+}
+
+.campaign__name {
+  font-size: 1.25rem;
+}
+
+.campaign__era {
+  align-self: center;
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+
+.campaign__text {
+  grid-column: 1 / -1;
+  font-size: 0.92rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}

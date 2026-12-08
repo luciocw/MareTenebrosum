@@ -1,3 +1,4 @@
+import type { ClimateBand, MapShape } from "./campaigns.ts";
 import { inBounds, neighbors, tileIndex } from "./map.ts";
 import { createFractalNoise } from "./noise.ts";
 import { createRng } from "./rng.ts";
@@ -8,6 +9,8 @@ export interface MapOptions {
   readonly width: number;
   readonly height: number;
   readonly seed: number;
+  readonly shape?: MapShape;
+  readonly climate?: ClimateBand;
 }
 
 /** Colunas a leste sempre oceano: é por onde os navios chegam da Europa. */
@@ -41,11 +44,11 @@ const landTerrain = ({ elevation, warmth, moisture }: Climate): Terrain => {
 };
 
 /**
- * Gera o mapa de uma campanha das Américas: um continente a oeste,
+ * Gera o mapa de uma campanha: um continente a oeste (ou um arquipélago),
  * oceano aberto a leste, clima variando de norte a sul.
  * A mesma seed sempre gera o mesmo mapa.
  */
-export const generateMap = ({ width, height, seed }: MapOptions): GameMap => {
+export const generateMap = ({ width, height, seed, shape = "continent", climate = "americas" }: MapOptions): GameMap => {
   const rng = createRng(seed);
   const elevationNoise = createFractalNoise(rng, width, height, [
     { cellSize: 14, weight: 0.55 },
@@ -60,7 +63,7 @@ export const generateMap = ({ width, height, seed }: MapOptions): GameMap => {
   const tiles: Terrain[] = [];
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      tiles.push(baseTerrain({ x, y }, width, height, elevationNoise(x, y), moistureNoise(x, y)));
+      tiles.push(baseTerrain({ x, y }, width, height, elevationNoise(x, y), moistureNoise(x, y), shape, climate));
     }
   }
 
@@ -73,7 +76,9 @@ const baseTerrain = (
   width: number,
   height: number,
   noise: number,
-  moisture: number
+  moisture: number,
+  shape: MapShape,
+  climate: ClimateBand
 ): Terrain => {
   if (x >= width - EAST_OCEAN_COLUMNS) return "ocean";
 
@@ -81,18 +86,25 @@ const baseTerrain = (
   // e perto das bordas norte e sul.
   const contrasted = clamp01((noise - 0.5) * 2 + 0.5);
   const eastward = x / width;
-  const continent = 1 - smoothstep(0.35, 0.8, eastward);
+  // No arquipélago, a terra quase não depende do oeste: sobram ilhas espalhadas.
+  const continent = shape === "archipelago" ? 0.55 * (1 - smoothstep(0.2, 0.9, eastward)) : 1 - smoothstep(0.35, 0.8, eastward);
   const edgeY = Math.min(y, height - 1 - y) / height;
   const poleFade = smoothstep(0, 0.1, edgeY);
   const elevation = (contrasted + continent * 0.65 - 0.3) * (0.5 + poleFade * 0.5);
 
   if (elevation < LAND_THRESHOLD) return "ocean";
 
-  const latitude = Math.abs(y - height / 2) / (height / 2);
-  const warmth = clamp01(1 - latitude + (noise - 0.5) * 0.2);
+  const warmth = clamp01(warmthAt(y, height, climate) + (noise - 0.5) * 0.2);
   // Relevo vem só do ruído, para as montanhas formarem cordilheiras
   // em vez de cobrir todo o interior.
   return landTerrain({ elevation: contrasted, warmth, moisture: clamp01((moisture - 0.5) * 1.6 + 0.5) });
+};
+
+/** Calor de 0 (polo) a 1 (equador) em cada linha do mapa. */
+const warmthAt = (y: number, height: number, climate: ClimateBand): number => {
+  if (climate === "north") return 0.42 * (y / height) + 0.06; // Vinland: tundra ao norte, florestas frias ao sul
+  if (climate === "south") return 1 - 0.75 * (y / height); // Oceania: trópicos ao norte, ilhas frias ao sul
+  return 1 - Math.abs(y - height / 2) / (height / 2);
 };
 
 /** Oceano encostado em terra vira águas rasas. */

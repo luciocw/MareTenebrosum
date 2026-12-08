@@ -2,11 +2,12 @@
  * O arco final: rebeldia, conselho de personagens, declaração de
  * independência e a guerra contra a força expedicionária do Rei.
  */
+import { CAMPAIGN_INFO } from "./campaigns.ts";
 import { runWarrior } from "./ai.ts";
 import { workersOf } from "./colony.ts";
 import { BELLS_PER_REBEL } from "./economy.ts";
 import { newPlayer, updatePlayer } from "./europe.ts";
-import { drawCandidates, fatherCost, type FatherId } from "./fathers.ts";
+import { drawCandidates, FATHER_INFO, fatherCost, type FatherId } from "./fathers.ts";
 import { isWaterAt, neighbors } from "./map.ts";
 import { isForeignOccupied } from "./movement.ts";
 import { settlementAt } from "./natives.ts";
@@ -14,6 +15,7 @@ import type { Colony, GameEvent, GameState, Player, PlayerId } from "./types.ts"
 import { addUnit, maxMoves } from "./units.ts";
 
 export const DECLARATION_THRESHOLD = 50;
+/** Ano final da campanha das Américas (cada campanha tem o seu em CAMPAIGN_INFO). */
 export const END_YEAR = 1800;
 export const CROWN_ID = "crown";
 /** Soldados reais que desembarcam por turno. */
@@ -39,7 +41,7 @@ export const nationRebelPercent = (state: GameState, playerId: PlayerId): number
 
 /** Tamanho da força expedicionária: cresce com as colônias e com o tempo. */
 export const royalForceSize = (state: GameState, playerId: PlayerId): number =>
-  6 + state.colonies.filter((c) => c.owner === playerId).length * 2 + Math.floor((state.year - 1492) / 15);
+  6 + state.colonies.filter((c) => c.owner === playerId).length * 2 + Math.floor((state.year - CAMPAIGN_INFO[state.campaign].startYear) / 15);
 
 export type IndependenceError = "not-your-turn" | "already-declared" | "not-enough-rebels" | "not-a-candidate";
 
@@ -59,19 +61,19 @@ export const chooseFather = (state: GameState, father: FatherId): IndependenceRe
 
 /** Efeitos que acontecem uma vez, quando o personagem entra no conselho. */
 const applyJoin = (state: GameState, playerId: PlayerId, father: FatherId): GameState => {
-  switch (father) {
-    case "anchieta":
+  switch (FATHER_INFO[father].effect) {
+    case "friendlier":
       return { ...state, settlements: state.settlements.map((s) => ({ ...s, attitude: Math.min(100, s.attitude + 20) })) };
-    case "pocahontas":
+    case "nativePeace":
       return { ...state, settlements: state.settlements.map((s) => ({ ...s, attitude: Math.max(60, s.attitude) })) };
-    case "bolivar":
+    case "rebels":
       return {
         ...state,
         colonies: state.colonies.map((c) =>
           c.owner === playerId ? { ...c, liberty: c.liberty + Math.floor(workersOf(state, c.id).length * BELLS_PER_REBEL * 0.2) } : c
         )
       };
-    case "nassau":
+    case "taxCut":
       return updatePlayer(state, playerId, (p) => ({ ...p, taxRate: Math.max(0, p.taxRate - 5) }));
     default:
       return state;
@@ -202,7 +204,7 @@ export const checkOutcome = (state: GameState, playerId: PlayerId): GameState["o
     const regulars = state.units.filter((u) => u.owner === CROWN_ID && u.kind === "soldier").length;
     if (regulars === 0 && player.refRemaining === 0) return "won";
   }
-  if (state.year >= END_YEAR) return "timeUp";
+  if (state.year >= CAMPAIGN_INFO[state.campaign].endYear) return "timeUp";
   return null;
 };
 

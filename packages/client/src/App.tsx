@@ -113,10 +113,10 @@ export const App = () => {
         onResume={() => {
           if (savedGame !== null) dispatch({ type: "loadGame", game: savedGame });
         }}
-        onStart={(nation) => {
+        onStart={(nation, campaign) => {
           clearAutosave();
           setSavedGame(null);
-          dispatch({ type: "newGame", nation, seed: Math.floor(Math.random() * 2 ** 31) });
+          dispatch({ type: "newGame", nation, campaign, seed: Math.floor(Math.random() * 2 ** 31) });
         }}
       />
     );

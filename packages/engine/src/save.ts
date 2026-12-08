@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { BUILDINGS, GOODS } from "./economy.ts";
+import { CAMPAIGNS } from "./campaigns.ts";
 import { FATHERS } from "./fathers.ts";
 import { TRIBES } from "./natives.ts";
 import { NATIONS, TERRAINS, UNIT_KINDS } from "./rules.ts";
@@ -13,8 +14,9 @@ import type { GameState } from "./types.ts";
  * v4: aldeias nativas e ofícios aprendidos.
  * v5: rivais com IA, diplomacia e combate.
  * v6: sinos, conselho de personagens, independência e fim de partida.
+ * v7: campanhas (Américas, Vinland, Oceania).
  */
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 const positionSchema = z.object({ x: z.number().int(), y: z.number().int() });
 const amountsSchema = z.record(z.enum(GOODS), z.number().int());
@@ -59,6 +61,7 @@ const marketSchema = z.record(z.enum(GOODS), z.object({ bid: z.number().int(), p
 
 const gameStateSchema: z.ZodType<GameState> = z.object({
   version: z.literal(SAVE_VERSION),
+  campaign: z.enum(CAMPAIGNS),
   seed: z.number().int(),
   turn: z.number().int().positive(),
   year: z.number().int(),

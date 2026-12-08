@@ -6,7 +6,7 @@ Você parte da Europa com um navio e um punhado de colonos. Explora uma costa de
 
 O nome vem de *Mare Tenebrosum*, o "mar tenebroso": o nome medieval do Atlântico desconhecido, além do qual os mapas desenhavam monstros.
 
-**Status:** Fases 1 a 8 concluídas — o jogo está completo de ponta a ponta, com som e tutorial, e passou pela revisão pré-MVP ([`docs/REVISAO.md`](docs/REVISAO.md)): mapa gerado por seed, colônias, comércio com a Europa, povos nativos, potências rivais com IA e a guerra de independência. O design completo está em [`docs/GDD.md`](docs/GDD.md).
+**Status:** Fases 1 a 8 concluídas, mais as campanhas Vinland e Oceania da Fase 10 — o jogo está completo de ponta a ponta, com som e tutorial, e passou pela revisão pré-MVP ([`docs/REVISAO.md`](docs/REVISAO.md)): mapa gerado por seed, colônias, comércio com a Europa, povos nativos, potências rivais com IA e a guerra de independência. O design completo está em [`docs/GDD.md`](docs/GDD.md).
 
 ---
 
@@ -46,12 +46,14 @@ Nenhum nome, arte, som ou texto do jogo original é usado.
 
 ## Campanhas
 
-| Campanha | Época | Lançamento |
+| Campanha | Época | Situação |
 | --- | --- | --- |
-| Américas | 1492–1800 | Versão 1.0 |
-| Vinland (história alternativa) | por volta do ano 1000 | Expansão 1 |
-| Oceania | 1770–1900 | Expansão 2 |
-| África | 1450–1900 | Expansão 3 |
+| Américas | 1492–1800 | Jogável |
+| Vinland (história alternativa) | 1000–1250 | Jogável |
+| Oceania | 1770–1900 | Jogável |
+| África | 1450–1900 | Adiada: o tom do tema da escravidão será decidido depois dos testes |
+
+A campanha é escolhida na tela inicial ("Que mar atravessar?").
 
 ## Nações
 
@@ -104,6 +106,7 @@ MareTenebrosum/
 │   │       ├── natives.ts     # Aldeias, atitude, ensino, comércio, conflito
 │   │       ├── ai.ts          # IA das potências rivais
 │   │       ├── diplomacy.ts   # Paz, guerra e tensão
+│   │       ├── campaigns.ts   # Campanhas: época, mapa, nações e povos
 │   │       ├── combat.ts      # Combate e conquista de colônias
 │   │       ├── fathers.ts     # Personagens históricos do conselho
 │   │       ├── independence.ts # Rebeldia, declaração e força expedicionária
@@ -216,6 +219,13 @@ Depois da revisão vieram os itens essenciais:
 - os saves antigos são migrados em vez de apagados;
 - há um seletor de idioma (Português / English) na tela inicial e no menu.
 
+### Campanhas (Fase 10)
+
+- **Vinland (1000–1250):** e se os nórdicos tivessem ficado? Só os Nórdicos são jogáveis e não há rivais europeus. O mapa é frio, com tundra ao norte e florestas ao sul. Os povos são Beothuk, Mi'kmaq e Innu, e o conselho tem um elenco próprio: Leif Eriksson, Freydís, Karlsefni, Gudrid, Bjarni, Snorri, Erik, Thorvald e Aud.
+- **Oceania (1770–1900):** um arquipélago, com trópicos ao norte e ilhas frias ao sul. Joga-se com Inglaterra, França ou Holanda, contra as outras duas. Os povos são Māori, Aborígenes australianos e Taitianos; os personagens incluem Cook, Tupaia, Bennelong, Macquarie, La Pérouse, Chisholm, Parkes, Lalor, Wakefield e Flinders. As colônias têm nomes da época.
+- Cada personagem tem um dos 12 efeitos do conselho; o efeito é o mesmo em qualquer campanha.
+- O save passou para a v7, e saves v6 abrem automaticamente como partidas nas Américas.
+
 ## Roteiro
 
 Cada fase termina com algo jogável.
@@ -229,7 +239,7 @@ Cada fase termina com algo jogável.
 7. **Acabamento:** arte final, som, tutorial, equilíbrio, UX mobile.
 8. **Revisão geral (pré-MVP):** revisão completa de código, interações, UI e UX; caça a falhas e erros; melhorias e sugestões antes do MVP.
 9. **Lançamento:** testes fechados, lojas, Steam.
-10. **Expansões:** Vinland, Oceania, África.
+10. **Expansões:** Vinland e Oceania jogáveis; África adiada.
 
 ## Convenções
 
