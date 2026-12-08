@@ -129,7 +129,8 @@ export const foundColony = (state: GameState, unitId: string): ColonyResult => {
     buildings: initialBuildings(),
     storage: unit.kind === "soldier" ? { muskets: MUSKETS_PER_SOLDIER } : {},
     construction: null,
-    hammers: 0
+    hammers: 0,
+    liberty: 0
   };
 
   const founded: GameState = {
@@ -255,6 +256,7 @@ export const buildableOptions = (colony: Colony): BuildingKind[] =>
 
 const BUILDABLE_ORDER: readonly BuildingKind[] = [
   "docks",
+  "printingPress",
   "stockade",
   "warehouse",
   "armory",

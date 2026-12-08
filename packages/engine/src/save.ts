@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { BUILDINGS, GOODS } from "./economy.ts";
+import { FATHERS } from "./fathers.ts";
 import { TRIBES } from "./natives.ts";
 import { NATIONS, TERRAINS, UNIT_KINDS } from "./rules.ts";
 import type { GameState } from "./types.ts";
@@ -10,8 +11,9 @@ import type { GameState } from "./types.ts";
  * v3: ouro, mercado, impostos, viagens à Europa e carga nos navios.
  * v4: aldeias nativas e ofícios aprendidos.
  * v5: rivais com IA, diplomacia e combate.
+ * v6: sinos, conselho de personagens, independência e fim de partida.
  */
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 const positionSchema = z.object({ x: z.number().int(), y: z.number().int() });
 const amountsSchema = z.record(z.enum(GOODS), z.number().int());
@@ -40,6 +42,8 @@ const eventSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("raidRepelled"), colonyId: z.string(), settlementId: z.string() }),
   z.object({ kind: z.literal("warDeclared"), by: z.string(), against: z.string() }),
   z.object({ kind: z.literal("peaceSigned"), with: z.string() }),
+  z.object({ kind: z.literal("fatherJoined"), father: z.enum(FATHERS) }),
+  z.object({ kind: z.literal("royalLanding"), count: z.number().int() }),
   z.object({
     kind: z.literal("attacked"),
     attacker: z.string(),
@@ -75,7 +79,15 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
       taxDemand: z.object({ rate: z.number().int(), good: z.enum(GOODS) }).nullable(),
       tradeVolume: z.number().int().min(0),
       nextTaxReview: z.number().int(),
-      recruitPrice: z.number().int().positive()
+      recruitPrice: z.number().int().positive(),
+      crown: z.boolean(),
+      fathers: z.array(z.enum(FATHERS)),
+      fatherCandidates: z.array(z.enum(FATHERS)),
+      chosenFather: z.enum(FATHERS).nullable(),
+      fatherProgress: z.number().int().min(0),
+      independence: z.enum(["colony", "declared"]),
+      declaredTurn: z.number().int().nullable(),
+      refRemaining: z.number().int().min(0)
     })
   ),
   currentPlayerId: z.string(),
@@ -110,7 +122,8 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
       buildings: z.record(z.enum(BUILDINGS), z.number().int().min(0)),
       storage: amountsSchema,
       construction: z.enum(BUILDINGS).nullable(),
-      hammers: z.number().int().min(0)
+      hammers: z.number().int().min(0),
+      liberty: z.number().int().min(0)
     })
   ),
   nextColonyId: z.number().int().positive(),
@@ -123,6 +136,7 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
       since: z.number().int()
     })
   ),
+  outcome: z.enum(["won", "lost", "timeUp"]).nullable(),
   settlements: z.array(
     z.object({
       id: z.string(),

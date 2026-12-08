@@ -36,8 +36,12 @@ export const transportWithSpaceAt = (state: GameState, owner: PlayerId, position
 /** Movimento por turno, com o bônus português nos navios. */
 export const maxMoves = (state: GameState, unit: Unit): number => {
   const base = UNIT_INFO[unit.kind].moves;
-  const nation = state.players.find((player) => player.id === unit.owner)?.nation;
-  return nation === "portugal" && UNIT_INFO[unit.kind].domain === "sea" ? base + MOVE_STEP : base;
+  const player = state.players.find((p) => p.id === unit.owner);
+  const sea = UNIT_INFO[unit.kind].domain === "sea";
+  // Portugal: navios mais rápidos. Fernão Dias no conselho: marchas mais longas em terra.
+  const navigator = player?.nation === "portugal" && sea ? MOVE_STEP : 0;
+  const bandeirante = player?.fathers.includes("fernaoDias") === true && !sea ? MOVE_STEP : 0;
+  return base + navigator + bandeirante;
 };
 
 export const replaceUnit = (state: GameState, unitId: string, update: (unit: Unit) => Unit): GameState => ({

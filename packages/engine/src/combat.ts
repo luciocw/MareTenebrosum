@@ -4,6 +4,7 @@
  */
 import { colonyAt, replaceColony } from "./colony.ts";
 import { atWar, raiseTension } from "./diplomacy.ts";
+import { BELLS_PER_REBEL } from "./economy.ts";
 import { isAdjacent, samePosition, terrainAt, tileIndex } from "./map.ts";
 import { hashToUnit } from "./rng.ts";
 import { UNIT_INFO, type UnitKind } from "./rules.ts";
@@ -93,9 +94,22 @@ export const attack = (state: GameState, attackerId: string, target: Position): 
   if (defender === null) return fail("no-target");
   const colonyId = enemyColony?.id ?? null;
 
-  const defense = DEFENSE_STRENGTH[defender.kind] * defenseBonus(state, target, enemyColony);
+  const defenderPlayer = state.players.find((p) => p.id === defender.owner);
+  const attackerPlayer = state.players.find((p) => p.id === attacker.owner);
+  // Paul Revere: colonos armam-se para defender a colônia.
+  const revere = defender.kind === "colonist" && enemyColony !== null && defenderPlayer?.fathers.includes("revere") === true;
+  const baseDefense = revere ? 2 : DEFENSE_STRENGTH[defender.kind];
+  // Depois da declaração, a rebeldia da colônia fortalece a defesa.
+  const workers = enemyColony === null ? 0 : state.units.filter((u) => u.work?.colonyId === enemyColony.id).length;
+  const rebels =
+    enemyColony === null || defenderPlayer?.independence !== "declared" || workers === 0
+      ? 0
+      : Math.min(1, enemyColony.liberty / (workers * BELLS_PER_REBEL));
+  const defense = baseDefense * defenseBonus(state, target, enemyColony) * (1 + rebels / 2);
+  // Regulares do Rei são tropas de linha, mais fortes no ataque.
+  const power = strength * (attackerPlayer?.crown === true ? 1.5 : 1);
   const roll = hashToUnit(state.seed, state.turn, tileIndex(state.map, target), state.nextUnitId, attacker.id.length);
-  const won = roll < strength / (strength + defense);
+  const won = roll < power / (power + defense);
 
   if (!won) {
     return {

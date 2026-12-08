@@ -46,7 +46,7 @@ export const createGame = (options: NewGameOptions): GameState => {
   const rivals = pickRivals(options.seed, options.nation);
   const rivalIds = rivals.map((_, i) => `ai${i + 1}`);
   const initial: GameState = {
-    version: 5,
+    version: 6,
     seed: options.seed,
     turn: 1,
     year: START_YEAR,
@@ -62,6 +62,7 @@ export const createGame = (options: NewGameOptions): GameState => {
     nextColonyId: 1,
     settlements: generateSettlements(map, options.seed, startingSeaPosition(map)),
     diplomacy: initialDiplomacy([HUMAN_PLAYER_ID, ...rivalIds]),
+    outcome: null,
     reports: []
   };
 

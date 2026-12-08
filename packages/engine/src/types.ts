@@ -1,4 +1,5 @@
 import type { BuildingKind, BuildingLevels, Good, GoodAmounts } from "./economy.ts";
+import type { FatherId } from "./fathers.ts";
 import type { Market } from "./market.ts";
 import type { TRIBES } from "./natives.ts";
 
@@ -45,6 +46,18 @@ export interface Player {
   readonly nextTaxReview: number;
   /** Preço atual para recrutar um colono na Europa. */
   readonly recruitPrice: number;
+  /** A Coroa (força expedicionária), que só aparece depois da declaração. */
+  readonly crown: boolean;
+  /** Personagens no conselho. */
+  readonly fathers: readonly FatherId[];
+  readonly fatherCandidates: readonly FatherId[];
+  readonly chosenFather: FatherId | null;
+  /** Sinos acumulados para o próximo personagem. */
+  readonly fatherProgress: number;
+  readonly independence: "colony" | "declared";
+  readonly declaredTurn: number | null;
+  /** Soldados reais que ainda vão desembarcar. */
+  readonly refRemaining: number;
 }
 
 /** Relação entre duas potências europeias. */
@@ -123,6 +136,8 @@ export interface Colony {
   /** Prédio em construção, ou null. */
   readonly construction: BuildingKind | null;
   readonly hammers: number;
+  /** Sinos da liberdade acumulados: definem quantos colonos são rebeldes. */
+  readonly liberty: number;
 }
 
 /** Acontecimentos do último fim de turno, para o diário de bordo. */
@@ -145,6 +160,8 @@ export type GameEvent =
   | { readonly kind: "raidRepelled"; readonly colonyId: string; readonly settlementId: string }
   | { readonly kind: "warDeclared"; readonly by: PlayerId; readonly against: PlayerId }
   | { readonly kind: "peaceSigned"; readonly with: PlayerId }
+  | { readonly kind: "fatherJoined"; readonly father: FatherId }
+  | { readonly kind: "royalLanding"; readonly count: number }
   | {
       readonly kind: "attacked";
       readonly attacker: PlayerId;
@@ -155,7 +172,7 @@ export type GameEvent =
     };
 
 export interface GameState {
-  readonly version: 5;
+  readonly version: 6;
   readonly seed: number;
   readonly turn: number;
   readonly year: number;
@@ -168,6 +185,8 @@ export interface GameState {
   readonly nextColonyId: number;
   readonly settlements: readonly Settlement[];
   readonly diplomacy: readonly Relation[];
+  /** Fim da partida: independência conquistada, derrota ou tempo esgotado. */
+  readonly outcome: "won" | "lost" | "timeUp" | null;
   /** Eventos do último fim de turno. */
   readonly reports: readonly GameEvent[];
 }

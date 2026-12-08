@@ -43,10 +43,14 @@ export const revealForPlayer = (
   }));
 
 /** Revela o entorno de todas as unidades de um jogador. */
+/** De Soto no conselho: todas as unidades enxergam mais longe. */
+const sightBonus = (state: GameState, playerId: PlayerId): number =>
+  findPlayer(state, playerId)?.fathers.includes("deSoto") === true ? 1 : 0;
+
 export const revealAllUnits = (state: GameState, playerId: PlayerId): GameState => {
   const byUnits = state.units
     .filter((unit) => unit.owner === playerId && unit.carriedBy === null && unit.work === null && unit.europe === null)
-    .reduce((acc, unit) => revealForPlayer(acc, playerId, unit.position, UNIT_INFO[unit.kind].sight), state);
+    .reduce((acc, unit) => revealForPlayer(acc, playerId, unit.position, UNIT_INFO[unit.kind].sight + sightBonus(state, playerId)), state);
   return state.colonies
     .filter((colony) => colony.owner === playerId)
     .reduce((acc, colony) => revealForPlayer(acc, playerId, colony.position, COLONY_SIGHT), byUnits);
@@ -66,7 +70,7 @@ export const visibleTiles = (state: GameState, playerId: PlayerId): Set<number> 
   const eyes = [
     ...state.units
       .filter((unit) => unit.owner === playerId && unit.carriedBy === null && unit.work === null && unit.europe === null)
-      .map((unit) => ({ position: unit.position, sight: UNIT_INFO[unit.kind].sight })),
+      .map((unit) => ({ position: unit.position, sight: UNIT_INFO[unit.kind].sight + sightBonus(state, playerId) })),
     ...state.colonies
       .filter((colony) => colony.owner === playerId)
       .map((colony) => ({ position: colony.position, sight: COLONY_SIGHT }))
