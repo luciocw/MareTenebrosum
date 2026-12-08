@@ -52,17 +52,32 @@ Cada continente é uma campanha separada, com mapa, época e elenco próprios. O
 
 Cada nação tem um bônus que muda o jeito de jogar. Os valores abaixo são propostas iniciais para testar e equilibrar.
 
-| Nação | Campanhas | Bônus proposto | Estilo |
-| --- | --- | --- | --- |
-| Portugal | Américas, África | Navios mais rápidos e feitorias costeiras baratas | Comércio marítimo |
-| Espanha | Américas, Oceania | Conquistadores fortes contra cidades nativas | Militar |
-| Inglaterra | Todas menos Vinland | Imigração mais rápida | Crescimento populacional |
-| França | Todas menos Vinland | Relações melhores com nativos | Diplomacia |
-| Holanda | Todas menos Vinland | Mercado europeu cai mais devagar | Mercantil |
-| Nórdicos (Vikings) | Vinland | Unidades resistentes ao frio e ataques costeiros | Exploração agressiva |
-| Suécia, Dinamarca, Brandemburgo | Nações menores (IA) | — | Rivais secundários |
+Sete nações são jogáveis. Na campanha das Américas, Veneza e os nórdicos entram como história alternativa.
 
-Na campanha das Américas, as cinco primeiras são jogáveis desde a versão 1.0.
+| Nação | Bônus proposto | Estilo |
+| --- | --- | --- |
+| Portugal | Navios mais rápidos e feitorias costeiras baratas | Comércio marítimo |
+| Espanha | Conquistadores fortes contra cidades nativas | Militar |
+| Inglaterra | Imigração mais rápida | Crescimento populacional |
+| França | Relações melhores com nativos | Diplomacia |
+| Holanda | Mercado europeu cai mais devagar | Mercantil |
+| Veneza | Banqueiros: mais ouro no início e impostos menores | Financeiro |
+| Nórdicos (Vikings) | Unidades resistentes ao frio e ataques costeiros | Exploração agressiva |
+| Suécia, Dinamarca, Brandemburgo | — (nações menores, só IA) | Rivais secundários |
+
+### Bandeiras e cores
+
+Cada bandeira é uma adaptação em pixel art (15×10) da bandeira usada na época das navegações. A cor no jogo identifica a nação nas unidades e na interface e foi escolhida para que todas fiquem distintas sobre o pergaminho.
+
+| Nação | Bandeira de época usada como base | Cor no jogo |
+| --- | --- | --- |
+| Portugal | Bandeira branca com o escudo real das quinas, de D. Manuel I (1495–1521) | Verde |
+| Espanha | Cruz de Borgonha, aspa vermelha "raguly" sobre branco, usada pelos navios espanhóis desde 1506 | Ouro |
+| Inglaterra | Cruz de São Jorge, vermelha sobre branco, marca dos navios ingleses no séc. XVI | Vermelho |
+| França | Estandarte real: lírios dourados sobre azul | Azul |
+| Holanda | Prinsenvlag (laranja, branco e azul), da Revolta Holandesa nos anos 1570 | Laranja |
+| Veneza | Leão de São Marcos dourado sobre vermelho-escuro, com as franjas dos sestieri | Carmim |
+| Nórdicos | Estandarte do corvo, triangular e franjado; não há registro das cores originais, então é uma reconstrução livre | Grafite |
 
 ## Povos nativos
 
