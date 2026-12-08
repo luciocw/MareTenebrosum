@@ -1,0 +1,240 @@
+/**
+ * IA das potências rivais: regras simples e legíveis ("se acontece X, faz Y").
+ * Roda com currentPlayerId apontando para a nação da IA, reaproveitando as
+ * mesmas ações do jogador humano — a IA não trapaceia nas regras de movimento.
+ */
+import { attack, combatEvent, enemiesAt } from "./combat.ts";
+import {
+  assignWork,
+  buildableOptions,
+  foundColony,
+  foundColonyBlocker,
+  setConstruction,
+  visitorsOf,
+  workersOf
+} from "./colony.ts";
+import { atWar } from "./diplomacy.ts";
+import { addAmounts, amountOf, defaultTileGood, GOODS, goodAmount, tileYield, type BuildingKind } from "./economy.ts";
+import { updatePlayer, RECRUIT_PRICE_STEP } from "./europe.ts";
+import { chebyshevDistance, inBounds, isWaterAt, neighbors, samePosition, terrainAt } from "./map.ts";
+import { bidPrice } from "./market.ts";
+import { isForeignOccupied, moveAlongPath, moveUnit } from "./movement.ts";
+import { settlementAt } from "./natives.ts";
+import { colonyProduction } from "./production.ts";
+import { hashToUnit } from "./rng.ts";
+import { UNIT_INFO } from "./rules.ts";
+import type { Colony, GameEvent, GameState, PlayerId, Position, Unit } from "./types.ts";
+import { addUnit, cargoOf, findUnit } from "./units.ts";
+
+/** Ordem de obras preferida pela IA. */
+const AI_BUILD_ORDER: readonly BuildingKind[] = ["stockade", "docks", "warehouse", "carpenter", "blacksmith", "armory"];
+/** A cada quantos turnos a IA recruta um colono (simulando a viagem à Europa). */
+export const AI_RECRUIT_TURNS = 6;
+/** Quantos colonos a IA põe numa colônia antes de mandar os próximos fundarem outra. */
+const AI_COLONY_SIZE = 4;
+/** Estoque que a IA guarda antes de vender o excedente. */
+const AI_KEEP = 30;
+
+const BAD_SITES = new Set(["mountains", "desert", "tundra", "marsh"]);
+
+const goodSite = (state: GameState, position: Position): boolean => {
+  const terrain = terrainAt(state.map, position);
+  return terrain !== null && !BAD_SITES.has(terrain);
+};
+
+/** Navio com passageiros: encosta na costa e desembarca; sem passageiros, fica no porto. */
+const runShip = (state: GameState, ship: Unit): GameState => {
+  let current = state;
+  for (let step = 0; step < 6; step++) {
+    const live = findUnit(current, ship.id);
+    if (live === null || live.movesLeft <= 0) break;
+    const passengers = cargoOf(current, live.id);
+    if (passengers.length === 0) break;
+
+    const landings = neighbors(current.map, live.position).filter(
+      (p) =>
+        !isWaterAt(current.map, p) &&
+        settlementAt(current, p) === null &&
+        !isForeignOccupied(current, live.owner, p) &&
+        enemiesAt(current, p, live.owner).length === 0
+    );
+    const landing = landings.find((p) => goodSite(current, p)) ?? landings[0];
+    if (landing !== undefined) {
+      for (const passenger of passengers) {
+        const result = moveUnit(current, passenger.id, landing);
+        if (result.ok) current = result.state;
+      }
+      break;
+    }
+
+    // Segue para oeste, desviando para norte ou sul quando bloqueado.
+    const order: Position[] = [
+      { x: live.position.x - 1, y: live.position.y },
+      { x: live.position.x - 1, y: live.position.y - 1 },
+      { x: live.position.x - 1, y: live.position.y + 1 },
+      { x: live.position.x, y: live.position.y - 1 },
+      { x: live.position.x, y: live.position.y + 1 }
+    ];
+    const next = order.find((p) => inBounds(current.map, p) && moveUnit(current, live.id, p).ok);
+    if (next === undefined) break;
+    const moved = moveUnit(current, live.id, next);
+    if (!moved.ok) break;
+    current = moved.state;
+  }
+  return current;
+};
+
+/** Colono livre: funda colônia num bom lugar ou anda até achar um. */
+const runSettler = (state: GameState, unit: Unit): GameState => {
+  if (foundColonyBlocker(state, unit.id) === null && goodSite(state, unit.position)) {
+    const founded = foundColony(state, unit.id);
+    if (founded.ok) return founded.state;
+  }
+  const colonyHere = state.colonies.find((c) => c.owner === unit.owner && samePosition(c.position, unit.position));
+  if (colonyHere !== undefined && workersOf(state, colonyHere.id).length < AI_COLONY_SIZE) return assignNewcomer(state, colonyHere, unit);
+
+  // Colônia cheia ou longe de casa: sai em busca de um lugar novo, afastando-se das colônias próprias.
+  const own = state.colonies.filter((c) => c.owner === unit.owner);
+  const distanceHome = (p: Position): number => Math.min(99, ...own.map((c) => chebyshevDistance(c.position, p)));
+  const options = neighbors(state.map, unit.position)
+    .filter((p) => !isWaterAt(state.map, p) && settlementAt(state, p) === null && !isForeignOccupied(state, unit.owner, p))
+    .sort((a, b) => distanceHome(b) - distanceHome(a) || Number(goodSite(state, b)) - Number(goodSite(state, a)));
+  if (own.length > 0) {
+    const pickFar = options[0];
+    if (pickFar === undefined) return state;
+    const movedFar = moveUnit(state, unit.id, pickFar);
+    return movedFar.ok ? movedFar.state : state;
+  }
+  const pick = options[Math.floor(hashToUnit(state.seed, state.turn, unit.position.x, unit.position.y) * options.length)];
+  if (pick === undefined) return state;
+  const moved = moveUnit(state, unit.id, pick);
+  return moved.ok ? moved.state : state;
+};
+
+/** Colono novo na colônia: comida primeiro, depois madeira e carpintaria. */
+const assignNewcomer = (state: GameState, colony: Colony, unit: Unit): GameState => {
+  const production = colonyProduction(state, colony);
+  const hungry = amountOf(production.net, "food") < 2;
+  const tiles = neighbors(state.map, colony.position)
+    .filter((p) => !isWaterAt(state.map, p))
+    .filter((p) => !state.units.some((u) => u.work?.job.kind === "tile" && samePosition(u.work.job.position, p)));
+
+  if (!hungry && amountOf(colony.storage, "lumber") >= 20) {
+    const carpentry = assignWork(state, unit.id, colony.id, { kind: "building", building: "carpenter" });
+    if (carpentry.ok) return carpentry.state;
+  }
+  const good = hungry ? "food" : "lumber";
+  const best = tiles
+    .map((p) => ({ p, terrain: terrainAt(state.map, p) }))
+    .filter((t): t is { p: Position; terrain: NonNullable<ReturnType<typeof terrainAt>> } => t.terrain !== null)
+    .sort((a, b) => tileYield(b.terrain, good) - tileYield(a.terrain, good))[0];
+  if (best === undefined) return state;
+  const job = tileYield(best.terrain, good) > 0 ? good : defaultTileGood(best.terrain);
+  const assigned = assignWork(state, unit.id, colony.id, { kind: "tile", position: best.p, good: job });
+  return assigned.ok ? assigned.state : state;
+};
+
+/** Soldado: em guerra, ataca o inimigo mais próximo; em paz, guarda a colônia mais próxima. */
+const runSoldier = (state: GameState, unit: Unit, events: GameEvent[]): GameState => {
+  const enemies = state.players.filter((p) => p.id !== unit.owner && atWar(state, unit.owner, p.id)).map((p) => p.id);
+  if (enemies.length > 0) {
+    const targets: Position[] = [
+      ...state.colonies.filter((c) => enemies.includes(c.owner)).map((c) => c.position),
+      ...state.units.filter((u) => enemies.includes(u.owner) && u.europe === null && u.carriedBy === null && u.work === null && UNIT_INFO[u.kind].domain === "land").map((u) => u.position)
+    ];
+    const nearest = targets.sort((a, b) => chebyshevDistance(a, unit.position) - chebyshevDistance(b, unit.position))[0];
+    if (nearest !== undefined && chebyshevDistance(nearest, unit.position) <= 8) {
+      if (chebyshevDistance(nearest, unit.position) === 1) {
+        const fought = attack(state, unit.id, nearest);
+        if (fought.ok) {
+          events.push(combatEvent(unit.owner, fought.outcome));
+          return fought.state;
+        }
+      }
+      const approach = neighbors(state.map, nearest).sort((a, b) => chebyshevDistance(a, unit.position) - chebyshevDistance(b, unit.position))[0];
+      if (approach !== undefined) {
+        const moved = moveAlongPath(state, unit.id, approach);
+        if (moved.ok) {
+          const after = findUnit(moved.state, unit.id);
+          if (after !== null && after.movesLeft > 0 && chebyshevDistance(after.position, nearest) === 1) {
+            const fought = attack(moved.state, unit.id, nearest);
+            if (fought.ok) {
+              events.push(combatEvent(unit.owner, fought.outcome));
+              return fought.state;
+            }
+          }
+          return moved.state;
+        }
+      }
+    }
+  }
+  const home = state.colonies
+    .filter((c) => c.owner === unit.owner)
+    .sort((a, b) => chebyshevDistance(a.position, unit.position) - chebyshevDistance(b.position, unit.position))[0];
+  if (home === undefined || samePosition(home.position, unit.position)) return state;
+  const moved = moveAlongPath(state, unit.id, home.position);
+  return moved.ok ? moved.state : state;
+};
+
+/** Administra as colônias: obras, colonos parados e venda abstrata do excedente. */
+const runColoniesAi = (state: GameState, playerId: PlayerId): GameState => {
+  let current = state;
+  for (const colony of current.colonies.filter((c) => c.owner === playerId)) {
+    const live = current.colonies.find((c) => c.id === colony.id);
+    if (live === undefined) continue;
+    if (live.construction === null) {
+      const next = AI_BUILD_ORDER.find((kind) => buildableOptions(live).includes(kind));
+      if (next !== undefined) {
+        const set = setConstruction(current, live.id, next);
+        if (set.ok) current = set.state;
+      }
+    }
+    for (const visitor of visitorsOf(current, live).filter((u) => u.kind === "colonist" && u.owner === playerId)) {
+      if (workersOf(current, live.id).length < AI_COLONY_SIZE) current = assignNewcomer(current, live, visitor);
+    }
+    // Excedente vai para a Europa sem precisar de navio (abstração da IA).
+    const player = current.players.find((p) => p.id === playerId);
+    if (player === undefined) continue;
+    let gold = 0;
+    let storage = live.storage;
+    for (const good of GOODS) {
+      if (good === "food" || good === "tools" || good === "muskets" || good === "lumber") continue;
+      const surplus = amountOf(storage, good) - AI_KEEP;
+      if (surplus <= 0) continue;
+      gold += surplus * bidPrice(player.market, good);
+      storage = addAmounts(storage, goodAmount(good, -surplus));
+    }
+    current = { ...current, colonies: current.colonies.map((c) => (c.id === live.id ? { ...c, storage } : c)) };
+    current = updatePlayer(current, playerId, (p) => ({ ...p, gold: p.gold + gold }));
+  }
+  return current;
+};
+
+/** Recruta um colono de tempos em tempos, se houver ouro e colônia para recebê-lo. */
+const recruit = (state: GameState, playerId: PlayerId): GameState => {
+  const player = state.players.find((p) => p.id === playerId);
+  const colony = state.colonies.find((c) => c.owner === playerId);
+  if (player === undefined || colony === undefined || state.turn % AI_RECRUIT_TURNS !== 0 || player.gold < player.recruitPrice) return state;
+  const paid = updatePlayer(state, playerId, (p) => ({ ...p, gold: p.gold - p.recruitPrice, recruitPrice: p.recruitPrice + RECRUIT_PRICE_STEP }));
+  return addUnit(paid, { kind: "colonist", owner: playerId, position: colony.position }).state;
+};
+
+/** Um turno completo da IA. O estado chega com currentPlayerId = a nação da IA. */
+export const runAiTurn = (state: GameState): { state: GameState; events: GameEvent[] } => {
+  const playerId = state.currentPlayerId;
+  const events: GameEvent[] = [];
+  let current = state;
+  const mine = (): Unit[] => current.units.filter((u) => u.owner === playerId && u.europe === null && u.work === null);
+
+  for (const ship of mine().filter((u) => UNIT_INFO[u.kind].domain === "sea")) current = runShip(current, ship);
+  for (const unit of mine().filter((u) => u.carriedBy === null && u.kind === "colonist")) {
+    const live = findUnit(current, unit.id);
+    if (live !== null && live.movesLeft > 0) current = runSettler(current, live);
+  }
+  for (const unit of mine().filter((u) => u.carriedBy === null && u.kind === "soldier")) {
+    const live = findUnit(current, unit.id);
+    if (live !== null && live.movesLeft > 0) current = runSoldier(current, live, events);
+  }
+  current = runColoniesAi(current, playerId);
+  return { state: recruit(current, playerId), events };
+};

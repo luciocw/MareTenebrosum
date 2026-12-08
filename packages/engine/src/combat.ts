@@ -1,0 +1,139 @@
+/**
+ * Combate entre potências em guerra: soldados atacam unidades e colônias.
+ * Força relativa decide a chance; o sorteio é reproduzível pela seed.
+ */
+import { colonyAt, replaceColony } from "./colony.ts";
+import { atWar, raiseTension } from "./diplomacy.ts";
+import { isAdjacent, samePosition, terrainAt, tileIndex } from "./map.ts";
+import { hashToUnit } from "./rng.ts";
+import { UNIT_INFO, type UnitKind } from "./rules.ts";
+import type { Colony, GameEvent, GameState, Position, Unit } from "./types.ts";
+import { findUnit, replaceUnit } from "./units.ts";
+
+export const ATTACK_STRENGTH: Readonly<Partial<Record<UnitKind, number>>> = { soldier: 2 };
+export const DEFENSE_STRENGTH: Readonly<Record<UnitKind, number>> = { soldier: 2, colonist: 1, scout: 1, caravel: 1 };
+
+export type CombatError = "unit-not-found" | "not-your-unit" | "cannot-attack" | "no-moves-left" | "not-adjacent" | "no-target" | "not-at-war";
+
+export type CombatOutcome =
+  | { readonly kind: "won"; readonly defender: UnitKind; readonly defenderOwner: string; readonly captured: string | null; readonly colonyId: string | null }
+  | { readonly kind: "lost"; readonly defender: UnitKind; readonly defenderOwner: string; readonly colonyId: string | null };
+
+export type CombatResult =
+  | { readonly ok: true; readonly state: GameState; readonly outcome: CombatOutcome }
+  | { readonly ok: false; readonly error: CombatError };
+
+const fail = (error: CombatError): CombatResult => ({ ok: false, error });
+
+/** Unidades em terra (não embarcadas) de outro dono neste tile. */
+export const enemiesAt = (state: GameState, position: Position, owner: string): Unit[] =>
+  state.units.filter(
+    (u) => u.owner !== owner && u.europe === null && u.carriedBy === null && samePosition(u.position, position)
+  );
+
+/** Quem defende: o melhor soldado do tile; numa colônia, também quem trabalha nela. */
+const chooseDefender = (state: GameState, position: Position, owner: string, colony: Colony | null): Unit | null => {
+  const standing = enemiesAt(state, position, owner).filter((u) => UNIT_INFO[u.kind].domain === "land" || colony !== null);
+  const workers = colony === null ? [] : state.units.filter((u) => u.work?.colonyId === colony.id);
+  const candidates = [...standing, ...workers];
+  return candidates.sort((a, b) => DEFENSE_STRENGTH[b.kind] - DEFENSE_STRENGTH[a.kind])[0] ?? null;
+};
+
+const defenseBonus = (state: GameState, position: Position, colony: Colony | null): number => {
+  if (colony !== null) return (colony.buildings.stockade ?? 0) > 0 ? 2 : 1.5;
+  const terrain = terrainAt(state.map, position);
+  if (terrain === "hills" || terrain === "mountains") return 1.5;
+  if (terrain === "forest") return 1.25;
+  return 1;
+};
+
+/** A colônia muda de dono junto com todos que estão nela. */
+const captureColony = (state: GameState, colony: Colony, newOwner: string): GameState => {
+  const captured = replaceColony(state, colony.id, (c) => ({ ...c, owner: newOwner, construction: null }));
+  return {
+    ...captured,
+    units: captured.units.map((u) =>
+      u.work?.colonyId === colony.id || (u.europe === null && samePosition(u.position, colony.position)) ? { ...u, owner: newOwner, destination: null } : u
+    )
+  };
+};
+
+/**
+ * Soldado ataca o tile vizinho. Vitória: soldado inimigo perde as armas,
+ * outras unidades são destruídas; colônia sem defesa armada é tomada.
+ * Derrota: o atacante perde as armas.
+ */
+export const attack = (state: GameState, attackerId: string, target: Position): CombatResult => {
+  const attacker = findUnit(state, attackerId);
+  if (attacker === null) return fail("unit-not-found");
+  if (attacker.owner !== state.currentPlayerId) return fail("not-your-unit");
+  const strength = ATTACK_STRENGTH[attacker.kind];
+  if (strength === undefined || attacker.carriedBy !== null || attacker.work !== null) return fail("cannot-attack");
+  if (attacker.movesLeft <= 0) return fail("no-moves-left");
+  if (!isAdjacent(attacker.position, target)) return fail("not-adjacent");
+
+  const colony = colonyAt(state, target);
+  const enemyColony = colony !== null && colony.owner !== attacker.owner ? colony : null;
+  const defender = chooseDefender(state, target, attacker.owner, enemyColony);
+  const defenderOwner = defender?.owner ?? enemyColony?.owner;
+  if (defenderOwner === undefined) return fail("no-target");
+  if (!atWar(state, attacker.owner, defenderOwner)) return fail("not-at-war");
+
+  const spent = replaceUnit(state, attacker.id, (u) => ({ ...u, movesLeft: 0, destination: null }));
+  const angered = raiseTension(spent, attacker.owner, defenderOwner, 5);
+
+  // Colônia sem ninguém dentro: cai sem combate.
+  if (defender === null && enemyColony !== null) {
+    return {
+      ok: true,
+      state: captureColony(angered, enemyColony, attacker.owner),
+      outcome: { kind: "won", defender: "colonist", defenderOwner, captured: enemyColony.id, colonyId: enemyColony.id }
+    };
+  }
+  if (defender === null) return fail("no-target");
+  const colonyId = enemyColony?.id ?? null;
+
+  const defense = DEFENSE_STRENGTH[defender.kind] * defenseBonus(state, target, enemyColony);
+  const roll = hashToUnit(state.seed, state.turn, tileIndex(state.map, target), state.nextUnitId, attacker.id.length);
+  const won = roll < strength / (strength + defense);
+
+  if (!won) {
+    return {
+      ok: true,
+      state: replaceUnit(angered, attacker.id, (u) => ({ ...u, kind: "colonist" })),
+      outcome: { kind: "lost", defender: defender.kind, defenderOwner, colonyId }
+    };
+  }
+
+  if (defender.kind === "soldier") {
+    return {
+      ok: true,
+      state: replaceUnit(angered, defender.id, (u) => ({ ...u, kind: "colonist" })),
+      outcome: { kind: "won", defender: "soldier", defenderOwner, captured: null, colonyId }
+    };
+  }
+
+  // Defensor desarmado: numa colônia, ela é tomada; em campo, a unidade se perde.
+  if (enemyColony !== null) {
+    return {
+      ok: true,
+      state: captureColony(angered, enemyColony, attacker.owner),
+      outcome: { kind: "won", defender: defender.kind, defenderOwner, captured: enemyColony.id, colonyId }
+    };
+  }
+  return {
+    ok: true,
+    state: { ...angered, units: angered.units.filter((u) => u.id !== defender.id && u.carriedBy !== defender.id) },
+    outcome: { kind: "won", defender: defender.kind, defenderOwner, captured: null, colonyId: null }
+  };
+};
+
+/** Evento de combate para o relatório do turno. */
+export const combatEvent = (attackerOwner: string, outcome: CombatOutcome): GameEvent => ({
+  kind: "attacked",
+  attacker: attackerOwner,
+  defender: outcome.defenderOwner,
+  attackerWon: outcome.kind === "won",
+  colonyId: outcome.colonyId,
+  captured: outcome.kind === "won" && outcome.captured !== null
+});

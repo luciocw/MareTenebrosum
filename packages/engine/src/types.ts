@@ -29,6 +29,8 @@ export interface TaxDemand {
 export interface Player {
   readonly id: PlayerId;
   readonly nation: NationId;
+  /** Nação controlada pela IA. */
+  readonly ai: boolean;
   /** 1 = tile já explorado, 0 = desconhecido. Mesmo índice dos tiles. */
   readonly explored: readonly number[];
   readonly gold: number;
@@ -43,6 +45,17 @@ export interface Player {
   readonly nextTaxReview: number;
   /** Preço atual para recrutar um colono na Europa. */
   readonly recruitPrice: number;
+}
+
+/** Relação entre duas potências europeias. */
+export interface Relation {
+  readonly a: PlayerId;
+  readonly b: PlayerId;
+  readonly stance: "peace" | "war";
+  /** 0 = cordial, 100 = à beira da guerra. */
+  readonly tension: number;
+  /** Turno em que a situação atual começou. */
+  readonly since: number;
 }
 
 /** Viagem entre o Novo Mundo e a Europa. */
@@ -129,10 +142,20 @@ export type GameEvent =
       readonly good: Good | null;
       readonly amount: number;
     }
-  | { readonly kind: "raidRepelled"; readonly colonyId: string; readonly settlementId: string };
+  | { readonly kind: "raidRepelled"; readonly colonyId: string; readonly settlementId: string }
+  | { readonly kind: "warDeclared"; readonly by: PlayerId; readonly against: PlayerId }
+  | { readonly kind: "peaceSigned"; readonly with: PlayerId }
+  | {
+      readonly kind: "attacked";
+      readonly attacker: PlayerId;
+      readonly defender: PlayerId;
+      readonly attackerWon: boolean;
+      readonly colonyId: string | null;
+      readonly captured: boolean;
+    };
 
 export interface GameState {
-  readonly version: 4;
+  readonly version: 5;
   readonly seed: number;
   readonly turn: number;
   readonly year: number;
@@ -144,6 +167,7 @@ export interface GameState {
   readonly colonies: readonly Colony[];
   readonly nextColonyId: number;
   readonly settlements: readonly Settlement[];
+  readonly diplomacy: readonly Relation[];
   /** Eventos do último fim de turno. */
   readonly reports: readonly GameEvent[];
 }

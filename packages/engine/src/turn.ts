@@ -1,9 +1,11 @@
+import { runAiTurn } from "./ai.ts";
+import { runDiplomacy } from "./diplomacy.ts";
 import { advanceVoyages } from "./europe.ts";
 import { recoverMarket, MARKET_RECOVERY_TURNS } from "./market.ts";
 import { moveAlongPath } from "./movement.ts";
 import { runNatives } from "./natives.ts";
 import { runColonies } from "./production.ts";
-import type { GameState, Unit } from "./types.ts";
+import type { GameEvent, GameState, PlayerId, Unit } from "./types.ts";
 import { findUnit, maxMoves, replaceUnit } from "./units.ts";
 
 /** A unidade ainda pode agir neste turno e não está seguindo uma ordem. */
@@ -29,35 +31,59 @@ export const nextUnitToMove = (state: GameState, afterId: string | null): Unit |
 export const skipUnit = (state: GameState, unitId: string): GameState =>
   replaceUnit(state, unitId, (unit) => ({ ...unit, movesLeft: 0 }));
 
+const refreshUnits = (state: GameState, playerId: PlayerId): GameState => ({
+  ...state,
+  units: state.units.map((unit) => (unit.owner === playerId && unit.work === null ? { ...unit, movesLeft: maxMoves(state, unit) } : unit))
+});
+
+/** O evento interessa ao jogador humano? */
+const concerns = (state: GameState, event: GameEvent, human: PlayerId): boolean => {
+  if (event.kind === "attacked") return event.attacker === human || event.defender === human;
+  if (event.kind === "warDeclared") return event.by === human || event.against === human;
+  if (event.kind === "peaceSigned") return true;
+  if (event.kind === "colonyRaided" || event.kind === "raidRepelled") {
+    return state.colonies.find((c) => c.id === event.colonyId)?.owner === human;
+  }
+  return true;
+};
+
 /**
- * Fim de turno: as colônias produzem, o ano avança, as unidades recuperam o
+ * Fim de turno: as colônias do jogador produzem, cada rival joga a sua vez,
+ * os nativos e a diplomacia reagem, o ano avança, as unidades recuperam o
  * movimento e as que têm ordem de destino continuam andando.
  */
 export const endTurn = (state: GameState): GameState => {
-  const colonies = runColonies(state, state.currentPlayerId);
-  const refreshed: GameState = {
-    ...colonies.state,
-    reports: colonies.events,
-    turn: state.turn + 1,
-    year: state.year + 1,
-    units: colonies.state.units.map((unit) =>
-      unit.owner === state.currentPlayerId && unit.work === null ? { ...unit, movesLeft: maxMoves(state, unit) } : unit
-    )
-  };
-  const voyages = advanceVoyages(refreshed, state.currentPlayerId);
-  const recovered: GameState =
-    refreshed.turn % MARKET_RECOVERY_TURNS === 0
+  const human = state.currentPlayerId;
+  const humanColonies = runColonies(state, human);
+  let current = humanColonies.state;
+  const events: GameEvent[] = [...humanColonies.events];
+
+  for (const rival of current.players.filter((p) => p.ai && p.id !== human)) {
+    const ai = runAiTurn(refreshUnits({ ...current, currentPlayerId: rival.id }, rival.id));
+    events.push(...ai.events);
+    current = runColonies(ai.state, rival.id).state;
+  }
+  current = { ...current, currentPlayerId: human };
+
+  const natives = runNatives(current, current.players.map((p) => p.id));
+  const diplomacy = runDiplomacy(natives.state);
+  current = refreshUnits({ ...diplomacy.state, turn: state.turn + 1, year: state.year + 1 }, human);
+  events.push(...natives.events, ...diplomacy.events);
+
+  const voyages = advanceVoyages(current, human);
+  events.push(...voyages.events);
+  current =
+    current.turn % MARKET_RECOVERY_TURNS === 0
       ? { ...voyages.state, players: voyages.state.players.map((p) => ({ ...p, market: recoverMarket(p.market) })) }
       : voyages.state;
-  const natives = runNatives(recovered, state.currentPlayerId);
-  const withReports: GameState = { ...natives.state, reports: [...colonies.events, ...voyages.events, ...natives.events] };
+  current = { ...current, reports: events.filter((event) => concerns(current, event, human)) };
 
-  return withReports.units
-    .filter((unit) => unit.owner === state.currentPlayerId && unit.destination !== null && unit.europe === null)
+  return current.units
+    .filter((unit) => unit.owner === human && unit.destination !== null && unit.europe === null)
     .reduce((acc, unit) => {
       if (unit.destination === null) return acc;
       const result = moveAlongPath(acc, unit.id, unit.destination);
       if (result.ok) return result.state;
       return replaceUnit(acc, unit.id, (u) => ({ ...u, destination: null }));
-    }, withReports);
+    }, current);
 };

@@ -162,9 +162,9 @@ describe("turno dos nativos", () => {
   it("colônia perto da aldeia irrita; longe, a atitude volta ao temperamento", () => {
     const founder = addUnit(withVillage({ attitude: 70 }), { kind: "colonist", owner: "p1", position: { x: 0, y: 3 } });
     const founded = ok(foundColony(founder.state, founder.unitId));
-    const after = runNatives(founded, "p1").state;
+    const after = runNatives(founded, ["p1"]).state;
     expect(after.settlements[0]?.attitude).toBe(68);
-    const calm = runNatives(withVillage({ attitude: 60 }), "p1").state;
+    const calm = runNatives(withVillage({ attitude: 60 }), ["p1"]).state;
     expect(calm.settlements[0]?.attitude).toBe(61);
   });
 
@@ -176,14 +176,14 @@ describe("turno dos nativos", () => {
       const founded = ok(foundColony(founder.state, founder.unitId));
       const colonyId = founded.colonies[0]?.id ?? "";
       const stocked = replaceColony(founded, colonyId, (c) => ({ ...c, storage: { furs: 80 } }));
-      const open = runNatives(stocked, "p1");
+      const open = runNatives(stocked, ["p1"]);
       const hit = open.events.find((e) => e.kind === "colonyRaided");
       if (hit !== undefined && hit.kind === "colonyRaided") {
         raided = true;
         expect(hit.amount).toBe(40);
       }
       const walled = replaceColony(stocked, colonyId, (c) => ({ ...c, buildings: { ...c.buildings, stockade: 1 } }));
-      if (runNatives(walled, "p1").events.some((e) => e.kind === "raidRepelled")) repelled = true;
+      if (runNatives(walled, ["p1"]).events.some((e) => e.kind === "raidRepelled")) repelled = true;
     }
     expect(raided).toBe(true);
     expect(repelled).toBe(true);
