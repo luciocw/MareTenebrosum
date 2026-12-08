@@ -166,7 +166,7 @@ O ciclo econômico (explorar, fundar, produzir, comerciar) se repete a cada turn
 
 - Sinos da liberdade aumentam o percentual de rebeldes em cada colônia.
 - Com mais de 50% de apoio total, a independência pode ser declarada.
-- O Rei envia a força expedicionária; vence quem controlar as colônias ao fim da guerra.
+- O Rei envia a força expedicionária (o primeiro desembarque vem dois turnos depois da declaração, para dar tempo de armar as colônias); vence quem esgotar as tropas do Rei, perde quem ficar sem colônias.
 - Colônias com alto apoio dão bônus de combate aos defensores.
 
 ### Personagens históricos

@@ -7,6 +7,7 @@ import {
   checkOutcome,
   chooseFather,
   CROWN_ID,
+  ROYAL_GRACE_TURNS,
   declareIndependence,
   END_YEAR,
   nationRebelPercent,
@@ -126,11 +127,14 @@ describe("independência", () => {
     expect(declareIndependence(state)).toEqual({ ok: false, error: "already-declared" });
   });
 
-  it("o Rei desembarca soldados ao lado da colônia e ataca", () => {
+  it("o Rei espera alguns turnos, desembarca ao lado da colônia e só marcha no turno seguinte", () => {
     const { state } = declared();
-    const result = runRoyalForces(state, "p1");
-    expect(result.events).toContainEqual({ kind: "royalLanding", count: 3 });
-    expect(result.state.units.filter((u) => u.owner === CROWN_ID).length).toBeGreaterThan(0);
+    const early = runRoyalForces(state, "p1");
+    expect(early.events).toEqual([]);
+    const later = { ...state, turn: state.turn + ROYAL_GRACE_TURNS };
+    const result = runRoyalForces(later, "p1");
+    expect(result.events).toEqual([{ kind: "royalLanding", count: 3 }]);
+    expect(result.state.units.filter((u) => u.owner === CROWN_ID).length).toBe(3);
     expect(result.state.currentPlayerId).toBe("p1");
   });
 

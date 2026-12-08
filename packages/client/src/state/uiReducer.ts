@@ -1,4 +1,8 @@
 import {
+  chooseFather,
+  declareIndependence,
+  type FatherId,
+  type IndependenceError,
   attack,
   declareWar,
   isForeignOccupied,
@@ -67,7 +71,15 @@ import {
   type Position
 } from "@mare/engine";
 import type { MessageKey } from "../i18n/ptBR.ts";
-import { buildingNameKey, EUROPE_PORT_KEYS, GOOD_NAME_KEYS, NATION_NAME_KEYS, SKILL_KEYS, UNIT_NAME_KEYS } from "../i18n/names.ts";
+import {
+  buildingNameKey,
+  EUROPE_PORT_KEYS,
+  FATHER_KEYS,
+  GOOD_NAME_KEYS,
+  NATION_NAME_KEYS,
+  SKILL_KEYS,
+  UNIT_NAME_KEYS
+} from "../i18n/names.ts";
 
 export interface JournalEntry {
   readonly key: MessageKey;
@@ -99,6 +111,10 @@ export interface UiState {
   /** Pedido de confirmação antes de atacar a aldeia. */
   readonly confirmAttack: boolean;
   readonly diplomacyOpen: boolean;
+  readonly councilOpen: boolean;
+  readonly confirmDeclare: boolean;
+  /** O jogador já viu a tela de fim de partida e quis continuar no mapa. */
+  readonly outcomeDismissed: boolean;
 }
 
 export type UiAction =
@@ -149,7 +165,13 @@ export type UiAction =
   | { readonly type: "openDiplomacy" }
   | { readonly type: "closeDiplomacy" }
   | { readonly type: "declareWar"; readonly rivalId: string }
-  | { readonly type: "proposePeace"; readonly rivalId: string };
+  | { readonly type: "proposePeace"; readonly rivalId: string }
+  | { readonly type: "openCouncil" }
+  | { readonly type: "closeCouncil" }
+  | { readonly type: "chooseFather"; readonly father: FatherId }
+  | { readonly type: "requestDeclare" }
+  | { readonly type: "declareIndependence" }
+  | { readonly type: "dismissOutcome" };
 
 export const initialUiState: UiState = {
   game: null,
@@ -162,10 +184,21 @@ export const initialUiState: UiState = {
   europeShipId: null,
   openSettlementId: null,
   confirmAttack: false,
-  diplomacyOpen: false
+  diplomacyOpen: false,
+  councilOpen: false,
+  confirmDeclare: false,
+  outcomeDismissed: false
 };
 
-type ActionError = MoveError | ColonyError | CargoError | EuropeError | NativeError | CombatError | Exclude<DiplomacyError, "refused">;
+type ActionError =
+  | MoveError
+  | ColonyError
+  | CargoError
+  | EuropeError
+  | NativeError
+  | CombatError
+  | IndependenceError
+  | Exclude<DiplomacyError, "refused">;
 
 const nationKeyOf = (game: GameState, playerId: string) => NATION_NAME_KEYS[findPlayer(game, playerId)?.nation ?? "portugal"];
 
@@ -175,6 +208,8 @@ const focusOn = (state: UiState, position: Position): CameraFocus => ({ position
 
 /** Traduz um evento do motor numa linha do diário de bordo. */
 const journalForEvent = (game: GameState, event: GameEvent): JournalEntry => {
+  if (event.kind === "fatherJoined") return { key: "journal.fatherJoined", keyParams: { father: FATHER_KEYS[event.father].name } };
+  if (event.kind === "royalLanding") return { key: "journal.royalLanding", params: { count: event.count } };
   if (event.kind === "warDeclared") {
     return { key: "journal.warDeclared", keyParams: { nation: nationKeyOf(game, event.by), target: nationKeyOf(game, event.against) } };
   }
@@ -565,6 +600,27 @@ export const uiReducer = (state: UiState, action: UiAction): UiState => {
 
     case "requestAttack":
       return { ...state, confirmAttack: true };
+
+    case "openCouncil":
+      return { ...state, councilOpen: true, confirmDeclare: false, journal: [] };
+
+    case "closeCouncil":
+      return { ...state, councilOpen: false, confirmDeclare: false };
+
+    case "chooseFather":
+      return colonyAction(state, chooseFather(game, action.father), true);
+
+    case "requestDeclare":
+      return { ...state, confirmDeclare: true };
+
+    case "declareIndependence": {
+      const result = declareIndependence(game);
+      if (!result.ok) return { ...state, confirmDeclare: false, journal: journalForError(result.error) };
+      return { ...state, game: result.state, confirmDeclare: false, journal: [{ key: "journal.independenceDeclared" }] };
+    }
+
+    case "dismissOutcome":
+      return { ...state, outcomeDismissed: true };
 
     case "openDiplomacy":
       return { ...state, diplomacyOpen: true, journal: [] };

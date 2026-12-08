@@ -8,6 +8,7 @@ import {
   findPlayer,
   GOODS,
   isWaterAt,
+  rebelPercent,
   MUSKETS_PER_SOLDIER,
   nextLevelCost,
   samePosition,
@@ -86,7 +87,9 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
           <Icon src={colonyImage(nation)} size={48} />
           <div className="colony__title">
             <h1>{colony.name}</h1>
-            <span className="colony__population">{t("colony.population", { count: workers.length })}</span>
+            <span className="colony__population">
+              {t("colony.population", { count: workers.length })} · {t("colony.rebels", { percent: rebelPercent(game, colony) })}
+            </span>
           </div>
           <button type="button" className="ink-button" onClick={() => dispatch({ type: "closeColony" })}>
             {t("colony.back")}
@@ -193,6 +196,12 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
                             );
                           })}
                         </span>
+                        {kind === "townHall" && (
+                          <span className="workshop__flow numeral">
+                            → <Icon src={goodIcon("bells")} size={12} label={t("good.bells")} />
+                            {production.bells}
+                          </span>
+                        )}
                         {info.input !== null && info.output !== null && (
                           <span className="workshop__flow numeral">
                             <Icon src={goodIcon(info.input)} size={12} label={t(GOOD_NAME_KEYS[info.input])} />
@@ -357,7 +366,7 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
   );
 };
 
-const WORKSHOPS: readonly BuildingKind[] = ["carpenter", "blacksmith", "armory", "distillery", "tobacconist", "weaver", "furTrader"];
+const WORKSHOPS: readonly BuildingKind[] = ["townHall", "carpenter", "blacksmith", "armory", "distillery", "tobacconist", "weaver", "furTrader"];
 
 const ConstructionProgress = ({ colony, building }: { readonly colony: Colony; readonly building: BuildingKind }) => {
   const t = useTranslate();

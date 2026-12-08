@@ -18,6 +18,8 @@ export const END_YEAR = 1800;
 export const CROWN_ID = "crown";
 /** Soldados reais que desembarcam por turno. */
 export const ROYAL_LANDING_PER_TURN = 3;
+/** Turnos entre a declaração e o primeiro desembarque: tempo para armar as colônias. */
+export const ROYAL_GRACE_TURNS = 2;
 
 /** Percentual de colonos rebeldes numa colônia. */
 export const rebelPercent = (state: GameState, colony: Colony): number => {
@@ -165,7 +167,11 @@ const landRegulars = (state: GameState, rebelId: PlayerId): { state: GameState; 
 /** Turno do Rei: desembarca reforços e ataca; regulares derrotados se rendem. */
 export const runRoyalForces = (state: GameState, rebelId: PlayerId): { state: GameState; events: GameEvent[] } => {
   const events: GameEvent[] = [];
-  const landing = landRegulars(state, rebelId);
+  const rebel = state.players.find((p) => p.id === rebelId);
+  if (rebel === undefined) return { state, events };
+  const veterans = new Set(state.units.filter((u) => u.owner === CROWN_ID).map((u) => u.id));
+  const landing =
+    state.turn < (rebel.declaredTurn ?? state.turn) + ROYAL_GRACE_TURNS ? { state, landed: 0 } : landRegulars(state, rebelId);
   if (landing.landed > 0) events.push({ kind: "royalLanding", count: landing.landed });
 
   let current: GameState = {
@@ -176,7 +182,8 @@ export const runRoyalForces = (state: GameState, rebelId: PlayerId): { state: Ga
       .filter((u) => !(u.owner === CROWN_ID && u.kind !== "soldier"))
       .map((u) => (u.owner === CROWN_ID ? { ...u, movesLeft: maxMoves(landing.state, u) } : u))
   };
-  for (const unit of current.units.filter((u) => u.owner === CROWN_ID && u.kind === "soldier")) {
+  // Quem acabou de desembarcar só marcha no turno seguinte.
+  for (const unit of current.units.filter((u) => u.owner === CROWN_ID && u.kind === "soldier" && veterans.has(u.id))) {
     const live = current.units.find((u) => u.id === unit.id);
     if (live === undefined || live.movesLeft <= 0) continue;
     current = runWarrior(current, live, events);

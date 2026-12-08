@@ -11,11 +11,12 @@ interface TopBarProps {
   readonly taxRate: number;
   readonly onEurope: () => void;
   readonly onDiplomacy: () => void;
+  readonly onCouncil: () => void;
   readonly onNewGame: () => void;
   readonly onZoom: (step: number) => void;
 }
 
-export const TopBar = ({ nation, year, turn, gold, taxRate, onEurope, onDiplomacy, onNewGame, onZoom }: TopBarProps) => {
+export const TopBar = ({ nation, year, turn, gold, taxRate, onEurope, onDiplomacy, onCouncil, onNewGame, onZoom }: TopBarProps) => {
   const t = useTranslate();
   return (
     <header className="topbar">
@@ -38,8 +39,13 @@ export const TopBar = ({ nation, year, turn, gold, taxRate, onEurope, onDiplomac
         <button type="button" className="ink-button ink-button--icon" onClick={() => onZoom(1)} aria-label="+">
           +
         </button>
-        <button type="button" className="ink-button" onClick={onEurope}>
-          {t("hud.europe")}
+        <button type="button" className="ink-button" onClick={onEurope} aria-label={t("hud.europe")}>
+          <span className="label-long">{t("hud.europe")}</span>
+          <span className="label-short">⚓</span>
+        </button>
+        <button type="button" className="ink-button" onClick={onCouncil} aria-label={t("hud.council")}>
+          <span className="label-long">{t("hud.council")}</span>
+          <span className="label-short">⚜</span>
         </button>
         <button type="button" className="ink-button topbar__diplomacy" onClick={onDiplomacy} aria-label={t("hud.diplomacy")}>
           <span className="label-long">{t("hud.diplomacy")}</span>
