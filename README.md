@@ -6,7 +6,7 @@ Você parte da Europa com um navio e um punhado de colonos. Explora uma costa de
 
 O nome vem de *Mare Tenebrosum*, o "mar tenebroso": o nome medieval do Atlântico desconhecido, além do qual os mapas desenhavam monstros.
 
-**Status:** em pré-produção. O design está definido em [`docs/GDD.md`](docs/GDD.md); o código começa pela Fase 1 do roteiro.
+**Status:** Fase 1 (Fundação) concluída — mapa gerado por seed, caravela, desembarque, turnos, névoa de guerra e save automático. O design completo está em [`docs/GDD.md`](docs/GDD.md).
 
 ---
 
@@ -15,6 +15,7 @@ O nome vem de *Mare Tenebrosum*, o "mar tenebroso": o nome medieval do Atlântic
 - [Conceito](#conceito)
 - [Pilares de design](#pilares-de-design)
 - [Campanhas](#campanhas)
+- [Nações](#nações)
 - [Tecnologia](#tecnologia)
 - [Estrutura do repositório](#estrutura-do-repositório)
 - [Como rodar](#como-rodar)
@@ -52,6 +53,22 @@ Nenhum nome, arte, som ou texto do jogo original é usado.
 | Oceania | 1770–1900 | Expansão 2 |
 | África | 1450–1900 | Expansão 3 |
 
+## Nações
+
+Sete nações jogáveis. Cada bandeira foi adaptada para pixel art (15×10) a partir da bandeira usada na época das navegações:
+
+| Nação | Bandeira de época usada como base | Cor no jogo |
+| --- | --- | --- |
+| Portugal | Bandeira branca com o escudo real das quinas (D. Manuel I, 1495–1521) | Verde |
+| Espanha | Cruz de Borgonha: aspa vermelha "raguly" sobre branco (desde 1506) | Ouro |
+| Inglaterra | Cruz de São Jorge: vermelha sobre branco | Vermelho |
+| França | Estandarte real: lírios dourados sobre azul | Azul |
+| Holanda | Prinsenvlag: laranja, branco e azul (anos 1570) | Laranja |
+| Veneza | Leão de São Marcos dourado sobre vermelho-escuro, com franjas | Carmim |
+| Nórdicos (Vikings) | Estandarte do corvo, triangular e franjado (reconstrução livre) | Grafite |
+
+As cores do jogo foram escolhidas para que todas as nações fiquem distintas sobre o pergaminho do mapa. Os desenhos estão em [`packages/client/src/nations.ts`](packages/client/src/nations.ts).
+
 ## Tecnologia
 
 Um único código em TypeScript gera as versões web, mobile e desktop. O jogo funciona inteiro offline, sem servidor próprio.
@@ -60,7 +77,7 @@ Um único código em TypeScript gera as versões web, mobile e desktop. O jogo f
 | --- | --- |
 | Linguagem | TypeScript (modo estrito) |
 | Motor de regras | Módulo puro, sem gráficos: estado + regras + IA |
-| Mapa | PixiJS ou Phaser (WebGL) — a decidir na Fase 1 |
+| Mapa | PixiJS 8 (WebGL), pixel art gerada por código |
 | Interface | React |
 | Mobile | Capacitor (iOS e Android) |
 | Desktop | Tauri (Steam) |
@@ -71,22 +88,51 @@ Um único código em TypeScript gera as versões web, mobile e desktop. O jogo f
 ```
 MareTenebrosum/
 ├── docs/
-│   └── GDD.md        # Documento de design do jogo
-├── CLAUDE.md         # Convenções para sessões do Claude Code
+│   └── GDD.md                 # Documento de design do jogo
+├── packages/
+│   ├── engine/                # Regras, estado e IA — sem gráficos, roda em Node
+│   │   └── src/
+│   │       ├── generate.ts    # Gerador de mapa por seed
+│   │       ├── movement.ts    # Movimento, embarque/desembarque, A*
+│   │       ├── turn.ts        # Fim de turno e ordens de destino
+│   │       ├── fog.ts         # Névoa de guerra
+│   │       ├── save.ts        # Save versionado e validado
+│   │       └── *.test.ts      # Testes unitários
+│   └── client/                # Jogo jogável no navegador
+│       └── src/
+│           ├── map/           # Renderização do mapa em PixiJS
+│           ├── ui/            # Interface em React
+│           ├── state/         # Estado da interface e save automático
+│           ├── i18n/          # Textos em pt-BR e inglês
+│           └── nations.ts     # Bandeiras e cores das nações
+├── CLAUDE.md                  # Convenções para sessões do Claude Code
 └── README.md
-```
-
-Estrutura planejada para o código (criada na Fase 1):
-
-```
-packages/
-├── engine/   # regras, estado do jogo e IA — sem dependência de gráficos
-└── client/   # mapa (PixiJS/Phaser) e interface (React)
 ```
 
 ## Como rodar
 
-Ainda não há código executável. Esta seção será preenchida na Fase 1 com os comandos de instalação, desenvolvimento e testes.
+Requer [Node.js](https://nodejs.org/) 20 ou mais recente.
+
+```bash
+npm install        # instala as dependências
+npm run dev        # abre o jogo em http://localhost:5173
+npm run check      # typecheck + lint + testes
+npm run build      # gera a versão final em packages/client/dist
+```
+
+### Como jogar (Fase 1)
+
+| Ação | Celular | Desktop |
+| --- | --- | --- |
+| Selecionar unidade | Tocar na unidade | Clicar, ou `N`/`Tab` para a próxima |
+| Mover | Tocar no destino (rotas longas continuam nos próximos turnos) | Clicar no destino, setas ou teclado numérico (diagonais) |
+| Desembarcar | Selecionar a carga no painel e tocar na terra vizinha | Igual, ou setas |
+| Embarcar | Mover a unidade de terra para o navio | Igual |
+| Aguardar | Botão "Aguardar" | `Espaço` |
+| Fim do turno | Selo de lacre | `Enter` |
+| Zoom | Pinça | Roda do mouse ou botões − / + |
+
+A partida é salva automaticamente no navegador a cada ação.
 
 ## Roteiro
 

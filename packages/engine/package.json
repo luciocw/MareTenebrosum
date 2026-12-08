@@ -1,0 +1,23 @@
+{
+  "name": "@mare/engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Regras, estado e IA de Mare Tenebrosum — sem dependência de gráficos.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "vitest": "^2.1.8"
+  }
+}

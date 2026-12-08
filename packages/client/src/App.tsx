@@ -1,0 +1,110 @@
+import { findPlayer, findUnit } from "@mare/engine";
+import { useCallback, useEffect, useReducer, useState } from "react";
+import { MapView } from "./map/MapView.tsx";
+import { clearAutosave, loadAutosave, writeAutosave } from "./state/storage.ts";
+import { initialUiState, uiReducer } from "./state/uiReducer.ts";
+import { NewGameScreen } from "./ui/NewGameScreen.tsx";
+import { OrdersPanel } from "./ui/OrdersPanel.tsx";
+import { TopBar } from "./ui/TopBar.tsx";
+
+/** Teclas de direção (setas e teclado numérico) → passo no mapa. */
+const KEY_STEPS: Readonly<Record<string, { readonly dx: number; readonly dy: number }>> = {
+  ArrowUp: { dx: 0, dy: -1 },
+  ArrowDown: { dx: 0, dy: 1 },
+  ArrowLeft: { dx: -1, dy: 0 },
+  ArrowRight: { dx: 1, dy: 0 },
+  Numpad8: { dx: 0, dy: -1 },
+  Numpad2: { dx: 0, dy: 1 },
+  Numpad4: { dx: -1, dy: 0 },
+  Numpad6: { dx: 1, dy: 0 },
+  Numpad7: { dx: -1, dy: -1 },
+  Numpad9: { dx: 1, dy: -1 },
+  Numpad1: { dx: -1, dy: 1 },
+  Numpad3: { dx: 1, dy: 1 }
+};
+
+export const App = () => {
+  const [ui, dispatch] = useReducer(uiReducer, initialUiState);
+  const [zoomRequest, setZoomRequest] = useState<{ step: number; id: number } | null>(null);
+  const [savedGame, setSavedGame] = useState(loadAutosave);
+
+  // Save automático a cada mudança na partida.
+  useEffect(() => {
+    if (ui.game !== null) writeAutosave(ui.game);
+  }, [ui.game]);
+
+  // Atalhos de teclado para quem joga no desktop.
+  useEffect(() => {
+    if (ui.game === null) return;
+    const onKey = (event: KeyboardEvent): void => {
+      const step = KEY_STEPS[event.code];
+      if (step !== undefined) {
+        event.preventDefault();
+        dispatch({ type: "step", dx: step.dx, dy: step.dy });
+        return;
+      }
+      if (event.code === "Enter") dispatch({ type: "endTurn" });
+      if (event.code === "KeyN" || event.code === "Tab") {
+        event.preventDefault();
+        dispatch({ type: "nextUnit" });
+      }
+      if (event.code === "Space") dispatch({ type: "skipUnit" });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [ui.game]);
+
+  const onTileTap = useCallback((position: { x: number; y: number }) => dispatch({ type: "tapTile", position }), []);
+
+  if (ui.game === null) {
+    return (
+      <NewGameScreen
+        canResume={savedGame !== null}
+        onResume={() => {
+          if (savedGame !== null) dispatch({ type: "loadGame", game: savedGame });
+        }}
+        onStart={(nation) => {
+          clearAutosave();
+          setSavedGame(null);
+          dispatch({ type: "newGame", nation, seed: Math.floor(Math.random() * 2 ** 31) });
+        }}
+      />
+    );
+  }
+
+  const game = ui.game;
+  const player = findPlayer(game, game.currentPlayerId);
+  const selected = ui.selectedUnitId === null ? null : findUnit(game, ui.selectedUnitId);
+
+  return (
+    <div className="game">
+      <MapView
+        game={game}
+        selectedUnitId={ui.selectedUnitId}
+        focus={ui.focus}
+        zoomRequest={zoomRequest}
+        onTileTap={onTileTap}
+      />
+      <TopBar
+        nation={player?.nation ?? "portugal"}
+        year={game.year}
+        turn={game.turn}
+        onZoom={(step) => setZoomRequest((previous) => ({ step, id: (previous?.id ?? 0) + 1 }))}
+        onNewGame={() => {
+          setSavedGame(game);
+          dispatch({ type: "abandonGame" });
+        }}
+      />
+      <OrdersPanel
+        game={game}
+        selected={selected}
+        journal={ui.journal}
+        onSelect={(unitId) => dispatch({ type: "select", unitId })}
+        onNext={() => dispatch({ type: "nextUnit" })}
+        onSkip={() => dispatch({ type: "skipUnit" })}
+        onCancelOrder={() => dispatch({ type: "cancelOrder" })}
+        onEndTurn={() => dispatch({ type: "endTurn" })}
+      />
+    </div>
+  );
+};

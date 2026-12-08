@@ -1,0 +1,502 @@
+/*
+ * Mare Tenebrosum — interface como objetos de época.
+ * Pergaminho, tinta ferrogálica, lacre. Sem degradês, sem vidro, sem cartões arredondados.
+ */
+
+:root {
+  --parchment: #e9dcbe;
+  --parchment-deep: #dccb9f;
+  --parchment-edge: #c9b385;
+  --ink: #2b2118;
+  --ink-soft: #5c4a37;
+  --ink-faint: rgba(43, 33, 24, 0.35);
+  --wax: #8e2a1f;
+  --wax-deep: #6a1d14;
+  --wax-light: #b4483a;
+  --gold: #b8892f;
+
+  --font-hand: "IM Fell English", "Iowan Old Style", Georgia, serif;
+  --font-pixel: "Silkscreen", ui-monospace, monospace;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  color: var(--ink);
+  background: #2b2118;
+  font-family: var(--font-hand);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.numeral {
+  font-family: var(--font-pixel);
+  font-size: 0.9em;
+  letter-spacing: 0.02em;
+}
+
+.flag {
+  image-rendering: pixelated;
+  display: block;
+  flex: none;
+}
+
+/* ---------- Botões ---------- */
+
+.ink-button {
+  background: var(--parchment);
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  box-shadow: 2px 2px 0 var(--ink);
+  padding: 0.45rem 0.8rem;
+  font-size: 1rem;
+  line-height: 1.1;
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+.ink-button:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.ink-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ink-button--icon {
+  width: 44px;
+  padding: 0;
+  font-family: var(--font-pixel);
+  font-size: 1.3rem;
+}
+
+.ink-button--small {
+  min-height: 36px;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.95rem;
+}
+
+/* Selo de lacre: o botão de fim de turno. */
+.wax-seal {
+  width: 92px;
+  height: 92px;
+  flex: none;
+  border-radius: 50%;
+  border: 3px double var(--wax-light);
+  background: var(--wax);
+  color: #f3e3c8;
+  font-size: 0.95rem;
+  line-height: 1.05;
+  padding: 0.6rem;
+  box-shadow:
+    0 0 0 4px var(--wax-deep),
+    3px 4px 0 4px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 1px 0 var(--wax-deep);
+}
+
+.wax-seal:active {
+  transform: translate(1px, 2px) scale(0.97);
+}
+
+.wax-seal--ready {
+  animation: seal-pulse 1.6s ease-in-out infinite;
+}
+
+.wax-seal--wide {
+  width: auto;
+  height: auto;
+  min-width: 160px;
+  border-radius: 46% 54% 50% 50% / 60% 55% 45% 40%;
+  padding: 0.9rem 1.6rem;
+  font-size: 1.25rem;
+}
+
+@keyframes seal-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 4px var(--wax-deep),
+      3px 4px 0 4px rgba(0, 0, 0, 0.35);
+  }
+  50% {
+    box-shadow:
+      0 0 0 4px var(--wax-deep),
+      0 0 0 10px rgba(142, 42, 31, 0.35),
+      3px 4px 0 4px rgba(0, 0, 0, 0.35);
+  }
+}
+
+/* ---------- Partida ---------- */
+
+.game {
+  position: relative;
+  height: 100%;
+}
+
+.map {
+  position: absolute;
+  inset: 0;
+}
+
+.map canvas {
+  display: block;
+}
+
+/* Barra do topo: uma tira de pergaminho presa ao mapa. */
+.topbar {
+  position: absolute;
+  top: calc(var(--safe-top) + 8px);
+  left: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.4rem 0.6rem;
+  background: var(--parchment);
+  border: 1px solid var(--ink);
+  outline: 1px solid var(--ink);
+  outline-offset: -5px;
+  box-shadow: 3px 3px 0 rgba(43, 33, 24, 0.55);
+  pointer-events: auto;
+}
+
+.topbar__crown {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-left: 0.3rem;
+}
+
+.topbar__nation {
+  font-size: 1.1rem;
+}
+
+.topbar__date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+}
+
+.topbar__year {
+  font-size: 1.25rem;
+  font-style: italic;
+}
+
+.topbar__turn {
+  font-family: var(--font-pixel);
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.topbar__tools {
+  display: flex;
+  gap: 0.4rem;
+  padding-right: 0.2rem;
+}
+
+/* Painel inferior: folha de livro-razão. */
+.ledger {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: calc(var(--safe-bottom) + 8px);
+  background: var(--parchment);
+  border: 1px solid var(--ink);
+  box-shadow: 3px 3px 0 rgba(43, 33, 24, 0.55);
+  /* Pauta do livro-razão: margem vermelha e linhas horizontais. */
+  background-image:
+    linear-gradient(90deg, transparent 22px, rgba(142, 42, 31, 0.45) 22px, rgba(142, 42, 31, 0.45) 23px, transparent 23px),
+    repeating-linear-gradient(180deg, transparent 0 25px, rgba(92, 74, 55, 0.16) 25px 26px);
+}
+
+.ledger__journal {
+  margin: 0;
+  padding: 0.5rem 0.75rem 0.45rem 2rem;
+  border-bottom: 1px solid var(--ink-faint);
+  font-style: italic;
+  font-size: 1rem;
+}
+
+.ledger__journal-title {
+  font-style: normal;
+  font-variant: small-caps;
+  letter-spacing: 0.05em;
+  margin-right: 0.5rem;
+  color: var(--wax);
+}
+
+.ledger__body {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem 0.6rem 2rem;
+}
+
+.ledger__empty {
+  flex: 1;
+  margin: 0;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.ledger__unit {
+  flex: 1;
+  min-width: 0;
+}
+
+.ledger__unit-name {
+  margin: 0 0 0.2rem;
+  font-size: 1.35rem;
+  font-weight: normal;
+}
+
+.ledger__rows {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.1rem 0.75rem;
+  margin: 0;
+  font-size: 1rem;
+}
+
+.ledger__rows dt {
+  color: var(--ink-soft);
+  font-variant: small-caps;
+}
+
+.ledger__rows dd {
+  margin: 0;
+}
+
+.ledger__note {
+  margin: 0.2rem 0 0;
+  font-style: italic;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+}
+
+.ledger__cargo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+
+.ledger__cargo-title {
+  font-variant: small-caps;
+  color: var(--ink-soft);
+}
+
+.ledger__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+/* ---------- Mesa do capitão (nova partida) ---------- */
+
+.captain-table {
+  height: 100%;
+  overflow-y: auto;
+  padding: calc(var(--safe-top) + 1rem) 1rem calc(var(--safe-bottom) + 1.5rem);
+  background-color: #3a2a1c;
+  /* Veios da madeira da mesa. */
+  background-image: repeating-linear-gradient(
+    93deg,
+    rgba(0, 0, 0, 0) 0 22px,
+    rgba(0, 0, 0, 0.12) 22px 24px,
+    rgba(0, 0, 0, 0) 24px 61px,
+    rgba(255, 255, 255, 0.03) 61px 63px
+  );
+}
+
+.captain-table__sheet {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 1.75rem;
+  background: var(--parchment);
+  border: 1px solid var(--ink);
+  outline: 1px solid var(--ink);
+  outline-offset: -8px;
+  box-shadow: 6px 8px 0 rgba(0, 0, 0, 0.4);
+  transform: rotate(-0.4deg);
+}
+
+.captain-table__title {
+  margin: 0;
+  text-align: center;
+  font-size: clamp(2.4rem, 9vw, 4rem);
+  font-weight: normal;
+  letter-spacing: 0.04em;
+}
+
+.captain-table__subtitle {
+  margin: 0.25rem 0 1.25rem;
+  text-align: center;
+  font-style: italic;
+  color: var(--ink-soft);
+  font-size: 1.1rem;
+}
+
+.captain-table__prompt {
+  margin: 0 0 0.75rem;
+  font-size: 1.3rem;
+  font-weight: normal;
+  font-variant: small-caps;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid var(--ink-faint);
+  padding-bottom: 0.35rem;
+}
+
+.crowns {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 0.75rem;
+}
+
+.crown {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto auto;
+  column-gap: 0.7rem;
+  align-items: start;
+  text-align: left;
+  padding: 0.65rem;
+  background: transparent;
+  border: 1px dashed var(--ink-faint);
+  border-radius: 2px;
+}
+
+.crown .flag {
+  grid-row: 1 / span 2;
+  border: 1px solid var(--ink);
+}
+
+.crown__name {
+  font-size: 1.2rem;
+}
+
+.crown__bonus {
+  font-size: 0.95rem;
+}
+
+.crown__flag-note {
+  grid-column: 1 / -1;
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.crown--chosen {
+  border: 1px solid var(--ink);
+  background: var(--parchment-deep);
+  box-shadow: inset 0 0 0 3px var(--parchment), inset 0 0 0 4px var(--ink);
+}
+
+.captain-table__actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+}
+
+/* ---------- Telas estreitas ---------- */
+
+@media (max-width: 640px) {
+  /* No celular o zoom é por pinça; a barra fica numa linha só. */
+  .topbar {
+    padding: 0.3rem 0.45rem;
+  }
+
+  .topbar__nation,
+  .topbar__tools .ink-button--icon {
+    display: none;
+  }
+
+  .topbar__year {
+    font-size: 1.05rem;
+    white-space: nowrap;
+  }
+
+  .topbar__tools .ink-button {
+    min-height: 36px;
+    font-size: 0.85rem;
+    padding: 0.3rem 0.5rem;
+  }
+
+  .ledger__journal {
+    font-size: 0.9rem;
+    padding: 0.35rem 0.6rem 0.3rem 1.9rem;
+  }
+
+  .ledger__body {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.45rem 0.6rem 0.5rem 1.9rem;
+  }
+
+  .ledger__unit {
+    flex-basis: calc(100% - 92px);
+  }
+
+  .ledger__unit-name {
+    font-size: 1.15rem;
+  }
+
+  .ledger__rows,
+  .ledger__note {
+    font-size: 0.9rem;
+  }
+
+  .ledger__cargo .ink-button--small {
+    min-height: 32px;
+    font-size: 0.85rem;
+    padding: 0.2rem 0.45rem;
+  }
+
+  .ledger__actions {
+    flex-direction: row;
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .ledger__actions .ink-button {
+    flex: 1;
+    min-height: 40px;
+  }
+
+  .wax-seal {
+    width: 78px;
+    height: 78px;
+    font-size: 0.85rem;
+  }
+}
