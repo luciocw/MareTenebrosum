@@ -1,4 +1,14 @@
 import {
+  attackSettlement,
+  buyFromSettlement,
+  giveGift,
+  isAdjacent,
+  learnSkill,
+  sellToSettlement,
+  settlementAt,
+  speakToChief,
+  type NativeError,
+  type NativeResult,
   answerTaxDemand,
   armColonist,
   assignWork,
@@ -50,7 +60,7 @@ import {
   type Position
 } from "@mare/engine";
 import type { MessageKey } from "../i18n/ptBR.ts";
-import { buildingNameKey, EUROPE_PORT_KEYS, GOOD_NAME_KEYS, UNIT_NAME_KEYS } from "../i18n/names.ts";
+import { buildingNameKey, EUROPE_PORT_KEYS, GOOD_NAME_KEYS, SKILL_KEYS, UNIT_NAME_KEYS } from "../i18n/names.ts";
 
 export interface JournalEntry {
   readonly key: MessageKey;
@@ -77,6 +87,10 @@ export interface UiState {
   readonly europeOpen: boolean;
   /** Navio escolhido no cais europeu para comprar e vender. */
   readonly europeShipId: string | null;
+  /** Aldeia nativa com o diálogo aberto. */
+  readonly openSettlementId: string | null;
+  /** Pedido de confirmação antes de atacar a aldeia. */
+  readonly confirmAttack: boolean;
 }
 
 export type UiAction =
@@ -115,7 +129,15 @@ export type UiAction =
   | { readonly type: "boardInEurope"; readonly unitId: string; readonly shipId: string }
   | { readonly type: "leaveShipInEurope"; readonly unitId: string }
   | { readonly type: "answerTax"; readonly accept: boolean }
-  | { readonly type: "liftBoycott"; readonly good: Good };
+  | { readonly type: "liftBoycott"; readonly good: Good }
+  | { readonly type: "closeSettlement" }
+  | { readonly type: "speakToChief" }
+  | { readonly type: "learnSkill" }
+  | { readonly type: "giveGift" }
+  | { readonly type: "requestAttack" }
+  | { readonly type: "attackSettlement" }
+  | { readonly type: "sellToSettlement"; readonly good: Good }
+  | { readonly type: "buyFromSettlement" };
 
 export const initialUiState: UiState = {
   game: null,
@@ -125,10 +147,12 @@ export const initialUiState: UiState = {
   openColonyId: null,
   colonyPickId: null,
   europeOpen: false,
-  europeShipId: null
+  europeShipId: null,
+  openSettlementId: null,
+  confirmAttack: false
 };
 
-type ActionError = MoveError | ColonyError | CargoError | EuropeError;
+type ActionError = MoveError | ColonyError | CargoError | EuropeError | NativeError;
 
 const journalForError = (error: ActionError): JournalEntry[] => [{ key: `journal.${error}` }];
 
@@ -136,6 +160,14 @@ const focusOn = (state: UiState, position: Position): CameraFocus => ({ position
 
 /** Traduz um evento do motor numa linha do diário de bordo. */
 const journalForEvent = (game: GameState, event: GameEvent): JournalEntry => {
+  if (event.kind === "colonyRaided") {
+    const name = findColony(game, event.colonyId)?.name ?? "";
+    if (event.good === null) return { key: "journal.colonyRaidedEmpty", params: { colony: name } };
+    return { key: "journal.colonyRaided", params: { colony: name, amount: event.amount }, keyParams: { good: GOOD_NAME_KEYS[event.good] } };
+  }
+  if (event.kind === "raidRepelled") {
+    return { key: "journal.raidRepelled", params: { colony: findColony(game, event.colonyId)?.name ?? "" } };
+  }
   if (event.kind === "shipReachedEurope" || event.kind === "shipReachedNewWorld") {
     const ship = findUnit(game, event.unitId);
     const nation = findPlayer(game, game.currentPlayerId)?.nation ?? "portugal";
@@ -178,8 +210,55 @@ const afterAction = (state: UiState, game: GameState, unitId: string): UiState =
   return selectNext({ ...state, journal: [] }, game, unitId);
 };
 
+/** Resultado de uma interação com a aldeia vira linha no diário. */
+const journalForOutcome = (result: Extract<NativeResult, { ok: true }>): JournalEntry => {
+  const outcome = result.outcome;
+  switch (outcome.kind) {
+    case "gift":
+      return { key: "journal.native.gift", params: { gold: outcome.gold } };
+    case "tales":
+      return { key: "journal.native.tales" };
+    case "welcome":
+      return { key: "journal.native.welcome" };
+    case "learned":
+      return { key: "journal.native.learned", keyParams: { skill: SKILL_KEYS[outcome.skill] } };
+    case "victory":
+      return { key: "journal.native.victory", params: { gold: outcome.gold } };
+    case "defeat":
+      return { key: "journal.native.defeat" };
+    case "sold":
+      return { key: "journal.native.sold", params: { amount: outcome.amount, gold: outcome.gold }, keyParams: { good: GOOD_NAME_KEYS[outcome.good] } };
+    case "bought":
+      return { key: "journal.native.bought", params: { amount: outcome.amount, gold: outcome.gold }, keyParams: { good: GOOD_NAME_KEYS[outcome.good] } };
+    case "giftGiven":
+      return { key: "journal.native.giftGiven" };
+  }
+};
+
+const nativeAction = (state: UiState, result: NativeResult, closeAfter = false): UiState => {
+  if (!result.ok) return { ...state, journal: journalForError(result.error), confirmAttack: false };
+  const stillThere = state.openSettlementId !== null && result.state.settlements.some((s) => s.id === state.openSettlementId);
+  return {
+    ...state,
+    game: result.state,
+    journal: [journalForOutcome(result)],
+    confirmAttack: false,
+    openSettlementId: closeAfter || !stillThere ? null : state.openSettlementId
+  };
+};
+
 const tapTile = (state: UiState, game: GameState, position: Position): UiState => {
   const selected = state.selectedUnitId === null ? null : findUnit(game, state.selectedUnitId);
+
+  // Aldeia nativa: aproxima a unidade selecionada e abre o diálogo.
+  const settlement = settlementAt(game, position);
+  if (settlement !== null) {
+    const open = { ...state, openSettlementId: settlement.id, confirmAttack: false, journal: [] };
+    if (selected === null || selected.carriedBy !== null || isAdjacent(selected.position, position)) return open;
+    const result = moveAlongPath(game, selected.id, position);
+    if (!result.ok) return { ...open, journal: journalForError(result.error) };
+    return { ...open, game: result.state };
+  }
   const colony = colonyAt(game, position);
   const ownColony = colony !== null && colony.owner === game.currentPlayerId ? colony : null;
 
@@ -275,7 +354,11 @@ export const uiReducer = (state: UiState, action: UiAction): UiState => {
 
     case "endTurn": {
       const next = endTurn(game);
-      const selected = selectNext({ ...state, journal: [], openColonyId: null, colonyPickId: null, europeOpen: false }, next, null);
+      const selected = selectNext(
+        { ...state, journal: [], openColonyId: null, colonyPickId: null, europeOpen: false, openSettlementId: null, confirmAttack: false },
+        next,
+        null
+      );
       const reports = next.reports.map((event) => journalForEvent(next, event));
       return { ...selected, journal: [{ key: "journal.turnBegins", params: { year: next.year } }, ...reports, ...selected.journal] };
     }
@@ -414,5 +497,28 @@ export const uiReducer = (state: UiState, action: UiAction): UiState => {
 
     case "liftBoycott":
       return colonyAction(state, liftBoycott(game, action.good), true);
+
+    case "closeSettlement":
+      return { ...state, openSettlementId: null, confirmAttack: false };
+
+    case "speakToChief":
+    case "learnSkill":
+    case "giveGift":
+    case "attackSettlement":
+    case "sellToSettlement":
+    case "buyFromSettlement": {
+      if (state.selectedUnitId === null || state.openSettlementId === null) return state;
+      const unitId = state.selectedUnitId;
+      const settlementId = state.openSettlementId;
+      if (action.type === "speakToChief") return nativeAction(state, speakToChief(game, unitId, settlementId));
+      if (action.type === "learnSkill") return nativeAction(state, learnSkill(game, unitId, settlementId));
+      if (action.type === "giveGift") return nativeAction(state, giveGift(game, unitId, settlementId));
+      if (action.type === "attackSettlement") return nativeAction(state, attackSettlement(game, unitId, settlementId), true);
+      if (action.type === "sellToSettlement") return nativeAction(state, sellToSettlement(game, unitId, settlementId, action.good));
+      return nativeAction(state, buyFromSettlement(game, unitId, settlementId));
+    }
+
+    case "requestAttack":
+      return { ...state, confirmAttack: true };
   }
 };

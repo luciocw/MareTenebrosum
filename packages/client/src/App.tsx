@@ -1,4 +1,4 @@
-import { findColony, findPlayer, findUnit } from "@mare/engine";
+import { findColony, findPlayer, findSettlement, findUnit } from "@mare/engine";
 import { useCallback, useEffect, useReducer, useState } from "react";
 import { MapView } from "./map/MapView.tsx";
 import { clearAutosave, loadAutosave, writeAutosave } from "./state/storage.ts";
@@ -6,6 +6,7 @@ import { initialUiState, uiReducer } from "./state/uiReducer.ts";
 import { ColonyScreen } from "./ui/ColonyScreen.tsx";
 import { EuropeScreen } from "./ui/EuropeScreen.tsx";
 import { KingLetter } from "./ui/KingLetter.tsx";
+import { SettlementDialog } from "./ui/SettlementDialog.tsx";
 import { NewGameScreen } from "./ui/NewGameScreen.tsx";
 import { OrdersPanel } from "./ui/OrdersPanel.tsx";
 import { TopBar } from "./ui/TopBar.tsx";
@@ -43,6 +44,7 @@ export const App = () => {
       if (event.code === "Escape") {
         dispatch({ type: "closeColony" });
         dispatch({ type: "closeEurope" });
+        dispatch({ type: "closeSettlement" });
         return;
       }
       const step = KEY_STEPS[event.code];
@@ -84,6 +86,7 @@ export const App = () => {
   const player = findPlayer(game, game.currentPlayerId);
   const selected = ui.selectedUnitId === null ? null : findUnit(game, ui.selectedUnitId);
   const openColony = ui.openColonyId === null ? null : findColony(game, ui.openColonyId);
+  const openSettlement = ui.openSettlementId === null ? null : findSettlement(game, ui.openSettlementId);
 
   return (
     <div className="game">
@@ -109,6 +112,16 @@ export const App = () => {
       />
       <OrdersPanel game={game} selected={selected} journal={ui.journal} dispatch={dispatch} />
       {openColony !== null && <ColonyScreen game={game} colony={openColony} pickId={ui.colonyPickId} journal={ui.journal} dispatch={dispatch} />}
+      {openSettlement !== null && (
+        <SettlementDialog
+          game={game}
+          settlement={openSettlement}
+          unit={selected}
+          confirmAttack={ui.confirmAttack}
+          journal={ui.journal}
+          dispatch={dispatch}
+        />
+      )}
       {ui.europeOpen && <EuropeScreen game={game} shipId={ui.europeShipId} journal={ui.journal} dispatch={dispatch} />}
       {player?.taxDemand != null && <KingLetter demand={player.taxDemand} currentRate={player.taxRate} dispatch={dispatch} />}
     </div>

@@ -1,4 +1,7 @@
 import {
+  attitudeLevel,
+  isExplored,
+  type AttitudeLevel,
   findPath,
   findPlayer,
   findUnit,
@@ -11,7 +14,7 @@ import {
 } from "@mare/engine";
 import { Application, Container, Graphics, Sprite, Text } from "pixi.js";
 import { PALETTE, toPixiColor } from "./palette.ts";
-import { colonyTexture, hash, parchmentTexture, terrainTexture, TERRAIN_VARIANTS, TILE, unitTexture } from "./textures.ts";
+import { colonyTexture, hash, parchmentTexture, settlementTexture, terrainTexture, TERRAIN_VARIANTS, TILE, unitTexture } from "./textures.ts";
 
 export interface RenderInput {
   readonly game: GameState;
@@ -30,6 +33,13 @@ const PINCH_STEP = 1.35;
 
 const INK = toPixiColor(PALETTE.ink);
 const PARCHMENT = toPixiColor(PALETTE.parchment);
+
+const ATTITUDE_COLORS: Readonly<Record<AttitudeLevel, number>> = {
+  friendly: toPixiColor("#5f8a3a"),
+  wary: toPixiColor("#d0a032"),
+  tense: toPixiColor("#c46a2a"),
+  hostile: toPixiColor("#9b2d20")
+};
 
 const EDGES: readonly { readonly dx: number; readonly dy: number }[] = [
   { dx: 0, dy: -1 },
@@ -276,6 +286,21 @@ export class MapRenderer {
 
   private drawColonies(game: GameState): void {
     this.colonyLayer.removeChildren().forEach((child) => child.destroy());
+
+    // Aldeias nativas já descobertas, com um sinal da atitude ao lado.
+    const pips = new Graphics();
+    for (const settlement of game.settlements) {
+      if (!isExplored(game, game.currentPlayerId, settlement.position)) continue;
+      const sprite = new Sprite(settlementTexture(settlement.tribe));
+      sprite.position.set(settlement.position.x * TILE, settlement.position.y * TILE);
+      this.colonyLayer.addChild(sprite);
+      const x = settlement.position.x * TILE + TILE - 4;
+      const y = settlement.position.y * TILE + 1;
+      pips.rect(x - 1, y - 1, 5, 5).fill({ color: INK });
+      pips.rect(x, y, 3, 3).fill({ color: ATTITUDE_COLORS[attitudeLevel(settlement.attitude)] });
+    }
+    this.colonyLayer.addChild(pips);
+
     for (const colony of game.colonies) {
       const nation = findPlayer(game, colony.owner)?.nation ?? "portugal";
       const sprite = new Sprite(colonyTexture(nation));

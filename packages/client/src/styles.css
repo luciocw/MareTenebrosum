@@ -785,6 +785,81 @@ button {
   color: var(--ink-soft);
 }
 
+/* Aldeias nativas */
+.settlement__header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.settlement__title {
+  text-align: left;
+  margin: 0;
+}
+
+.attitude {
+  font-style: italic;
+  padding-left: 0.9rem;
+  position: relative;
+}
+
+.attitude::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.35em;
+  width: 0.6rem;
+  height: 0.6rem;
+  border: 1px solid var(--ink);
+}
+
+.attitude--friendly::before { background: #5f8a3a; }
+.attitude--wary::before { background: #d0a032; }
+.attitude--tense::before { background: #c46a2a; }
+.attitude--hostile::before { background: #9b2d20; }
+
+.settlement__facts {
+  margin: 0.75rem 0;
+  padding-left: 1.1rem;
+  line-height: 1.5;
+}
+
+.settlement__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.6rem;
+}
+
+.settlement__confirm {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  font-style: italic;
+  color: var(--wax);
+}
+
+.ink-button--danger {
+  border-color: var(--wax);
+  color: var(--wax);
+  box-shadow: 2px 2px 0 var(--wax);
+}
+
+.token {
+  position: relative;
+}
+
+.token__badge {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: inline-flex;
+  padding: 1px;
+  background: var(--parchment);
+  border: 1px solid var(--ink);
+}
+
 /* Carta do Rei */
 .letter-backdrop {
   position: absolute;

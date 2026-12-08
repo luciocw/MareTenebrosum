@@ -17,7 +17,7 @@ import {
 import type { Dispatch } from "react";
 import { goodIcon } from "../art/goods.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
-import { TERRAIN_NAME_KEYS, UNIT_NAME_KEYS } from "../i18n/names.ts";
+import { SKILL_KEYS, TERRAIN_NAME_KEYS, UNIT_NAME_KEYS } from "../i18n/names.ts";
 import type { JournalEntry, UiAction } from "../state/uiReducer.ts";
 import { Journal } from "./Journal.tsx";
 
@@ -62,7 +62,7 @@ export const OrdersPanel = ({ game, selected, journal, dispatch }: OrdersPanelPr
           <p className="ledger__empty">{t("hud.noSelection")}</p>
         ) : (
           <div className="ledger__unit">
-            <h2 className="ledger__unit-name">{t(UNIT_NAME_KEYS[selected.kind])}</h2>
+            <h2 className="ledger__unit-name">{selected.skill === null ? t(UNIT_NAME_KEYS[selected.kind]) : t(SKILL_KEYS[selected.skill])}</h2>
             <dl className="ledger__rows">
               <dt>{t("hud.moves")}</dt>
               <dd className="numeral">
