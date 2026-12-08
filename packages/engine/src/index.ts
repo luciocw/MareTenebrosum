@@ -12,6 +12,7 @@ export * from "./generate.ts";
 export * from "./independence.ts";
 export * from "./map.ts";
 export * from "./market.ts";
+export * from "./migrations.ts";
 export * from "./movement.ts";
 export * from "./natives.ts";
 export * from "./production.ts";

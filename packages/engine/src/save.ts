@@ -3,10 +3,11 @@ import { BUILDINGS, GOODS } from "./economy.ts";
 import { FATHERS } from "./fathers.ts";
 import { TRIBES } from "./natives.ts";
 import { NATIONS, TERRAINS, UNIT_KINDS } from "./rules.ts";
+import { migrateSave } from "./migrations.ts";
 import type { GameState } from "./types.ts";
 
 /**
- * Versão do formato de save. Suba quando o formato mudar.
+ * Versão do formato de save. Suba quando o formato mudar e registre a migração em migrations.ts.
  * v2: colônias, trabalho dos colonos e relatório do turno.
  * v3: ouro, mercado, impostos, viagens à Europa e carga nos navios.
  * v4: aldeias nativas e ofícios aprendidos.
@@ -165,7 +166,10 @@ export const deserializeGame = (json: string): LoadResult => {
     return { ok: false, error: "invalid-json" };
   }
 
-  const parsed = gameStateSchema.safeParse(raw);
+  const migrated = migrateSave(raw, SAVE_VERSION);
+  if (!migrated.ok) return { ok: false, error: migrated.error };
+
+  const parsed = gameStateSchema.safeParse(migrated.save);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "invalid-save" };
 
   const { map } = parsed.data;

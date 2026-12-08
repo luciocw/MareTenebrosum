@@ -1,4 +1,5 @@
 import { useTranslate } from "../i18n/i18n.tsx";
+import { LanguagePicker } from "./LanguagePicker.tsx";
 
 interface GameMenuProps {
   readonly soundOn: boolean;
@@ -15,6 +16,7 @@ export const GameMenu = ({ soundOn, onToggleSound, onResetHints, onNewGame, onCl
     <div className="letter-backdrop" role="dialog" aria-label={t("menu.title")} onClick={onClose}>
       <nav className="letter game-menu" onClick={(event) => event.stopPropagation()}>
         <h1 className="letter__title">{t("menu.title")}</h1>
+        <LanguagePicker />
         <button type="button" className="ink-button" aria-pressed={soundOn} onClick={onToggleSound}>
           {t(soundOn ? "menu.soundOn" : "menu.soundOff")}
         </button>

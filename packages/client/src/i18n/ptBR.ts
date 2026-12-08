@@ -330,6 +330,7 @@ export const ptBR = {
   "menu.soundOff": "Som: desligado",
   "menu.hints": "Rever as dicas do piloto",
   "menu.close": "Fechar",
+  "menu.language": "Idioma",
 
   "hint.pilot": "O piloto",
   "hint.ok": "Entendido",
