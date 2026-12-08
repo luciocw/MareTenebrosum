@@ -1,0 +1,210 @@
+import { isExplored, revealForPlayer } from "./fog.ts";
+import { chebyshevDistance, inBounds, isAdjacent, isWaterAt, neighbors, samePosition, terrainAt, tileIndex } from "./map.ts";
+import { MOVE_STEP, TERRAIN_INFO, UNIT_INFO } from "./rules.ts";
+import type { GameState, Position, Unit } from "./types.ts";
+import { cargoOf, findUnit, replaceUnit, transportWithSpaceAt } from "./units.ts";
+
+export type MoveError =
+  | "unit-not-found"
+  | "not-your-unit"
+  | "no-moves-left"
+  | "out-of-bounds"
+  | "not-adjacent"
+  | "impassable"
+  | "no-transport"
+  | "no-path";
+
+export type MoveResult = { readonly ok: true; readonly state: GameState } | { readonly ok: false; readonly error: MoveError };
+
+const fail = (error: MoveError): MoveResult => ({ ok: false, error });
+
+/** Custo para uma unidade entrar num tile vizinho, ou null se não pode. */
+const stepCost = (state: GameState, unit: Unit, to: Position): number | null => {
+  const terrain = terrainAt(state.map, to);
+  if (terrain === null) return null;
+  const toWater = TERRAIN_INFO[terrain].isWater;
+  const domain = UNIT_INFO[unit.kind].domain;
+
+  if (domain === "sea") return toWater ? MOVE_STEP : null;
+  if (!toWater) return TERRAIN_INFO[terrain].moveCost;
+  // Unidade de terra só entra na água embarcando num navio.
+  return transportWithSpaceAt(state, unit.owner, to) === null ? null : MOVE_STEP;
+};
+
+const revealFor = (state: GameState, unit: Unit, at: Position): GameState =>
+  revealForPlayer(state, unit.owner, at, UNIT_INFO[unit.kind].sight);
+
+/**
+ * Move uma unidade um passo para um tile vizinho.
+ * - Navios só andam na água e levam a carga junto.
+ * - Unidades de terra entram na água só embarcando, e desembarcar gasta o turno.
+ * - Terreno difícil gasta mais pontos, mas com qualquer ponto sobrando a unidade
+ *   ainda consegue dar o passo.
+ */
+export const moveUnit = (state: GameState, unitId: string, to: Position): MoveResult => {
+  const unit = findUnit(state, unitId);
+  if (unit === null) return fail("unit-not-found");
+  if (unit.owner !== state.currentPlayerId) return fail("not-your-unit");
+  if (unit.movesLeft <= 0) return fail("no-moves-left");
+  if (!inBounds(state.map, to)) return fail("out-of-bounds");
+  if (!isAdjacent(unit.position, to)) return fail("not-adjacent");
+
+  const domain = UNIT_INFO[unit.kind].domain;
+  const toWater = isWaterAt(state.map, to);
+
+  if (domain === "sea") {
+    if (!toWater) return fail("impassable");
+    const moved = replaceUnit(state, unit.id, (u) => ({ ...u, position: to, movesLeft: Math.max(0, u.movesLeft - MOVE_STEP) }));
+    const withCargo = cargoOf(moved, unit.id).reduce(
+      (acc, cargo) => replaceUnit(acc, cargo.id, (c) => ({ ...c, position: to })),
+      moved
+    );
+    return { ok: true, state: revealFor(withCargo, unit, to) };
+  }
+
+  if (toWater) {
+    const transport = transportWithSpaceAt(state, unit.owner, to);
+    if (transport === null) return fail("no-transport");
+    const boarded = replaceUnit(state, unit.id, (u) => ({ ...u, position: to, movesLeft: 0, carriedBy: transport.id }));
+    return { ok: true, state: boarded };
+  }
+
+  if (unit.carriedBy !== null) {
+    const landed = replaceUnit(state, unit.id, (u) => ({ ...u, position: to, movesLeft: 0, carriedBy: null }));
+    return { ok: true, state: revealFor(landed, unit, to) };
+  }
+
+  const cost = stepCost(state, unit, to) ?? MOVE_STEP;
+  const walked = replaceUnit(state, unit.id, (u) => ({ ...u, position: to, movesLeft: Math.max(0, u.movesLeft - cost) }));
+  return { ok: true, state: revealFor(walked, unit, to) };
+};
+
+interface HeapItem {
+  readonly index: number;
+  readonly priority: number;
+}
+
+/** Fila de prioridade mínima simples para o A*. */
+const createHeap = () => {
+  const items: HeapItem[] = [];
+
+  const swap = (a: number, b: number): void => {
+    const itemA = items[a];
+    const itemB = items[b];
+    if (itemA === undefined || itemB === undefined) return;
+    items[a] = itemB;
+    items[b] = itemA;
+  };
+
+  const priorityAt = (i: number): number => items[i]?.priority ?? Number.POSITIVE_INFINITY;
+
+  const push = (item: HeapItem): void => {
+    items.push(item);
+    let i = items.length - 1;
+    while (i > 0) {
+      const parent = Math.floor((i - 1) / 2);
+      if (priorityAt(parent) <= priorityAt(i)) break;
+      swap(parent, i);
+      i = parent;
+    }
+  };
+
+  const pop = (): HeapItem | null => {
+    const first = items[0];
+    const last = items.pop();
+    if (first === undefined || last === undefined) return null;
+    if (items.length === 0) return first;
+    items[0] = last;
+    let i = 0;
+    for (;;) {
+      const left = i * 2 + 1;
+      const right = left + 1;
+      let smallest = i;
+      if (priorityAt(left) < priorityAt(smallest)) smallest = left;
+      if (priorityAt(right) < priorityAt(smallest)) smallest = right;
+      if (smallest === i) break;
+      swap(i, smallest);
+      i = smallest;
+    }
+    return first;
+  };
+
+  return { push, pop };
+};
+
+/**
+ * Caminho mais barato (A*) por tiles já explorados, sem incluir a posição atual.
+ * Retorna null se não há caminho.
+ */
+export const findPath = (state: GameState, unitId: string, to: Position): Position[] | null => {
+  const unit = findUnit(state, unitId);
+  if (unit === null || !inBounds(state.map, to)) return null;
+  if (samePosition(unit.position, to)) return [];
+  if (!isExplored(state, unit.owner, to)) return null;
+
+  const map = state.map;
+  const startIndex = tileIndex(map, unit.position);
+  const goalIndex = tileIndex(map, to);
+  const isLandUnit = UNIT_INFO[unit.kind].domain === "land";
+
+  const cost = new Map<number, number>([[startIndex, 0]]);
+  const cameFrom = new Map<number, number>();
+  const heap = createHeap();
+  heap.push({ index: startIndex, priority: 0 });
+
+  for (let current = heap.pop(); current !== null; current = heap.pop()) {
+    if (current.index === goalIndex) break;
+    const position = { x: current.index % map.width, y: Math.floor(current.index / map.width) };
+    const costSoFar = cost.get(current.index) ?? 0;
+
+    for (const next of neighbors(map, position)) {
+      if (!isExplored(state, unit.owner, next)) continue;
+      const nextIndex = tileIndex(map, next);
+      // Unidade de terra só pisa na água como passo final (embarcar).
+      if (isLandUnit && isWaterAt(map, next) && nextIndex !== goalIndex) continue;
+      const step = stepCost(state, unit, next);
+      if (step === null) continue;
+      const newCost = costSoFar + step;
+      if (newCost >= (cost.get(nextIndex) ?? Number.POSITIVE_INFINITY)) continue;
+      cost.set(nextIndex, newCost);
+      cameFrom.set(nextIndex, current.index);
+      heap.push({ index: nextIndex, priority: newCost + chebyshevDistance(next, to) * MOVE_STEP });
+    }
+  }
+
+  if (!cameFrom.has(goalIndex)) return null;
+
+  const path: Position[] = [];
+  for (let index: number | undefined = goalIndex; index !== undefined && index !== startIndex; index = cameFrom.get(index)) {
+    path.push({ x: index % map.width, y: Math.floor(index / map.width) });
+  }
+  return path.reverse();
+};
+
+/**
+ * Dá uma ordem de ir até um destino: anda o quanto der neste turno e,
+ * se não chegar, guarda o destino para continuar nos próximos turnos.
+ */
+export const moveAlongPath = (state: GameState, unitId: string, to: Position): MoveResult => {
+  const path = findPath(state, unitId, to);
+  if (path === null) return fail("no-path");
+
+  let current = state;
+  for (const step of path) {
+    const result = moveUnit(current, unitId, step);
+    if (!result.ok) break;
+    current = result.state;
+  }
+
+  const unit = findUnit(current, unitId);
+  if (unit === null) return fail("unit-not-found");
+  const arrived = samePosition(unit.position, to);
+  return {
+    ok: true,
+    state: replaceUnit(current, unitId, (u) => ({ ...u, destination: arrived ? null : to }))
+  };
+};
+
+/** Cancela qualquer ordem de movimento da unidade. */
+export const clearDestination = (state: GameState, unitId: string): GameState =>
+  replaceUnit(state, unitId, (unit) => ({ ...unit, destination: null }));

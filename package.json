@@ -1,0 +1,24 @@
+{
+  "name": "mare-tenebrosum",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "packages/engine",
+    "packages/client"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @mare/client",
+    "build": "npm run build -w @mare/engine && npm run build -w @mare/client",
+    "test": "npm run test -w @mare/engine",
+    "typecheck": "npm run typecheck -w @mare/engine && npm run typecheck -w @mare/client",
+    "lint": "eslint .",
+    "check": "npm run typecheck && npm run lint && npm run test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "eslint": "^9.17.0",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.18.0"
+  }
+}

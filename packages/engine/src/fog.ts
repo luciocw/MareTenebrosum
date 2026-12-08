@@ -1,0 +1,70 @@
+import { chebyshevDistance, inBounds, positionOf, tileIndex } from "./map.ts";
+import { UNIT_INFO } from "./rules.ts";
+import type { GameMap, GameState, Player, PlayerId, Position } from "./types.ts";
+
+export const emptyExplored = (map: GameMap): number[] => Array.from({ length: map.tiles.length }, () => 0);
+
+/** Marca como explorados os tiles a até `radius` passos do centro. */
+export const revealAround = (
+  map: GameMap,
+  explored: readonly number[],
+  center: Position,
+  radius: number
+): number[] => {
+  const next = [...explored];
+  for (let dy = -radius; dy <= radius; dy++) {
+    for (let dx = -radius; dx <= radius; dx++) {
+      const position = { x: center.x + dx, y: center.y + dy };
+      if (!inBounds(map, position)) continue;
+      next[tileIndex(map, position)] = 1;
+    }
+  }
+  return next;
+};
+
+export const findPlayer = (state: GameState, playerId: PlayerId): Player | null =>
+  state.players.find((player) => player.id === playerId) ?? null;
+
+const updatePlayer = (state: GameState, playerId: PlayerId, update: (player: Player) => Player): GameState => ({
+  ...state,
+  players: state.players.map((player) => (player.id === playerId ? update(player) : player))
+});
+
+/** Revela o entorno de uma posição para um jogador. */
+export const revealForPlayer = (
+  state: GameState,
+  playerId: PlayerId,
+  center: Position,
+  radius: number
+): GameState =>
+  updatePlayer(state, playerId, (player) => ({
+    ...player,
+    explored: revealAround(state.map, player.explored, center, radius)
+  }));
+
+/** Revela o entorno de todas as unidades de um jogador. */
+export const revealAllUnits = (state: GameState, playerId: PlayerId): GameState =>
+  state.units
+    .filter((unit) => unit.owner === playerId && unit.carriedBy === null)
+    .reduce((acc, unit) => revealForPlayer(acc, playerId, unit.position, UNIT_INFO[unit.kind].sight), state);
+
+export const isExplored = (state: GameState, playerId: PlayerId, position: Position): boolean => {
+  const player = findPlayer(state, playerId);
+  if (player === null || !inBounds(state.map, position)) return false;
+  return player.explored[tileIndex(state.map, position)] === 1;
+};
+
+/**
+ * Tiles que as unidades do jogador enxergam agora. O resto do que já foi
+ * explorado aparece "esmaecido" no mapa.
+ */
+export const visibleTiles = (state: GameState, playerId: PlayerId): Set<number> => {
+  const eyes = state.units.filter((unit) => unit.owner === playerId && unit.carriedBy === null);
+  const visible = new Set<number>();
+  state.map.tiles.forEach((_, index) => {
+    const position = positionOf(state.map, index);
+    const seen = eyes.some((unit) => chebyshevDistance(unit.position, position) <= UNIT_INFO[unit.kind].sight);
+    if (seen) visible.add(index);
+  });
+  return visible;
+};

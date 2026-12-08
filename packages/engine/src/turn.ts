@@ -1,0 +1,45 @@
+import { moveAlongPath } from "./movement.ts";
+import { UNIT_INFO } from "./rules.ts";
+import type { GameState, Unit } from "./types.ts";
+import { replaceUnit } from "./units.ts";
+
+/** A unidade ainda pode agir neste turno e não está seguindo uma ordem. */
+export const isAwaitingOrders = (unit: Unit): boolean => unit.movesLeft > 0 && unit.destination === null;
+
+/**
+ * Próxima unidade do jogador atual esperando ordens, em ciclo depois de `afterId`.
+ */
+export const nextUnitToMove = (state: GameState, afterId: string | null): Unit | null => {
+  const mine = state.units.filter((unit) => unit.owner === state.currentPlayerId);
+  const start = afterId === null ? -1 : mine.findIndex((unit) => unit.id === afterId);
+  const ordered = [...mine.slice(start + 1), ...mine.slice(0, start + 1)];
+  return ordered.find(isAwaitingOrders) ?? null;
+};
+
+/** A unidade encerra o turno sem se mover. */
+export const skipUnit = (state: GameState, unitId: string): GameState =>
+  replaceUnit(state, unitId, (unit) => ({ ...unit, movesLeft: 0 }));
+
+/**
+ * Fim de turno: o ano avança, as unidades recuperam o movimento e as que
+ * têm ordem de destino continuam andando.
+ */
+export const endTurn = (state: GameState): GameState => {
+  const refreshed: GameState = {
+    ...state,
+    turn: state.turn + 1,
+    year: state.year + 1,
+    units: state.units.map((unit) =>
+      unit.owner === state.currentPlayerId ? { ...unit, movesLeft: UNIT_INFO[unit.kind].moves } : unit
+    )
+  };
+
+  return refreshed.units
+    .filter((unit) => unit.owner === state.currentPlayerId && unit.destination !== null)
+    .reduce((acc, unit) => {
+      if (unit.destination === null) return acc;
+      const result = moveAlongPath(acc, unit.id, unit.destination);
+      if (result.ok) return result.state;
+      return replaceUnit(acc, unit.id, (u) => ({ ...u, destination: null }));
+    }, refreshed);
+};
