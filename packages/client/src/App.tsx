@@ -1,5 +1,10 @@
 import { findColony, findPlayer, findSettlement, findUnit } from "@mare/engine";
-import { useCallback, useEffect, useReducer, useState } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { isSoundEnabled, playCue, setSoundEnabled, startMusic } from "./audio/sound.ts";
+import { cueFor } from "./state/cues.ts";
+import { loadSeenHints, nextHint, saveSeenHints, type HintId } from "./state/tutorial.ts";
+import { GameMenu } from "./ui/GameMenu.tsx";
+import { PilotHint } from "./ui/PilotHint.tsx";
 import { MapView } from "./map/MapView.tsx";
 import { clearAutosave, loadAutosave, writeAutosave } from "./state/storage.ts";
 import { initialUiState, uiReducer } from "./state/uiReducer.ts";
@@ -34,6 +39,30 @@ export const App = () => {
   const [ui, dispatch] = useReducer(uiReducer, initialUiState);
   const [zoomRequest, setZoomRequest] = useState<{ step: number; id: number } | null>(null);
   const [savedGame, setSavedGame] = useState(loadAutosave);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [soundOn, setSoundOn] = useState(isSoundEnabled);
+  const [seenHints, setSeenHints] = useState<readonly HintId[]>(loadSeenHints);
+  const previousUi = useRef(ui);
+
+  // Sons: compara o estado antes e depois de cada ação.
+  useEffect(() => {
+    const cue = cueFor(previousUi.current, ui);
+    previousUi.current = ui;
+    if (cue !== null) playCue(cue);
+  }, [ui]);
+
+  // O navegador só libera áudio depois do primeiro toque: a música começa aí.
+  useEffect(() => {
+    const unlock = (): void => startMusic();
+    window.addEventListener("pointerdown", unlock, { once: true });
+    return () => window.removeEventListener("pointerdown", unlock);
+  }, []);
+
+  const markHintSeen = (hint: HintId): void => {
+    const seen = [...seenHints, hint];
+    setSeenHints(seen);
+    saveSeenHints(seen);
+  };
 
   // Save automático a cada mudança na partida.
   useEffect(() => {
@@ -92,6 +121,16 @@ export const App = () => {
   const selected = ui.selectedUnitId === null ? null : findUnit(game, ui.selectedUnitId);
   const openColony = ui.openColonyId === null ? null : findColony(game, ui.openColonyId);
   const openSettlement = ui.openSettlementId === null ? null : findSettlement(game, ui.openSettlementId);
+  const screenOpen =
+    openColony !== null ||
+    openSettlement !== null ||
+    ui.councilOpen ||
+    ui.diplomacyOpen ||
+    ui.europeOpen ||
+    menuOpen ||
+    player?.taxDemand != null ||
+    (game.outcome !== null && !ui.outcomeDismissed);
+  const hint = screenOpen ? null : nextHint(game, seenHints);
 
   return (
     <div className="game">
@@ -112,10 +151,7 @@ export const App = () => {
         onDiplomacy={() => dispatch({ type: "openDiplomacy" })}
         onCouncil={() => dispatch({ type: "openCouncil" })}
         onZoom={(step) => setZoomRequest((previous) => ({ step, id: (previous?.id ?? 0) + 1 }))}
-        onNewGame={() => {
-          setSavedGame(game);
-          dispatch({ type: "abandonGame" });
-        }}
+        onMenu={() => setMenuOpen(true)}
       />
       <OrdersPanel game={game} selected={selected} journal={ui.journal} dispatch={dispatch} />
       {openColony !== null && <ColonyScreen game={game} colony={openColony} pickId={ui.colonyPickId} journal={ui.journal} dispatch={dispatch} />}
@@ -127,6 +163,27 @@ export const App = () => {
           confirmAttack={ui.confirmAttack}
           journal={ui.journal}
           dispatch={dispatch}
+        />
+      )}
+      {hint !== null && <PilotHint hint={hint} onDismiss={() => markHintSeen(hint)} />}
+      {menuOpen && (
+        <GameMenu
+          soundOn={soundOn}
+          onToggleSound={() => {
+            setSoundEnabled(!soundOn);
+            setSoundOn(!soundOn);
+          }}
+          onResetHints={() => {
+            setSeenHints([]);
+            saveSeenHints([]);
+            setMenuOpen(false);
+          }}
+          onNewGame={() => {
+            setMenuOpen(false);
+            setSavedGame(game);
+            dispatch({ type: "abandonGame" });
+          }}
+          onClose={() => setMenuOpen(false)}
         />
       )}
       {ui.councilOpen && <CouncilScreen game={game} confirmDeclare={ui.confirmDeclare} journal={ui.journal} dispatch={dispatch} />}
