@@ -8,6 +8,7 @@ export * from "./generate.ts";
 export * from "./map.ts";
 export * from "./market.ts";
 export * from "./movement.ts";
+export * from "./natives.ts";
 export * from "./production.ts";
 export * from "./rng.ts";
 export * from "./rules.ts";

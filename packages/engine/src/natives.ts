@@ -1,0 +1,394 @@
+/**
+ * Povos nativos: aldeias com atitude própria, que ensinam ofícios,
+ * comerciam, aceitam presentes, resistem e atacam quando provocadas.
+ */
+import { chebyshevDistance, inBounds, isWaterAt, neighbors, samePosition, tileIndex } from "./map.ts";
+import { addAmounts, amountOf, goodAmount, GOODS, type Good } from "./economy.ts";
+import { changeShipGoods, roomFor } from "./cargo.ts";
+import { findPlayer, revealForPlayer } from "./fog.ts";
+import { updatePlayer } from "./europe.ts";
+import { askPrice, bidPrice } from "./market.ts";
+import { createRng, hashToUnit } from "./rng.ts";
+import { TERRAIN_INFO, UNIT_INFO } from "./rules.ts";
+import type { Colony, GameEvent, GameMap, GameState, PlayerId, Position, Settlement, TribeId, Unit } from "./types.ts";
+
+export type { TribeId };
+import { findUnit, replaceUnit } from "./units.ts";
+
+export const TRIBES = ["tupi", "guarani", "aztec", "inca", "iroquois", "sioux"] as const;
+
+export interface TribeInfo {
+  /** Atitude inicial e para onde ela volta com o tempo (0–100). */
+  readonly temperament: number;
+  /** Ofício que a aldeia ensina: o colono vira especialista neste bem. */
+  readonly skill: Good;
+  /** O que a aldeia vende. */
+  readonly sells: Good;
+  /** O que a aldeia mais quer comprar (paga o dobro). */
+  readonly wants: readonly Good[];
+  /** Cidades (astecas, incas) são maiores, mais ricas e mais fortes. */
+  readonly cities: boolean;
+}
+
+export const TRIBE_INFO: Readonly<Record<TribeId, TribeInfo>> = {
+  tupi: { temperament: 70, skill: "sugar", sells: "sugar", wants: ["tools", "cloth"], cities: false },
+  guarani: { temperament: 65, skill: "tobacco", sells: "tobacco", wants: ["cloth", "rum"], cities: false },
+  aztec: { temperament: 45, skill: "cotton", sells: "cotton", wants: ["muskets", "cloth", "tools"], cities: true },
+  inca: { temperament: 50, skill: "ore", sells: "ore", wants: ["cloth", "tools"], cities: true },
+  iroquois: { temperament: 50, skill: "furs", sells: "furs", wants: ["muskets", "tools"], cities: false },
+  sioux: { temperament: 40, skill: "food", sells: "furs", wants: ["muskets", "coats"], cities: false }
+};
+
+/** Faixas de atitude. */
+export const ATTITUDE_FRIENDLY = 70;
+export const ATTITUDE_WARY = 40;
+export const ATTITUDE_HOSTILE = 20;
+export const GIFT_GOLD = 100;
+export const GIFT_ATTITUDE = 10;
+export const TRADE_ATTITUDE = 3;
+export const SETTLEMENT_STOCK_MAX = 100;
+/** Distância até onde a aldeia sente as colônias ocupando suas terras. */
+export const LAND_PRESSURE_RANGE = 2;
+/** Distância até onde uma aldeia hostil ataca colônias. */
+export const RAID_RANGE = 5;
+
+export type AttitudeLevel = "friendly" | "wary" | "tense" | "hostile";
+
+export const attitudeLevel = (attitude: number): AttitudeLevel => {
+  if (attitude >= ATTITUDE_FRIENDLY) return "friendly";
+  if (attitude >= ATTITUDE_WARY) return "wary";
+  if (attitude >= ATTITUDE_HOSTILE) return "tense";
+  return "hostile";
+};
+
+const clampAttitude = (value: number): number => Math.max(0, Math.min(100, Math.round(value)));
+
+/** Povo de cada região do mapa das Américas, de norte a sul. */
+const tribeFor = (map: GameMap, position: Position): TribeId => {
+  const latitude = position.y / map.height;
+  const westward = position.x / map.width;
+  if (latitude < 0.3) return westward < 0.3 ? "sioux" : "iroquois";
+  if (latitude < 0.5) return "aztec";
+  if (latitude < 0.7) return westward < 0.3 ? "inca" : "tupi";
+  return westward < 0.35 ? "guarani" : "tupi";
+};
+
+/** Espalha aldeias pelo continente, longe umas das outras e da chegada europeia. */
+export const generateSettlements = (map: GameMap, seed: number, start: Position): Settlement[] => {
+  const rng = createRng(seed ^ 0x5eed);
+  const land = map.tiles
+    .map((terrain, index) => ({ terrain, position: { x: index % map.width, y: Math.floor(index / map.width) } }))
+    .filter(({ terrain }) => !TERRAIN_INFO[terrain].isWater && terrain !== "mountains");
+  const target = Math.min(16, Math.max(4, Math.floor(land.length / 55)));
+
+  const placed: Settlement[] = [];
+  for (let attempt = 0; attempt < land.length * 2 && placed.length < target; attempt++) {
+    const candidate = land[rng.int(0, land.length - 1)];
+    if (candidate === undefined) continue;
+    const { position } = candidate;
+    if (chebyshevDistance(position, start) < 6) continue;
+    if (placed.some((s) => chebyshevDistance(s.position, position) < 4)) continue;
+    const tribe = tribeFor(map, position);
+    placed.push({
+      id: `n${placed.length + 1}`,
+      tribe,
+      position,
+      attitude: TRIBE_INFO[tribe].temperament,
+      taught: false,
+      visited: false,
+      saturation: 0,
+      stock: SETTLEMENT_STOCK_MAX
+    });
+  }
+  return placed;
+};
+
+export const settlementAt = (state: GameState, position: Position): Settlement | null =>
+  state.settlements.find((s) => samePosition(s.position, position)) ?? null;
+
+export const findSettlement = (state: GameState, settlementId: string): Settlement | null =>
+  state.settlements.find((s) => s.id === settlementId) ?? null;
+
+const replaceSettlement = (state: GameState, settlementId: string, update: (s: Settlement) => Settlement): GameState => ({
+  ...state,
+  settlements: state.settlements.map((s) => (s.id === settlementId ? update(s) : s))
+});
+
+/** Muda a atitude de todas as aldeias de um povo. */
+const shiftTribe = (state: GameState, tribe: TribeId, delta: number): GameState => ({
+  ...state,
+  settlements: state.settlements.map((s) => (s.tribe === tribe ? { ...s, attitude: clampAttitude(s.attitude + delta) } : s))
+});
+
+export type NativeError =
+  | "unit-not-found"
+  | "not-your-unit"
+  | "settlement-not-found"
+  | "not-adjacent"
+  | "no-moves-left"
+  | "already-visited"
+  | "already-taught"
+  | "already-skilled"
+  | "refused"
+  | "wrong-unit"
+  | "no-goods"
+  | "no-space"
+  | "no-stock"
+  | "not-enough-gold";
+
+/** O que aconteceu numa interação, para o diário de bordo. */
+export type NativeOutcome =
+  | { readonly kind: "gift"; readonly gold: number }
+  | { readonly kind: "tales" }
+  | { readonly kind: "welcome" }
+  | { readonly kind: "learned"; readonly skill: Good }
+  | { readonly kind: "victory"; readonly gold: number }
+  | { readonly kind: "defeat" }
+  | { readonly kind: "sold"; readonly gold: number; readonly good: Good; readonly amount: number }
+  | { readonly kind: "bought"; readonly good: Good; readonly amount: number; readonly gold: number }
+  | { readonly kind: "giftGiven" };
+
+export type NativeResult =
+  | { readonly ok: true; readonly state: GameState; readonly outcome: NativeOutcome }
+  | { readonly ok: false; readonly error: NativeError };
+
+const fail = (error: NativeError): NativeResult => ({ ok: false, error });
+
+interface Encounter {
+  readonly unit: Unit;
+  readonly settlement: Settlement;
+}
+
+/** Valida que a unidade do jogador está ao lado da aldeia e pode agir. */
+const encounter = (state: GameState, unitId: string, settlementId: string, needsMoves = true): Encounter | NativeError => {
+  const unit = findUnit(state, unitId);
+  if (unit === null) return "unit-not-found";
+  if (unit.owner !== state.currentPlayerId) return "not-your-unit";
+  const settlement = findSettlement(state, settlementId);
+  if (settlement === null) return "settlement-not-found";
+  if (unit.europe !== null || unit.work !== null || chebyshevDistance(unit.position, settlement.position) !== 1) return "not-adjacent";
+  if (needsMoves && unit.movesLeft <= 0) return "no-moves-left";
+  return { unit, settlement };
+};
+
+const roll = (state: GameState, settlement: Settlement, salt: number): number =>
+  hashToUnit(state.seed, state.turn, tileIndex(state.map, settlement.position), salt);
+
+const spendTurn = (state: GameState, unitId: string): GameState =>
+  replaceUnit(state, unitId, (u) => ({ ...u, movesLeft: 0, destination: null }));
+
+/** Batedor fala com o chefe: presente em ouro, histórias que revelam o mapa, ou só boas-vindas. */
+export const speakToChief = (state: GameState, unitId: string, settlementId: string): NativeResult => {
+  const met = encounter(state, unitId, settlementId);
+  if (typeof met === "string") return fail(met);
+  const { unit, settlement } = met;
+  if (unit.kind !== "scout") return fail("wrong-unit");
+  if (settlement.visited) return fail("already-visited");
+
+  let current = spendTurn(replaceSettlement(state, settlement.id, (s) => ({ ...s, visited: true, attitude: clampAttitude(s.attitude + 5) })), unit.id);
+  const chance = roll(state, settlement, 1);
+  if (chance < 0.4) {
+    const gold = 50 + Math.floor(roll(state, settlement, 2) * 101);
+    current = updatePlayer(current, unit.owner, (p) => ({ ...p, gold: p.gold + gold }));
+    return { ok: true, state: current, outcome: { kind: "gift", gold } };
+  }
+  if (chance < 0.8) {
+    current = revealForPlayer(current, unit.owner, settlement.position, 6);
+    return { ok: true, state: current, outcome: { kind: "tales" } };
+  }
+  return { ok: true, state: current, outcome: { kind: "welcome" } };
+};
+
+/** Colono aprende o ofício da aldeia e vira especialista. Cada aldeia ensina uma vez. */
+export const learnSkill = (state: GameState, unitId: string, settlementId: string): NativeResult => {
+  const met = encounter(state, unitId, settlementId);
+  if (typeof met === "string") return fail(met);
+  const { unit, settlement } = met;
+  if (unit.kind !== "colonist") return fail("wrong-unit");
+  if (unit.skill !== null) return fail("already-skilled");
+  if (settlement.taught) return fail("already-taught");
+  if (settlement.attitude < ATTITUDE_WARY) return fail("refused");
+  const skill = TRIBE_INFO[settlement.tribe].skill;
+  const taught = replaceSettlement(state, settlement.id, (s) => ({ ...s, taught: true }));
+  return { ok: true, state: spendTurn(replaceUnit(taught, unit.id, (u) => ({ ...u, skill })), unit.id), outcome: { kind: "learned", skill } };
+};
+
+/** Ouro, em vez de bens, como presente: melhora a atitude. */
+export const giveGift = (state: GameState, unitId: string, settlementId: string): NativeResult => {
+  const met = encounter(state, unitId, settlementId, false);
+  if (typeof met === "string") return fail(met);
+  const player = findPlayer(state, met.unit.owner);
+  if (player === null || player.gold < GIFT_GOLD) return fail("not-enough-gold");
+  const paid = updatePlayer(state, player.id, (p) => ({ ...p, gold: p.gold - GIFT_GOLD }));
+  return {
+    ok: true,
+    state: replaceSettlement(paid, met.settlement.id, (s) => ({ ...s, attitude: clampAttitude(s.attitude + GIFT_ATTITUDE) })),
+    outcome: { kind: "giftGiven" }
+  };
+};
+
+/** Força de ataque e de defesa para o combate. */
+export const SOLDIER_ATTACK = 2;
+export const VILLAGE_DEFENSE = 1;
+export const CITY_DEFENSE = 2;
+
+/**
+ * Soldado ataca a aldeia. Vitória: a aldeia é destruída, o ouro saqueado,
+ * e o povo inteiro passa a odiar a colônia. Derrota: o soldado perde as armas.
+ */
+export const attackSettlement = (state: GameState, unitId: string, settlementId: string): NativeResult => {
+  const met = encounter(state, unitId, settlementId);
+  if (typeof met === "string") return fail(met);
+  const { unit, settlement } = met;
+  if (unit.kind !== "soldier") return fail("wrong-unit");
+
+  const info = TRIBE_INFO[settlement.tribe];
+  const defense = info.cities ? CITY_DEFENSE : VILLAGE_DEFENSE;
+  const winChance = SOLDIER_ATTACK / (SOLDIER_ATTACK + defense);
+  const won = roll(state, settlement, 3) < winChance;
+
+  if (!won) {
+    const lost = shiftTribe(spendTurn(replaceUnit(state, unit.id, (u) => ({ ...u, kind: "colonist" })), unit.id), settlement.tribe, -20);
+    return { ok: true, state: lost, outcome: { kind: "defeat" } };
+  }
+
+  const gold = info.cities ? 200 + Math.floor(roll(state, settlement, 4) * 301) : 50 + Math.floor(roll(state, settlement, 4) * 101);
+  const razed: GameState = { ...state, settlements: state.settlements.filter((s) => s.id !== settlement.id) };
+  const angered = shiftTribe(spendTurn(razed, unit.id), settlement.tribe, -40);
+  return {
+    ok: true,
+    state: updatePlayer(angered, unit.owner, (p) => ({ ...p, gold: p.gold + gold })),
+    outcome: { kind: "victory", gold }
+  };
+};
+
+/** Preço por unidade que a aldeia paga, caindo conforme ela fica saturada. */
+export const nativeBid = (state: GameState, settlement: Settlement, good: Good): number => {
+  const player = findPlayer(state, state.currentPlayerId);
+  const base = player === null ? 1 : bidPrice(player.market, good);
+  const wanted = TRIBE_INFO[settlement.tribe].wants.includes(good) ? 2 : 1;
+  return Math.max(1, Math.floor((base * wanted * 100) / (100 + settlement.saturation)));
+};
+
+/** Navio ao lado de uma aldeia costeira vende a carga. */
+export const sellToSettlement = (state: GameState, shipId: string, settlementId: string, good: Good): NativeResult => {
+  const met = encounter(state, shipId, settlementId, false);
+  if (typeof met === "string") return fail(met);
+  const { unit, settlement } = met;
+  if (UNIT_INFO[unit.kind].domain !== "sea") return fail("wrong-unit");
+  const amount = amountOf(unit.goods, good);
+  if (amount <= 0) return fail("no-goods");
+  if (settlement.attitude < ATTITUDE_HOSTILE) return fail("refused");
+
+  const gold = amount * nativeBid(state, settlement, good);
+  const unloaded = changeShipGoods(state, unit.id, goodAmount(good, -amount));
+  const pleased = replaceSettlement(unloaded, settlement.id, (s) => ({
+    ...s,
+    saturation: s.saturation + Math.ceil(amount / 2),
+    attitude: clampAttitude(s.attitude + TRADE_ATTITUDE)
+  }));
+  return {
+    ok: true,
+    state: updatePlayer(pleased, unit.owner, (p) => ({ ...p, gold: p.gold + gold })),
+    outcome: { kind: "sold", gold, good, amount }
+  };
+};
+
+/** Preço de 1 unidade do que a aldeia vende: metade do preço europeu. */
+export const nativeAsk = (state: GameState, settlement: Settlement): number => {
+  const player = findPlayer(state, state.currentPlayerId);
+  const good = TRIBE_INFO[settlement.tribe].sells;
+  return Math.max(1, Math.floor((player === null ? 2 : askPrice(player.market, good)) / 2));
+};
+
+/** Navio compra o que a aldeia produz, até o estoque dela. */
+export const buyFromSettlement = (state: GameState, shipId: string, settlementId: string): NativeResult => {
+  const met = encounter(state, shipId, settlementId, false);
+  if (typeof met === "string") return fail(met);
+  const { unit, settlement } = met;
+  if (UNIT_INFO[unit.kind].domain !== "sea") return fail("wrong-unit");
+  if (settlement.attitude < ATTITUDE_HOSTILE) return fail("refused");
+  const good = TRIBE_INFO[settlement.tribe].sells;
+  const player = findPlayer(state, unit.owner);
+  if (player === null) return fail("not-your-unit");
+  const price = nativeAsk(state, settlement);
+  const amount = Math.min(settlement.stock, roomFor(state, unit, good), Math.floor(player.gold / price));
+  if (settlement.stock <= 0) return fail("no-stock");
+  if (roomFor(state, unit, good) <= 0) return fail("no-space");
+  if (amount <= 0) return fail("not-enough-gold");
+
+  const loaded = changeShipGoods(state, unit.id, goodAmount(good, amount));
+  const sold = replaceSettlement(loaded, settlement.id, (s) => ({ ...s, stock: s.stock - amount, attitude: clampAttitude(s.attitude + 1) }));
+  return {
+    ok: true,
+    state: updatePlayer(sold, player.id, (p) => ({ ...p, gold: p.gold - amount * price })),
+    outcome: { kind: "bought", good, amount, gold: amount * price }
+  };
+};
+
+/** Colônias perto demais de uma aldeia: a não ser que deliberadamente se coloque longe, isso irrita. */
+export const coloniesPressing = (state: GameState, settlement: Settlement, owner: PlayerId): Colony[] =>
+  state.colonies.filter((c) => c.owner === owner && chebyshevDistance(c.position, settlement.position) <= LAND_PRESSURE_RANGE);
+
+/**
+ * Turno dos nativos: a atitude volta devagar ao temperamento do povo,
+ * colônias próximas irritam, o estoque se refaz, e aldeias hostis atacam.
+ */
+export const runNatives = (state: GameState, playerId: PlayerId): { state: GameState; events: GameEvent[] } => {
+  let current = state;
+  const events: GameEvent[] = [];
+
+  for (const settlement of state.settlements) {
+    const temperament = TRIBE_INFO[settlement.tribe].temperament;
+    const drift = Math.sign(temperament - settlement.attitude);
+    const pressure = coloniesPressing(state, settlement, playerId).length;
+    current = replaceSettlement(current, settlement.id, (s) => ({
+      ...s,
+      attitude: clampAttitude(s.attitude + drift - pressure * 2),
+      saturation: Math.max(0, s.saturation - 10),
+      stock: Math.min(SETTLEMENT_STOCK_MAX, s.stock + 10)
+    }));
+
+    const updated = findSettlement(current, settlement.id);
+    if (updated === null || updated.attitude >= ATTITUDE_HOSTILE) continue;
+    const target = current.colonies
+      .filter((c) => c.owner === playerId && chebyshevDistance(c.position, updated.position) <= RAID_RANGE)
+      .sort((a, b) => chebyshevDistance(a.position, updated.position) - chebyshevDistance(b.position, updated.position))[0];
+    if (target === undefined || roll(current, updated, 7) > 0.35) continue;
+    const raid = raidColony(current, updated, target);
+    current = raid.state;
+    events.push(raid.event);
+  }
+  return { state: current, events };
+};
+
+/** Um ataque nativo: paliçada ou soldados na colônia repelem; senão, bens são levados. */
+const raidColony = (state: GameState, settlement: Settlement, colony: Colony): { state: GameState; event: GameEvent } => {
+  const defended =
+    (colony.buildings.stockade ?? 0) > 0 ||
+    state.units.some((u) => u.kind === "soldier" && u.carriedBy === null && u.europe === null && samePosition(u.position, colony.position));
+  if (defended) {
+    return { state, event: { kind: "raidRepelled", colonyId: colony.id, settlementId: settlement.id } };
+  }
+  const stocked = GOODS.filter((good) => amountOf(colony.storage, good) > 0);
+  const good = stocked[Math.floor(roll(state, settlement, 8) * stocked.length)];
+  if (good === undefined) {
+    return { state, event: { kind: "colonyRaided", colonyId: colony.id, settlementId: settlement.id, good: null, amount: 0 } };
+  }
+  const amount = Math.ceil(amountOf(colony.storage, good) / 2);
+  return {
+    state: {
+      ...state,
+      colonies: state.colonies.map((c) => (c.id === colony.id ? { ...c, storage: addAmounts(c.storage, goodAmount(good, -amount)) } : c))
+    },
+    event: { kind: "colonyRaided", colonyId: colony.id, settlementId: settlement.id, good, amount }
+  };
+};
+
+/** Pontos de onde dá para interagir com a aldeia (vizinhos). */
+export const approachTiles = (map: GameMap, settlement: Settlement): Position[] =>
+  neighbors(map, settlement.position).filter((p) => inBounds(map, p));
+
+/** Uma aldeia fica na costa: navios podem comerciar com ela. */
+export const isCoastalSettlement = (map: GameMap, settlement: Settlement): boolean =>
+  neighbors(map, settlement.position).some((p) => isWaterAt(map, p));

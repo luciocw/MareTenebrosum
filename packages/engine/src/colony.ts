@@ -78,7 +78,9 @@ export const foundColonyBlocker = (state: GameState, unitId: string): ColonyErro
   if (unit.carriedBy !== null || unit.work !== null || unit.europe !== null) return "cannot-found";
   if (unit.movesLeft <= 0) return "no-moves-left";
   if (isWaterAt(state.map, unit.position)) return "on-water";
-  const tooClose = state.colonies.some((colony) => chebyshevDistance(colony.position, unit.position) < 2);
+  const tooClose =
+    state.colonies.some((colony) => chebyshevDistance(colony.position, unit.position) < 2) ||
+    state.settlements.some((settlement) => chebyshevDistance(settlement.position, unit.position) < 2);
   if (tooClose) return "too-close";
   return null;
 };

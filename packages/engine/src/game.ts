@@ -1,6 +1,7 @@
 import { newPlayer } from "./europe.ts";
 import { emptyExplored, revealAllUnits } from "./fog.ts";
 import { generateMap, startingSeaPosition } from "./generate.ts";
+import { generateSettlements } from "./natives.ts";
 import { START_YEAR, type NationId } from "./rules.ts";
 import type { GameState } from "./types.ts";
 import { addUnit } from "./units.ts";
@@ -29,7 +30,7 @@ export const createGame = (options: NewGameOptions): GameState => {
   });
 
   const initial: GameState = {
-    version: 3,
+    version: 4,
     seed: options.seed,
     turn: 1,
     year: START_YEAR,
@@ -40,6 +41,7 @@ export const createGame = (options: NewGameOptions): GameState => {
     nextUnitId: 1,
     colonies: [],
     nextColonyId: 1,
+    settlements: generateSettlements(map, options.seed, startingSeaPosition(map)),
     reports: []
   };
 
