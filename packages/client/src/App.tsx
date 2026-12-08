@@ -79,8 +79,14 @@ export const App = () => {
         dispatch({ type: "closeSettlement" });
         dispatch({ type: "closeDiplomacy" });
         dispatch({ type: "closeCouncil" });
+        setMenuOpen(false);
         return;
       }
+      // Com uma tela aberta, ou com o foco num botão/campo, as teclas são dela — senão Enter
+      // num botão faria a ação do botão e ainda encerraria o turno.
+      const target = event.target;
+      if (target instanceof HTMLElement && target.closest("button, input, select, textarea, a") !== null) return;
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]') !== null) return;
       const step = KEY_STEPS[event.code];
       if (step !== undefined) {
         event.preventDefault();
