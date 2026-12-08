@@ -97,3 +97,13 @@ export const portrait = (index: number): string => {
     )
   );
 };
+
+/** O piloto, conselheiro do tutorial: chapéu de abas largas e barba. */
+export const pilotPortrait = (): string =>
+  cachedImage("pilot", 12, 12, (paint) =>
+    paintRows(
+      paint,
+      ["............", "...HHHHHH...", ".HHHHHHHHHH.", "...SSSSSS...", "...SKSSKS...", "...SSSSSS...", "...BSSSSB...", "....BBBB....", "..CCCBBCCC..", ".CCCCwwCCCC.", ".CCCCwwCCCC.", ".CCCCCCCCCC."],
+      { H: "#2b2118", S: "#d9a47a", K: "#3a2a1c", B: "#6e5d4b", C: "#2f4f6a", w: "#f1ead6" }
+    )
+  );

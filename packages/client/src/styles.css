@@ -1243,3 +1243,70 @@ button {
     font-size: 0.85rem;
   }
 }
+
+/* Piloto: conselheiro do tutorial */
+.pilot {
+  position: absolute;
+  top: calc(var(--safe-top) + 78px);
+  left: 12px;
+  z-index: 15;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.4rem 0.7rem;
+  max-width: 26rem;
+  padding: 0.7rem 0.8rem;
+  background: var(--parchment);
+  border: 1px solid var(--ink);
+  box-shadow: 4px 4px 0 rgba(43, 33, 24, 0.35);
+  transform: rotate(-0.6deg);
+  animation: pilot-in 260ms ease-out;
+}
+
+.pilot__portrait {
+  border: 1px solid var(--ink);
+  background: var(--parchment-deep);
+}
+
+.pilot__name {
+  font-variant: small-caps;
+  letter-spacing: 0.04em;
+  color: var(--wax);
+}
+
+.pilot__text p {
+  margin: 0.15rem 0 0;
+  line-height: 1.35;
+}
+
+.pilot__ok {
+  grid-column: 2;
+  justify-self: end;
+}
+
+@keyframes pilot-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) rotate(-0.6deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pilot {
+    animation: none;
+  }
+}
+
+.game-menu {
+  display: grid;
+  gap: 0.6rem;
+  min-width: min(20rem, 86vw);
+}
+
+@media (max-width: 640px) {
+  .pilot {
+    left: 8px;
+    right: 8px;
+    top: calc(var(--safe-top) + 64px);
+    max-width: none;
+  }
+}

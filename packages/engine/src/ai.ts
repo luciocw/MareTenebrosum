@@ -29,7 +29,7 @@ import { addUnit, cargoOf, findUnit } from "./units.ts";
 /** Ordem de obras preferida pela IA. */
 const AI_BUILD_ORDER: readonly BuildingKind[] = ["stockade", "docks", "warehouse", "carpenter", "blacksmith", "armory"];
 /** A cada quantos turnos a IA recruta um colono (simulando a viagem à Europa). */
-export const AI_RECRUIT_TURNS = 6;
+export const AI_RECRUIT_TURNS = 4;
 /** Quantos colonos a IA põe numa colônia antes de mandar os próximos fundarem outra. */
 const AI_COLONY_SIZE = 4;
 /** Estoque que a IA guarda antes de vender o excedente. */
@@ -91,7 +91,11 @@ const runSettler = (state: GameState, unit: Unit): GameState => {
     if (founded.ok) return founded.state;
   }
   const colonyHere = state.colonies.find((c) => c.owner === unit.owner && samePosition(c.position, unit.position));
-  if (colonyHere !== undefined && workersOf(state, colonyHere.id).length < AI_COLONY_SIZE) return assignNewcomer(state, colonyHere, unit);
+  if (colonyHere !== undefined && workersOf(state, colonyHere.id).length < AI_COLONY_SIZE) {
+    const assigned = assignNewcomer(state, colonyHere, unit);
+    // Sem trabalho possível (terra pouca ou ocupada): sai para fundar outra colônia.
+    if (assigned !== state) return assigned;
+  }
 
   // Colônia cheia ou longe de casa: sai em busca de um lugar novo, afastando-se das colônias próprias.
   const own = state.colonies.filter((c) => c.owner === unit.owner);
@@ -214,7 +218,9 @@ const runColoniesAi = (state: GameState, playerId: PlayerId): GameState => {
 const recruit = (state: GameState, playerId: PlayerId): GameState => {
   const player = state.players.find((p) => p.id === playerId);
   const colony = state.colonies.find((c) => c.owner === playerId);
-  if (player === undefined || colony === undefined || state.turn % AI_RECRUIT_TURNS !== 0 || player.gold < player.recruitPrice) return state;
+  if (player === undefined || colony === undefined || player.gold < player.recruitPrice) return state;
+  // Recruta no ritmo normal, ou antes se o ouro estiver sobrando.
+  if (state.turn % AI_RECRUIT_TURNS !== 0 && player.gold < player.recruitPrice * 2) return state;
   const paid = updatePlayer(state, playerId, (p) => ({ ...p, gold: p.gold - p.recruitPrice, recruitPrice: p.recruitPrice + RECRUIT_PRICE_STEP }));
   return addUnit(paid, { kind: "colonist", owner: playerId, position: colony.position }).state;
 };

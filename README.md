@@ -6,7 +6,7 @@ Você parte da Europa com um navio e um punhado de colonos. Explora uma costa de
 
 O nome vem de *Mare Tenebrosum*, o "mar tenebroso": o nome medieval do Atlântico desconhecido, além do qual os mapas desenhavam monstros.
 
-**Status:** Fases 1 a 6 concluídas — o jogo está completo de ponta a ponta: mapa gerado por seed, colônias, comércio com a Europa, povos nativos, potências rivais com IA e a guerra de independência. O design completo está em [`docs/GDD.md`](docs/GDD.md).
+**Status:** Fases 1 a 7 concluídas — o jogo está completo de ponta a ponta, com som e tutorial: mapa gerado por seed, colônias, comércio com a Europa, povos nativos, potências rivais com IA e a guerra de independência. O design completo está em [`docs/GDD.md`](docs/GDD.md).
 
 ---
 
@@ -114,7 +114,8 @@ MareTenebrosum/
 │       └── src/
 │           ├── map/           # Renderização do mapa em PixiJS
 │           ├── ui/            # Interface em React
-│           ├── state/         # Estado da interface e save automático
+│           ├── state/         # Estado da interface, save, sons e tutorial
+│           ├── audio/         # Efeitos e música sintetizados
 │           ├── i18n/          # Textos em pt-BR e inglês
 │           └── nations.ts     # Bandeiras e cores das nações
 ├── CLAUDE.md                  # Convenções para sessões do Claude Code
@@ -197,6 +198,13 @@ A partida é salva automaticamente no navegador a cada ação.
 - Os sinos também atraem **personagens históricos** para o conselho (botão "Conselho" no topo): escolha entre três candidatos; cada um dá um bônus permanente — Anchieta, Fernão Dias, Gusmão, Tiradentes, Franklin, Paine, Pocahontas, Bolívar, Nassau, Revere, Hudson e De Soto.
 - Com 50% de rebeldes na nação, a independência pode ser declarada. O comércio com a Europa acaba e, dois turnos depois, o Rei começa a desembarcar a força expedicionária ao lado da maior colônia.
 - Colônias rebeldes defendem melhor quanto maior a rebeldia. Vence quem esgotar a força do Rei; perde quem ficar sem colônias. Em 1800 a partida termina por pontuação.
+
+### Acabamento (Fase 7)
+
+- **Som:** efeitos e uma música discreta de alaúde, todos sintetizados na hora com Web Audio (nenhum arquivo de áudio, nada copiado de outro jogo). Liga e desliga no menu ☰.
+- **Tutorial:** o piloto dá uma dica curta por vez, no momento em que ela faz sentido (desembarque, primeira colônia, comércio, nativos, conselho, rivais, declaração). As dicas podem ser revistas pelo menu.
+- **Menu do jogo** (☰): som, dicas e nova partida, deixando a barra do topo mais leve no celular.
+- **Equilíbrio:** a IA recruta colonos com mais frequência quando tem ouro sobrando, e colonos sem trabalho saem para fundar novas colônias. A força do Rei dá dois turnos de folga após a declaração.
 
 ## Roteiro
 
