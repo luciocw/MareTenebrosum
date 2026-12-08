@@ -6,7 +6,7 @@ Você parte da Europa com um navio e um punhado de colonos. Explora uma costa de
 
 O nome vem de *Mare Tenebrosum*, o "mar tenebroso": o nome medieval do Atlântico desconhecido, além do qual os mapas desenhavam monstros.
 
-**Status:** Fases 1 a 7 concluídas — o jogo está completo de ponta a ponta, com som e tutorial: mapa gerado por seed, colônias, comércio com a Europa, povos nativos, potências rivais com IA e a guerra de independência. O design completo está em [`docs/GDD.md`](docs/GDD.md).
+**Status:** Fases 1 a 8 concluídas — o jogo está completo de ponta a ponta, com som e tutorial, e passou pela revisão pré-MVP ([`docs/REVISAO.md`](docs/REVISAO.md)): mapa gerado por seed, colônias, comércio com a Europa, povos nativos, potências rivais com IA e a guerra de independência. O design completo está em [`docs/GDD.md`](docs/GDD.md).
 
 ---
 
@@ -88,7 +88,8 @@ Um único código em TypeScript gera as versões web, mobile e desktop. O jogo f
 ```
 MareTenebrosum/
 ├── docs/
-│   └── GDD.md                 # Documento de design do jogo
+│   ├── GDD.md                 # Documento de design do jogo
+│   └── REVISAO.md             # Revisão pré-MVP: achados e sugestões
 ├── packages/
 │   ├── engine/                # Regras, estado e IA — sem gráficos, roda em Node
 │   │   └── src/
@@ -205,6 +206,10 @@ A partida é salva automaticamente no navegador a cada ação.
 - **Tutorial:** o piloto dá uma dica curta por vez, no momento em que ela faz sentido (desembarque, primeira colônia, comércio, nativos, conselho, rivais, declaração). As dicas podem ser revistas pelo menu.
 - **Menu do jogo** (☰): som, dicas e nova partida, deixando a barra do topo mais leve no celular.
 - **Equilíbrio:** a IA recruta colonos com mais frequência quando tem ouro sobrando, e colonos sem trabalho saem para fundar novas colônias. A força do Rei dá dois turnos de folga após a declaração.
+
+### Revisão pré-MVP (Fase 8)
+
+Revisão completa de código, interações e usabilidade, com um teste de partidas longas ao acaso e todos os fluxos testados no computador e no celular. Achados, correções e sugestões priorizadas estão em [`docs/REVISAO.md`](docs/REVISAO.md).
 
 ## Roteiro
 
