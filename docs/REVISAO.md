@@ -43,10 +43,10 @@ Revisão de todo o código, das interações, da interface e da usabilidade, fei
 
 ### Essenciais
 
-1. **IA com navio de transporte:** levar colonos excedentes a novos lugares da costa e fazer viagens de comércio. Isso resolve os problemas 1 e 2.
-2. **Migração de saves** (v6 → v7 → …) em vez de descartar partidas antigas.
-3. **Equilíbrio do fim de jogo com partidas reais:** tamanho da força do Rei, custo dos personagens e o limite de 1800. Hoje as constantes foram ajustadas só em simulações.
-4. **Seletor de idioma** (pt-BR / en) na tela inicial. Os textos já estão traduzidos, mas o idioma hoje segue o navegador.
+1. ✅ **IA com navio de transporte:** o navio busca colonos que esperam numa colônia costeira e os leva a lugares novos; sem lugar conhecido, explora a costa. A IA sem colônia depois de 6 turnos aceita qualquer terreno que não seja montanha. Em 30 seeds, cada rival tem de 1 a 6 colônias aos 80 turnos (mediana 3; antes, alguns ficavam com 0 ou 1). As viagens de comércio continuam abstratas.
+2. ✅ **Migração de saves:** o save fica numa chave fixa, e `migrations.ts` converte versões antigas, uma por vez, a partir da v6.
+3. ⏳ **Equilíbrio do fim de jogo com partidas reais:** tamanho da força do Rei, custo dos personagens e o limite de 1800. Depende de partidas de teste de verdade.
+4. ✅ **Seletor de idioma** (Português / English) na tela inicial e no menu, salvo para as próximas partidas.
 
 ### Importantes
 

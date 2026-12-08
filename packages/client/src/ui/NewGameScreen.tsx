@@ -2,6 +2,7 @@ import { NATIONS, type NationId } from "@mare/engine";
 import { useState } from "react";
 import { useTranslate } from "../i18n/i18n.tsx";
 import { Flag } from "./Flag.tsx";
+import { LanguagePicker } from "./LanguagePicker.tsx";
 
 interface NewGameScreenProps {
   readonly canResume: boolean;
@@ -17,6 +18,7 @@ export const NewGameScreen = ({ canResume, onResume, onStart }: NewGameScreenPro
   return (
     <main className="captain-table">
       <div className="captain-table__sheet">
+        <LanguagePicker />
         <h1 className="captain-table__title">{t("game.title")}</h1>
         <p className="captain-table__subtitle">{t("game.subtitle")}</p>
 

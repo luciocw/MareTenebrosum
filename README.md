@@ -211,6 +211,11 @@ A partida é salva automaticamente no navegador a cada ação.
 
 Revisão completa de código, interações e usabilidade, com um teste de partidas longas ao acaso e todos os fluxos testados no computador e no celular. Achados, correções e sugestões priorizadas estão em [`docs/REVISAO.md`](docs/REVISAO.md).
 
+Depois da revisão vieram os itens essenciais:
+- a IA leva colonos de navio para novas terras;
+- os saves antigos são migrados em vez de apagados;
+- há um seletor de idioma (Português / English) na tela inicial e no menu.
+
 ## Roteiro
 
 Cada fase termina com algo jogável.

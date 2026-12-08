@@ -1310,3 +1310,28 @@ button {
     max-width: none;
   }
 }
+
+/* Seletor de idioma */
+.language-picker {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.language-picker__option {
+  font-size: 0.9rem;
+  padding: 0.2rem 0.6rem;
+}
+
+.language-picker__option--chosen {
+  background: var(--ink);
+  color: var(--parchment);
+}
+
+.game-menu .language-picker {
+  justify-content: stretch;
+}
+
+.game-menu .language-picker__option {
+  flex: 1;
+}

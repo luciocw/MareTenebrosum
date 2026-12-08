@@ -5,6 +5,7 @@
  */
 import { attack, combatEvent, enemiesAt } from "./combat.ts";
 import {
+  isCoastal,
   assignWork,
   buildableOptions,
   foundColony,
@@ -16,15 +17,16 @@ import {
 import { atWar } from "./diplomacy.ts";
 import { addAmounts, amountOf, defaultTileGood, GOODS, goodAmount, tileYield, type BuildingKind } from "./economy.ts";
 import { updatePlayer, RECRUIT_PRICE_STEP } from "./europe.ts";
-import { chebyshevDistance, inBounds, isWaterAt, neighbors, samePosition, terrainAt } from "./map.ts";
+import { chebyshevDistance, inBounds, isWaterAt, neighbors, positionOf, samePosition, terrainAt, tileIndex } from "./map.ts";
+import { isExplored } from "./fog.ts";
 import { bidPrice } from "./market.ts";
-import { isForeignOccupied, moveAlongPath, moveUnit } from "./movement.ts";
+import { boardShip, isForeignOccupied, moveAlongPath, moveUnit } from "./movement.ts";
 import { settlementAt } from "./natives.ts";
 import { colonyProduction } from "./production.ts";
 import { hashToUnit } from "./rng.ts";
 import { UNIT_INFO } from "./rules.ts";
 import type { Colony, GameEvent, GameState, PlayerId, Position, Unit } from "./types.ts";
-import { addUnit, cargoOf, findUnit } from "./units.ts";
+import { addUnit, cargoOf, findUnit, freeSlots } from "./units.ts";
 
 /** Ordem de obras preferida pela IA. */
 const AI_BUILD_ORDER: readonly BuildingKind[] = ["stockade", "docks", "warehouse", "carpenter", "blacksmith", "armory"];
@@ -42,9 +44,77 @@ const goodSite = (state: GameState, position: Position): boolean => {
   return terrain !== null && !BAD_SITES.has(terrain);
 };
 
-/** Navio com passageiros: encosta na costa e desembarca; sem passageiros, fica no porto. */
+/** Distância mínima entre duas colônias da mesma IA, para não disputarem os mesmos tiles. */
+const AI_SITE_SPACING = 4;
+/** Turno a partir do qual a IA ainda sem colônia aceita qualquer lugar razoável. */
+const AI_FIRST_COLONY_DEADLINE = 6;
+/** Até quantos passos a pé um colono procura lugar antes de pedir o navio. */
+const AI_SEARCH_RADIUS = 8;
+
+/** Lugar bom e livre para uma colônia nova, longe das que já existem. */
+const freshSite = (state: GameState, owner: PlayerId, position: Position): boolean =>
+  !isWaterAt(state.map, position) &&
+  goodSite(state, position) &&
+  settlementAt(state, position) === null &&
+  !isForeignOccupied(state, owner, position) &&
+  state.colonies.every((c) => chebyshevDistance(c.position, position) >= (c.owner === owner ? AI_SITE_SPACING : 3)) &&
+  state.settlements.every((s) => chebyshevDistance(s.position, position) >= 2);
+
+/** Existe um lugar novo alcançável a pé, sem atravessar água? Busca em largura limitada. */
+const siteOnFoot = (state: GameState, owner: PlayerId, from: Position): boolean => {
+  const seen = new Set<number>([tileIndex(state.map, from)]);
+  let frontier: Position[] = [from];
+  for (let depth = 0; depth < AI_SEARCH_RADIUS && frontier.length > 0; depth++) {
+    const next: Position[] = [];
+    for (const position of frontier) {
+      for (const neighbor of neighbors(state.map, position)) {
+        const index = tileIndex(state.map, neighbor);
+        if (seen.has(index) || isWaterAt(state.map, neighbor) || settlementAt(state, neighbor) !== null) continue;
+        seen.add(index);
+        if (freshSite(state, owner, neighbor)) return true;
+        next.push(neighbor);
+      }
+    }
+    frontier = next;
+  }
+  return false;
+};
+
+/** Colonos parados numa colônia costeira esperando o navio. */
+const waitingAt = (state: GameState, colony: Colony): Unit[] =>
+  state.units.filter(
+    (u) =>
+      u.owner === colony.owner &&
+      u.kind === "colonist" &&
+      u.work === null &&
+      u.carriedBy === null &&
+      u.europe === null &&
+      samePosition(u.position, colony.position)
+  );
+
+/** Tile de água ao lado do lugar novo mais próximo do navio, para levar colonos. */
+const ferryTarget = (state: GameState, ship: Unit): Position | null => {
+  let best: { water: Position; distance: number } | null = null;
+  for (let index = 0; index < state.map.tiles.length; index++) {
+    const site = positionOf(state.map, index);
+    if (!isExplored(state, ship.owner, site) || !freshSite(state, ship.owner, site)) continue;
+    const water = neighbors(state.map, site).find((p) => isWaterAt(state.map, p) && isExplored(state, ship.owner, p));
+    if (water === undefined) continue;
+    const distance = chebyshevDistance(water, ship.position);
+    if (best === null || distance < best.distance) best = { water, distance };
+  }
+  return best?.water ?? null;
+};
+
+/**
+ * Navio da IA:
+ * - vazio: vai à colônia costeira onde há colonos esperando e os embarca;
+ * - com passageiros: leva-os a um lugar novo da costa e desembarca.
+ * Na primeira viagem (ainda sem colônias), desembarca na primeira terra boa a oeste.
+ */
 const runShip = (state: GameState, ship: Unit): GameState => {
-  let current = state;
+  let current = pickUpWaiting(state, ship);
+  const settled = current.colonies.some((c) => c.owner === ship.owner);
   for (let step = 0; step < 6; step++) {
     const live = findUnit(current, ship.id);
     if (live === null || live.movesLeft <= 0) break;
@@ -56,7 +126,8 @@ const runShip = (state: GameState, ship: Unit): GameState => {
         !isWaterAt(current.map, p) &&
         settlementAt(current, p) === null &&
         !isForeignOccupied(current, live.owner, p) &&
-        enemiesAt(current, p, live.owner).length === 0
+        enemiesAt(current, p, live.owner).length === 0 &&
+        (!settled || freshSite(current, live.owner, p))
     );
     const landing = landings.find((p) => goodSite(current, p)) ?? landings[0];
     if (landing !== undefined) {
@@ -65,6 +136,15 @@ const runShip = (state: GameState, ship: Unit): GameState => {
         if (result.ok) current = result.state;
       }
       break;
+    }
+
+    if (settled) {
+      // Sem lugar conhecido: explora a borda do que já foi visto.
+      const target = ferryTarget(current, live) ?? explorationTarget(current, live);
+      if (target !== null) {
+        const sailed = moveAlongPath(current, live.id, target);
+        if (sailed.ok) return sailed.state;
+      }
     }
 
     // Segue para oeste, desviando para norte ou sul quando bloqueado.
@@ -84,9 +164,50 @@ const runShip = (state: GameState, ship: Unit): GameState => {
   return current;
 };
 
+/** Água conhecida mais próxima que faz fronteira com o desconhecido. */
+const explorationTarget = (state: GameState, ship: Unit): Position | null => {
+  let best: { water: Position; distance: number } | null = null;
+  for (let index = 0; index < state.map.tiles.length; index++) {
+    const water = positionOf(state.map, index);
+    if (!isWaterAt(state.map, water) || !isExplored(state, ship.owner, water) || samePosition(water, ship.position)) continue;
+    if (!neighbors(state.map, water).some((p) => !isExplored(state, ship.owner, p))) continue;
+    const distance = chebyshevDistance(water, ship.position);
+    if (best === null || distance < best.distance) best = { water, distance };
+  }
+  return best?.water ?? null;
+};
+
+/** Navio vazio: busca colonos que esperam numa colônia costeira e os embarca. */
+const pickUpWaiting = (state: GameState, ship: Unit): GameState => {
+  if (cargoOf(state, ship.id).length > 0) return state;
+  const ports = state.colonies
+    .filter((c) => c.owner === ship.owner && isCoastal(state, c) && waitingAt(state, c).length > 0)
+    .sort((a, b) => chebyshevDistance(a.position, ship.position) - chebyshevDistance(b.position, ship.position));
+  const port = ports[0];
+  if (port === undefined) return state;
+  let current = state;
+  if (!samePosition(ship.position, port.position)) {
+    const sailed = moveAlongPath(current, ship.id, port.position);
+    if (!sailed.ok) return state;
+    current = sailed.state;
+  }
+  const docked = findUnit(current, ship.id);
+  if (docked === null || !samePosition(docked.position, port.position)) return current;
+  for (const colonist of waitingAt(current, port)) {
+    const live = findUnit(current, ship.id);
+    if (live === null || freeSlots(current, live) <= 0) break;
+    const boarded = boardShip(current, colonist.id, ship.id);
+    if (boarded.ok) current = boarded.state;
+  }
+  return current;
+};
+
 /** Colono livre: funda colônia num bom lugar ou anda até achar um. */
 const runSettler = (state: GameState, unit: Unit): GameState => {
-  if (foundColonyBlocker(state, unit.id) === null && goodSite(state, unit.position)) {
+  // Sem nenhuma colônia depois de alguns turnos, a primeira serve em qualquer terreno que não seja montanha.
+  const desperate = !state.colonies.some((c) => c.owner === unit.owner) && state.turn >= AI_FIRST_COLONY_DEADLINE;
+  const acceptable = goodSite(state, unit.position) || (desperate && terrainAt(state.map, unit.position) !== "mountains");
+  if (foundColonyBlocker(state, unit.id) === null && acceptable) {
     const founded = foundColony(state, unit.id);
     if (founded.ok) return founded.state;
   }
@@ -99,6 +220,15 @@ const runSettler = (state: GameState, unit: Unit): GameState => {
 
   // Colônia cheia ou longe de casa: sai em busca de um lugar novo, afastando-se das colônias próprias.
   const own = state.colonies.filter((c) => c.owner === unit.owner);
+  // Sem lugar novo a pé (ilha pequena, costa tomada): espera o navio numa colônia costeira.
+  if (own.length > 0 && !siteOnFoot(state, unit.owner, unit.position)) {
+    const port = own
+      .filter((c) => isCoastal(state, c))
+      .sort((a, b) => chebyshevDistance(a.position, unit.position) - chebyshevDistance(b.position, unit.position))[0];
+    if (port === undefined || samePosition(port.position, unit.position)) return state;
+    const walked = moveAlongPath(state, unit.id, port.position);
+    return walked.ok ? walked.state : state;
+  }
   const distanceHome = (p: Position): number => Math.min(99, ...own.map((c) => chebyshevDistance(c.position, p)));
   const options = neighbors(state.map, unit.position)
     .filter((p) => !isWaterAt(state.map, p) && settlementAt(state, p) === null && !isForeignOccupied(state, unit.owner, p))

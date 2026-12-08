@@ -332,6 +332,7 @@ export const en: Readonly<Record<MessageKey, string>> = {
   "menu.soundOff": "Sound: off",
   "menu.hints": "Show the pilot's tips again",
   "menu.close": "Close",
+  "menu.language": "Language",
 
   "hint.pilot": "The pilot",
   "hint.ok": "Understood",

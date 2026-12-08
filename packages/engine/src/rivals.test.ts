@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { runAiTurn } from "./ai.ts";
-import { foundColony } from "./colony.ts";
+import { assignWork, foundColony } from "./colony.ts";
 import { attack } from "./combat.ts";
 import { atWar, declareWar, initialDiplomacy, MIN_WAR_TURNS, proposePeace, raiseTension, relationOf, runDiplomacy, WAR_TENSION } from "./diplomacy.ts";
 import { newPlayer } from "./europe.ts";
@@ -127,5 +127,36 @@ describe("rivais com IA", () => {
     const raider = addUnit(founded.state, { kind: "soldier", owner: "ai1", position: { x: 1, y: 2 } });
     const result = runAiTurn({ ...raider.state, currentPlayerId: "ai1" });
     expect(result.events.some((e) => e.kind === "attacked" && e.attacker === "ai1")).toBe(true);
+  });
+});
+
+describe("IA com navio", () => {
+  it("leva colonos parados numa ilha cheia até a terra firme", () => {
+    const rows = ["~~~~~~~~~~~~", "~...~~~~....", "~...~~~~....", "~...~~~~....", "~~~~~~~~~~~~"];
+    const base = stateFromRows(rows);
+    const explored = base.players[0]?.explored ?? [];
+    let state: GameState = {
+      ...base,
+      currentPlayerId: "ai1",
+      players: [...base.players, newPlayer("ai1", { nation: "spain", explored }, true)],
+      diplomacy: initialDiplomacy(["p1", "ai1"])
+    };
+    const founder = addUnit(state, { kind: "colonist", owner: "ai1", position: { x: 3, y: 2 } });
+    const founded = foundColony(founder.state, founder.unitId);
+    if (!founded.ok) throw new Error(founded.error);
+    state = founded.state;
+    const colonyId = state.colonies[0]?.id ?? "";
+    for (let i = 0; i < 3; i++) {
+      const worker = addUnit(state, { kind: "colonist", owner: "ai1", position: { x: 3, y: 2 } });
+      const assigned = assignWork(worker.state, worker.unitId, colonyId, { kind: "building", building: "townHall" });
+      if (!assigned.ok) throw new Error(assigned.error);
+      state = assigned.state;
+    }
+    const waiting = addUnit(state, { kind: "colonist", owner: "ai1", position: { x: 3, y: 2 } });
+    const ship = addUnit(waiting.state, { kind: "caravel", owner: "ai1", position: { x: 3, y: 2 } });
+
+    const result = runAiTurn(ship.state);
+    expect(findUnit(result.state, waiting.unitId)?.carriedBy).toBe(ship.unitId);
+    expect(findUnit(result.state, ship.unitId)?.position.x).toBeGreaterThan(3);
   });
 });
