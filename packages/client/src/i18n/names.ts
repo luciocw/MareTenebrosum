@@ -1,4 +1,4 @@
-import type { BuildingKind, BuildingOutput, Terrain, UnitKind } from "@mare/engine";
+import type { BuildingKind, BuildingOutput, NationId, Terrain, UnitKind } from "@mare/engine";
 import type { MessageKey } from "./ptBR.ts";
 
 /** Chaves de tradução dos nomes do jogo, tipadas para não haver chave inexistente. */
@@ -58,4 +58,14 @@ export const TERRAIN_NAME_KEYS: Readonly<Record<Terrain, MessageKey>> = {
   marsh: "terrain.marsh",
   desert: "terrain.desert",
   tundra: "terrain.tundra"
+};
+
+export const EUROPE_PORT_KEYS: Readonly<Record<NationId, MessageKey>> = {
+  portugal: "europe.port.portugal",
+  spain: "europe.port.spain",
+  england: "europe.port.england",
+  france: "europe.port.france",
+  netherlands: "europe.port.netherlands",
+  venice: "europe.port.venice",
+  norse: "europe.port.norse"
 };

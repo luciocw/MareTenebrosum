@@ -69,3 +69,13 @@ export const goodIcon = (good: BuildingOutput): string => {
   const icon = ICONS[good];
   return cachedImage(`good:${good}`, ICON_SIZE, ICON_SIZE, (paint) => paintRows(paint, icon.rows, icon.palette));
 };
+
+/** Moeda de ouro 8×8. */
+export const goldIcon = (): string =>
+  cachedImage("gold", ICON_SIZE, ICON_SIZE, (paint) =>
+    paintRows(paint, ["..yyyy..", ".yYYYYy.", "yYyyyyYy", "yYyKKyYy", "yYyKKyYy", "yYyyyyYy", ".yYYYYy.", "..yyyy.."], {
+      y: "#b8892f",
+      Y: "#e2bd5a",
+      K: "#8a6a2a"
+    })
+  );

@@ -299,7 +299,7 @@ export class MapRenderer {
     const nationOf = (owner: string): NationId => findPlayer(game, owner)?.nation ?? "portugal";
     const stacks = new Map<string, Unit[]>();
     for (const unit of game.units) {
-      if (unit.carriedBy !== null || unit.work !== null) continue;
+      if (unit.carriedBy !== null || unit.work !== null || unit.europe !== null) continue;
       const key = `${unit.position.x},${unit.position.y}`;
       stacks.set(key, [...(stacks.get(key) ?? []), unit]);
     }

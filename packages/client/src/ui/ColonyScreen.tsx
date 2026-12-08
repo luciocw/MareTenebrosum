@@ -14,6 +14,7 @@ import {
   storageCapacity,
   terrainAt,
   tileYield,
+  UNIT_INFO,
   visitorsOf,
   workersOf,
   type BuildingKind,
@@ -28,12 +29,14 @@ import { goodIcon } from "../art/goods.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
 import { buildingNameKey, GOOD_NAME_KEYS, TERRAIN_NAME_KEYS, UNIT_NAME_KEYS } from "../i18n/names.ts";
 import { colonyImage, hash, TERRAIN_VARIANTS, terrainImage, unitImage } from "../map/textures.ts";
-import type { UiAction } from "../state/uiReducer.ts";
+import type { JournalEntry, UiAction } from "../state/uiReducer.ts";
+import { Journal } from "./Journal.tsx";
 
 interface ColonyScreenProps {
   readonly game: GameState;
   readonly colony: Colony;
   readonly pickId: string | null;
+  readonly journal: readonly JournalEntry[];
   readonly dispatch: Dispatch<UiAction>;
 }
 
@@ -46,12 +49,13 @@ const signed = (value: number): string => (value > 0 ? `+${value}` : String(valu
 const OFFSETS: readonly Position[] = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => ({ x: dx, y: dy })));
 
 /** Tela da colônia: terras, oficinas, armazém, obra e cais. */
-export const ColonyScreen = ({ game, colony, pickId, dispatch }: ColonyScreenProps) => {
+export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: ColonyScreenProps) => {
   const t = useTranslate();
   const nation: NationId = findPlayer(game, colony.owner)?.nation ?? "portugal";
   const production = colonyProduction(game, colony);
   const workers = workersOf(game, colony.id);
   const visitors = visitorsOf(game, colony);
+  const ships = visitors.filter((unit) => UNIT_INFO[unit.kind].cargoSlots > 0);
   const picked = workers.concat(visitors).find((unit) => unit.id === pickId) ?? null;
   const capacity = storageCapacity(colony.buildings);
 
@@ -83,6 +87,8 @@ export const ColonyScreen = ({ game, colony, pickId, dispatch }: ColonyScreenPro
             {t("colony.back")}
           </button>
         </header>
+
+        <Journal entries={journal} className="colony__journal" />
 
         {picked !== null && (
           <p className="colony__hint colony__hint--active">
@@ -267,6 +273,48 @@ export const ColonyScreen = ({ game, colony, pickId, dispatch }: ColonyScreenPro
               })}
             </div>
           </section>
+
+          {ships.length > 0 && (
+            <section className="colony__section">
+              <h2>{t("colony.ships")}</h2>
+              {ships.map((ship) => (
+                <div key={ship.id} className="berth">
+                  <div className="berth__head">
+                    <Icon src={unitImage(ship.kind, nation)} size={32} />
+                    <span className="berth__name">{t(UNIT_NAME_KEYS[ship.kind])}</span>
+                  </div>
+                  <table className="ledger-table">
+                    <tbody>
+                      {GOODS.filter((good) => amountOf(colony.storage, good) > 0 || amountOf(ship.goods, good) > 0).map((good) => (
+                        <tr key={good}>
+                          <th scope="row">
+                            <Icon src={goodIcon(good)} size={16} /> {t(GOOD_NAME_KEYS[good])}
+                          </th>
+                          <td className="numeral">{amountOf(ship.goods, good)}</td>
+                          <td className="market__actions">
+                            {amountOf(colony.storage, good) > 0 && (
+                              <button type="button" className="ink-button ink-button--small" onClick={() => dispatch({ type: "loadGoods", shipId: ship.id, good, amount: 100 })}>
+                                {t("colony.load")}
+                              </button>
+                            )}
+                            {amountOf(ship.goods, good) > 0 && (
+                              <button
+                                type="button"
+                                className="ink-button ink-button--small"
+                                onClick={() => dispatch({ type: "unloadGoods", shipId: ship.id, good, amount: amountOf(ship.goods, good) })}
+                              >
+                                {t("colony.unloadAll")}
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ))}
+            </section>
+          )}
 
           <section className="colony__section">
             <h2>{t("colony.dock")}</h2>

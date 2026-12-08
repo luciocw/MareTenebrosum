@@ -53,6 +53,10 @@ button {
   letter-spacing: 0.02em;
 }
 
+.label-short {
+  display: none;
+}
+
 .flag {
   image-rendering: pixelated;
   display: block;
@@ -386,6 +390,19 @@ button {
   color: var(--ink-soft);
 }
 
+.colony__journal {
+  margin: 0.5rem 0 0;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--wax);
+  background: rgba(142, 42, 31, 0.07);
+  font-style: italic;
+}
+
+.colony__journal p {
+  display: inline;
+  margin: 0 0.6rem 0 0;
+}
+
 .colony__hint {
   margin: 0.4rem 0;
   font-style: italic;
@@ -673,6 +690,151 @@ button {
   border-left: 1px solid var(--ink-faint);
 }
 
+/* ---------- Comércio ---------- */
+
+.topbar__gold {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: 0.4rem;
+  padding: 0.1rem 0.4rem;
+  border: 1px solid var(--ink-faint);
+  font-size: 0.95rem;
+}
+
+.topbar__tax {
+  font-style: italic;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.cargo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.05rem 0.35rem;
+  border: 1px solid var(--ink-faint);
+  font-size: 0.85rem;
+}
+
+.berth {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.5rem;
+  border: 1px dashed var(--ink-faint);
+  margin-bottom: 0.5rem;
+}
+
+.berth--chosen {
+  border: 1px solid var(--ink);
+  background: var(--parchment-deep);
+}
+
+.berth__head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.berth__name {
+  font-size: 1.1rem;
+  flex: 1;
+}
+
+.berth__hold {
+  font-size: 0.8rem;
+}
+
+.berth__chosen {
+  font-style: italic;
+  color: var(--wax);
+}
+
+.berth__cargo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.market-scroll {
+  overflow-x: auto;
+}
+
+.ledger-table th[scope="row"] {
+  white-space: nowrap;
+}
+
+.market__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+
+.market__actions .ink-button {
+  min-height: 32px;
+  padding: 0.2rem 0.45rem;
+  font-size: 0.85rem;
+}
+
+.market__boycotted th,
+.market__boycotted td.numeral {
+  text-decoration: line-through;
+  color: var(--ink-soft);
+}
+
+/* Carta do Rei */
+.letter-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(43, 33, 24, 0.6);
+}
+
+.letter {
+  max-width: 520px;
+  padding: 1.5rem 1.5rem 1.25rem;
+  background: var(--parchment);
+  border: 1px solid var(--ink);
+  outline: 1px solid var(--ink);
+  outline-offset: -7px;
+  box-shadow: 6px 8px 0 rgba(0, 0, 0, 0.45);
+  transform: rotate(0.6deg);
+}
+
+.letter__title {
+  margin: 0 0 0.75rem;
+  font-weight: normal;
+  font-style: italic;
+  font-size: 1.7rem;
+  text-align: center;
+}
+
+.letter__body {
+  font-size: 1.15rem;
+  line-height: 1.4;
+}
+
+.letter__note {
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.letter__actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+
 /* ---------- Mesa do capitão (nova partida) ---------- */
 
 .captain-table {
@@ -796,8 +958,28 @@ button {
   }
 
   .topbar__nation,
+  .topbar__tax,
+  .topbar__crown .flag,
   .topbar__tools .ink-button--icon {
     display: none;
+  }
+
+  .topbar__gold {
+    margin-left: 0;
+    padding: 0.1rem 0.3rem;
+    font-size: 0.85rem;
+  }
+
+  .label-long {
+    display: none;
+  }
+
+  .label-short {
+    display: inline;
+  }
+
+  .topbar__year {
+    font-size: 0.95rem;
   }
 
   .topbar__year {
@@ -849,13 +1031,15 @@ button {
 
   .ledger__actions {
     flex-direction: row;
+    flex-wrap: wrap;
     order: 3;
     flex-basis: 100%;
   }
 
   .ledger__actions .ink-button {
-    flex: 1;
+    flex: 1 1 auto;
     min-height: 40px;
+    white-space: normal;
   }
 
   .wax-seal {
