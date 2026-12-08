@@ -1,5 +1,6 @@
 import type { NationId, Terrain, UnitKind } from "@mare/engine";
 import { Texture, TextureStyle } from "pixi.js";
+import { cachedImage, drawPixels, paintRows, type Paint } from "../art/pixels.ts";
 import { NATION_STYLES } from "../nations.ts";
 import { PALETTE } from "./palette.ts";
 
@@ -12,8 +13,6 @@ export const TERRAIN_VARIANTS = 3;
 // Pixel art: sem suavização ao ampliar.
 TextureStyle.defaultOptions.scaleMode = "nearest";
 
-type Paint = (x: number, y: number, color: string) => void;
-
 /** Hash determinístico: o mesmo tile sempre recebe o mesmo desenho. */
 export const hash = (x: number, y: number, salt: number): number => {
   let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(salt, 1442695041);
@@ -21,19 +20,8 @@ export const hash = (x: number, y: number, salt: number): number => {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 };
 
-const createTexture = (width: number, height: number, draw: (paint: Paint) => void): Texture => {
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext("2d");
-  if (context === null) throw new Error("Canvas 2D indisponível");
-  draw((x, y, color) => {
-    if (x < 0 || y < 0 || x >= width || y >= height) return;
-    context.fillStyle = color;
-    context.fillRect(x, y, 1, 1);
-  });
-  return Texture.from(canvas);
-};
+const createTexture = (width: number, height: number, draw: (paint: Paint) => void): Texture =>
+  Texture.from(drawPixels(width, height, draw));
 
 const fillTile = (paint: Paint, color: string): void => {
   for (let y = 0; y < TILE; y++) {
@@ -149,6 +137,10 @@ export const terrainTexture = (terrain: Terrain, variant: number): Texture => {
   return texture;
 };
 
+/** O mesmo tile de terreno como imagem, para a interface em React. */
+export const terrainImage = (terrain: Terrain, variant: number): string =>
+  cachedImage(`terrain:${terrain}:${variant}`, TILE, TILE, (paint) => TERRAIN_PAINTERS[terrain](paint, variant));
+
 let parchmentTextures: Texture[] | null = null;
 
 /** Pergaminho em branco: o que ainda não foi explorado. */
@@ -244,15 +236,9 @@ const UNIT_SPRITES: Readonly<Record<UnitKind, readonly string[]>> = {
   ]
 };
 
-const unitCache = new Map<string, Texture>();
-
-export const unitTexture = (kind: UnitKind, nation: NationId): Texture => {
-  const key = `${kind}:${nation}`;
-  const cached = unitCache.get(key);
-  if (cached !== undefined) return cached;
-
+const nationPalette = (nation: NationId): Readonly<Record<string, string>> => {
   const style = NATION_STYLES[nation];
-  const palette: Readonly<Record<string, string>> = {
+  return {
     K: PALETTE.ink,
     C: style.color,
     A: style.accent,
@@ -260,17 +246,59 @@ export const unitTexture = (kind: UnitKind, nation: NationId): Texture => {
     B: PALETTE.wood,
     D: PALETTE.woodDark,
     W: PALETTE.sail,
-    G: PALETTE.metal
+    G: PALETTE.metal,
+    R: "#a8472f",
+    P: PALETTE.parchment
   };
+};
 
-  const texture = createTexture(TILE, TILE, (paint) => {
-    UNIT_SPRITES[kind].forEach((row, y) => {
-      [...row].forEach((char, x) => {
-        const color = palette[char];
-        if (color !== undefined) paint(x, y, color);
-      });
-    });
-  });
+const paintUnit = (kind: UnitKind, nation: NationId): ((paint: Paint) => void) => (paint) =>
+  paintRows(paint, UNIT_SPRITES[kind], nationPalette(nation));
+
+const unitCache = new Map<string, Texture>();
+
+export const unitTexture = (kind: UnitKind, nation: NationId): Texture => {
+  const key = `${kind}:${nation}`;
+  const cached = unitCache.get(key);
+  if (cached !== undefined) return cached;
+  const texture = createTexture(TILE, TILE, paintUnit(kind, nation));
   unitCache.set(key, texture);
   return texture;
 };
+
+/** A unidade como imagem, para a interface em React. */
+export const unitImage = (kind: UnitKind, nation: NationId): string =>
+  cachedImage(`unit:${kind}:${nation}`, TILE, TILE, paintUnit(kind, nation));
+
+/** Vila com paliçada; telhados e bandeira na cor da nação. Desenho original. */
+const COLONY_SPRITE: readonly string[] = [
+  "........KCC.....",
+  "........KCC.....",
+  "........K.......",
+  "...KKK..K.KKKK..",
+  "..KCCCK.KKCCCCK.",
+  ".KCCCCCKKCCCCCCK",
+  ".KPPPPPK.KPPPPK.",
+  ".KPKPPPK.KPPKPK.",
+  ".KPKPPPK.KPPKPK.",
+  ".KKKKKKKKKKKKKK.",
+  "B.B.B.B.B.B.B.B.",
+  "BBBBBBBBBBBBBBBB",
+  "BDBDBDBDBDBDBDBD",
+  "BBBBBBBBBBBBBBBB",
+  "................",
+  "................"
+];
+
+const colonyCache = new Map<NationId, Texture>();
+
+export const colonyTexture = (nation: NationId): Texture => {
+  const cached = colonyCache.get(nation);
+  if (cached !== undefined) return cached;
+  const texture = createTexture(TILE, TILE, (paint) => paintRows(paint, COLONY_SPRITE, nationPalette(nation)));
+  colonyCache.set(nation, texture);
+  return texture;
+};
+
+export const colonyImage = (nation: NationId): string =>
+  cachedImage(`colony:${nation}`, TILE, TILE, (paint) => paintRows(paint, COLONY_SPRITE, nationPalette(nation)));

@@ -1,0 +1,327 @@
+import {
+  amountOf,
+  BUILDING_INFO,
+  buildableOptions,
+  buildingLevel,
+  cargoOf,
+  colonyProduction,
+  findPlayer,
+  GOODS,
+  isWaterAt,
+  MUSKETS_PER_SOLDIER,
+  nextLevelCost,
+  samePosition,
+  storageCapacity,
+  terrainAt,
+  tileYield,
+  visitorsOf,
+  workersOf,
+  type BuildingKind,
+  type Colony,
+  type GameState,
+  type NationId,
+  type Position,
+  type Unit
+} from "@mare/engine";
+import type { Dispatch } from "react";
+import { goodIcon } from "../art/goods.ts";
+import { useTranslate } from "../i18n/i18n.tsx";
+import { buildingNameKey, GOOD_NAME_KEYS, TERRAIN_NAME_KEYS, UNIT_NAME_KEYS } from "../i18n/names.ts";
+import { colonyImage, hash, TERRAIN_VARIANTS, terrainImage, unitImage } from "../map/textures.ts";
+import type { UiAction } from "../state/uiReducer.ts";
+
+interface ColonyScreenProps {
+  readonly game: GameState;
+  readonly colony: Colony;
+  readonly pickId: string | null;
+  readonly dispatch: Dispatch<UiAction>;
+}
+
+const Icon = ({ src, size = 16, label }: { readonly src: string; readonly size?: number; readonly label?: string }) => (
+  <img className="pixel-icon" src={src} width={size} height={size} alt={label ?? ""} title={label} draggable={false} />
+);
+
+const signed = (value: number): string => (value > 0 ? `+${value}` : String(value));
+
+const OFFSETS: readonly Position[] = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => ({ x: dx, y: dy })));
+
+/** Tela da colônia: terras, oficinas, armazém, obra e cais. */
+export const ColonyScreen = ({ game, colony, pickId, dispatch }: ColonyScreenProps) => {
+  const t = useTranslate();
+  const nation: NationId = findPlayer(game, colony.owner)?.nation ?? "portugal";
+  const production = colonyProduction(game, colony);
+  const workers = workersOf(game, colony.id);
+  const visitors = visitorsOf(game, colony);
+  const picked = workers.concat(visitors).find((unit) => unit.id === pickId) ?? null;
+  const capacity = storageCapacity(colony.buildings);
+
+  const unitButton = (unit: Unit) => (
+    <button
+      key={unit.id}
+      type="button"
+      className={`token${unit.id === pickId ? " token--picked" : ""}`}
+      onClick={(event) => {
+        event.stopPropagation();
+        dispatch({ type: "pickColonist", unitId: unit.id });
+      }}
+      title={t(UNIT_NAME_KEYS[unit.kind])}
+    >
+      <Icon src={unitImage(unit.kind, nation)} size={32} label={t(UNIT_NAME_KEYS[unit.kind])} />
+    </button>
+  );
+
+  return (
+    <div className="colony" role="dialog" aria-label={colony.name}>
+      <div className="colony__sheet">
+        <header className="colony__header">
+          <Icon src={colonyImage(nation)} size={48} />
+          <div className="colony__title">
+            <h1>{colony.name}</h1>
+            <span className="colony__population">{t("colony.population", { count: workers.length })}</span>
+          </div>
+          <button type="button" className="ink-button" onClick={() => dispatch({ type: "closeColony" })}>
+            {t("colony.back")}
+          </button>
+        </header>
+
+        {picked !== null && (
+          <p className="colony__hint colony__hint--active">
+            {t("colony.picked", { unit: t(UNIT_NAME_KEYS[picked.kind]).toLowerCase() })}
+            {picked.work !== null && (
+              <button type="button" className="ink-button ink-button--small" onClick={() => dispatch({ type: "releaseWork", unitId: picked.id })}>
+                {t("colony.release")}
+              </button>
+            )}
+          </p>
+        )}
+
+        <div className="colony__columns">
+          <section className="colony__section">
+            <h2>{t("colony.lands")}</h2>
+            <div className="lands">
+              {OFFSETS.map((offset) => {
+                const position = { x: colony.position.x + offset.x, y: colony.position.y + offset.y };
+                const terrain = terrainAt(game.map, position);
+                const key = `${offset.x},${offset.y}`;
+                if (terrain === null) return <div key={key} className="land land--void" />;
+                const variant = Math.floor(hash(position.x, position.y, game.seed) * TERRAIN_VARIANTS);
+                const isCenter = offset.x === 0 && offset.y === 0;
+                const worker = workers.find((w) => w.work?.job.kind === "tile" && samePosition(w.work.job.position, position));
+                const job = worker?.work?.job;
+                const locked = isWaterAt(game.map, position) && buildingLevel(colony.buildings, "docks") < 1;
+
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`land${isCenter ? " land--center" : ""}${worker !== undefined && worker.id === pickId ? " land--picked" : ""}${locked ? " land--locked" : ""}`}
+                    style={{ backgroundImage: `url(${terrainImage(terrain, variant)})` }}
+                    onClick={() => !isCenter && dispatch({ type: "workTile", position })}
+                    disabled={isCenter}
+                    title={t(TERRAIN_NAME_KEYS[terrain])}
+                  >
+                    {isCenter ? (
+                      <>
+                        <Icon src={colonyImage(nation)} size={32} />
+                        <span className="land__yield">
+                          {GOODS.filter((good) => amountOf(production.center, good) > 0).map((good) => (
+                            <span key={good}>
+                              <Icon src={goodIcon(good)} size={12} label={t(GOOD_NAME_KEYS[good])} />
+                              {amountOf(production.center, good)}
+                            </span>
+                          ))}
+                        </span>
+                      </>
+                    ) : worker !== undefined && job !== undefined && job.kind === "tile" ? (
+                      <>
+                        <Icon src={unitImage(worker.kind, nation)} size={32} />
+                        <span className="land__yield">
+                          <span>
+                            <Icon src={goodIcon(job.good)} size={12} label={t(GOOD_NAME_KEYS[job.good])} />
+                            {tileYield(terrain, job.good)}
+                          </span>
+                        </span>
+                      </>
+                    ) : locked ? (
+                      <span className="land__lock">{t("colony.needsDocks")}</span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="colony__hint">{t("colony.landsHint")}</p>
+          </section>
+
+          <section className="colony__section">
+            <h2>{t("colony.workshops")}</h2>
+            <ul className="workshops">
+              {WORKSHOPS.filter((kind) => buildingLevel(colony.buildings, kind) > 0).map((kind) => {
+                  const info = BUILDING_INFO[kind];
+                  const level = buildingLevel(colony.buildings, kind);
+                  const inside = workers.filter((w) => w.work?.job.kind === "building" && w.work.job.building === kind);
+                  const output = production.buildings.find((b) => b.building === kind);
+                  return (
+                    <li key={kind}>
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        className="workshop"
+                        onClick={() => dispatch({ type: "workBuilding", building: kind })}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter" || event.key === " ") dispatch({ type: "workBuilding", building: kind });
+                        }}
+                      >
+                        <span className="workshop__name">{t(buildingNameKey(kind, level))}</span>
+                        <span className="workshop__slots">
+                          {Array.from({ length: info.workerSlots }, (_, i) => {
+                            const occupant = inside[i];
+                            return occupant === undefined ? (
+                              <span key={i} className="slot">{t("colony.slotEmpty")}</span>
+                            ) : (
+                              unitButton(occupant)
+                            );
+                          })}
+                        </span>
+                        {info.input !== null && info.output !== null && (
+                          <span className="workshop__flow numeral">
+                            <Icon src={goodIcon(info.input)} size={12} label={t(GOOD_NAME_KEYS[info.input])} />
+                            {output?.consumed ?? 0} → <Icon src={goodIcon(info.output)} size={12} label={t(GOOD_NAME_KEYS[info.output])} />
+                            {output?.produced ?? 0}
+                          </span>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+            </ul>
+          </section>
+
+          <section className="colony__section">
+            <h2>{t("colony.storage")}</h2>
+            <p className="colony__hint">{t("colony.capacity", { cap: capacity })}</p>
+            <table className="ledger-table">
+              <thead>
+                <tr>
+                  <th />
+                  <th>{t("colony.stock")}</th>
+                  <th>{t("colony.perTurn")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {GOODS.filter((good) => amountOf(colony.storage, good) !== 0 || amountOf(production.net, good) !== 0).map((good) => {
+                  const net = amountOf(production.net, good);
+                  return (
+                    <tr key={good}>
+                      <th scope="row">
+                        <Icon src={goodIcon(good)} size={16} /> {t(GOOD_NAME_KEYS[good])}
+                      </th>
+                      <td className="numeral">{amountOf(colony.storage, good)}</td>
+                      <td className={`numeral${net < 0 ? " ledger-table__loss" : ""}`}>{signed(net)}</td>
+                    </tr>
+                  );
+                })}
+                {production.hammers > 0 && (
+                  <tr>
+                    <th scope="row">
+                      <Icon src={goodIcon("hammers")} size={16} /> {t("good.hammers")}
+                    </th>
+                    <td className="numeral">{colony.hammers}</td>
+                    <td className="numeral">{signed(production.hammers)}</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </section>
+
+          <section className="colony__section">
+            <h2>{t("colony.construction")}</h2>
+            {colony.construction === null ? (
+              <p className="colony__hint">{t("colony.noConstruction")}</p>
+            ) : (
+              <ConstructionProgress colony={colony} building={colony.construction} />
+            )}
+            <div className="projects">
+              {buildableOptions(colony).map((kind) => {
+                const cost = nextLevelCost(colony.buildings, kind);
+                if (cost === null) return null;
+                const nextLevel = buildingLevel(colony.buildings, kind) + 1;
+                return (
+                  <button
+                    key={kind}
+                    type="button"
+                    className={`project${colony.construction === kind ? " project--chosen" : ""}`}
+                    onClick={() => dispatch({ type: "setConstruction", building: colony.construction === kind ? null : kind })}
+                  >
+                    <span>{t(buildingNameKey(kind, nextLevel))}</span>
+                    <span className="numeral project__cost">
+                      <Icon src={goodIcon("hammers")} size={12} /> {cost.hammers}
+                      {cost.tools > 0 && (
+                        <>
+                          {" "}
+                          <Icon src={goodIcon("tools")} size={12} /> {cost.tools}
+                        </>
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="colony__section">
+            <h2>{t("colony.dock")}</h2>
+            {visitors.length === 0 && <p className="colony__hint">{t("colony.dockEmpty")}</p>}
+            <ul className="dock">
+              {visitors.map((unit) => (
+                <li key={unit.id} className="dock__row">
+                  {unitButton(unit)}
+                  <span>{t(UNIT_NAME_KEYS[unit.kind])}</span>
+                  {unit.kind === "soldier" && (
+                    <button type="button" className="ink-button ink-button--small" onClick={() => dispatch({ type: "disarm", unitId: unit.id })}>
+                      {t("colony.disarm")}
+                    </button>
+                  )}
+                  {unit.kind === "colonist" && amountOf(colony.storage, "muskets") >= MUSKETS_PER_SOLDIER && (
+                    <button type="button" className="ink-button ink-button--small" onClick={() => dispatch({ type: "arm", unitId: unit.id })}>
+                      {t("colony.arm", { muskets: MUSKETS_PER_SOLDIER })}
+                    </button>
+                  )}
+                  {cargoOf(game, unit.id).map((cargo) => (
+                    <span key={cargo.id} className="dock__cargo">
+                      <Icon src={unitImage(cargo.kind, nation)} size={24} />
+                      <button type="button" className="ink-button ink-button--small" onClick={() => dispatch({ type: "unload", unitId: cargo.id })}>
+                        {t("action.unload")}
+                      </button>
+                    </span>
+                  ))}
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const WORKSHOPS: readonly BuildingKind[] = ["carpenter", "blacksmith", "armory", "distillery", "tobacconist", "weaver", "furTrader"];
+
+const ConstructionProgress = ({ colony, building }: { readonly colony: Colony; readonly building: BuildingKind }) => {
+  const t = useTranslate();
+  const cost = nextLevelCost(colony.buildings, building);
+  if (cost === null) return null;
+  const level = buildingLevel(colony.buildings, building) + 1;
+  const ratio = Math.min(1, colony.hammers / cost.hammers);
+  return (
+    <div className="progress">
+      <span className="progress__name">{t(buildingNameKey(building, level))}</span>
+      <span className="progress__bar" aria-hidden="true">
+        <span className="progress__fill" style={{ width: `${Math.round(ratio * 100)}%` }} />
+      </span>
+      <span className="numeral">
+        {t("colony.hammersProgress", { hammers: Math.min(colony.hammers, cost.hammers), cost: cost.hammers })}
+        {cost.tools > 0 && ` ${t("colony.toolsNeeded", { tools: cost.tools })}`}
+      </span>
+    </div>
+  );
+};

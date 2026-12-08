@@ -6,7 +6,7 @@ Você parte da Europa com um navio e um punhado de colonos. Explora uma costa de
 
 O nome vem de *Mare Tenebrosum*, o "mar tenebroso": o nome medieval do Atlântico desconhecido, além do qual os mapas desenhavam monstros.
 
-**Status:** Fase 1 (Fundação) concluída — mapa gerado por seed, caravela, desembarque, turnos, névoa de guerra e save automático. O design completo está em [`docs/GDD.md`](docs/GDD.md).
+**Status:** Fases 1 e 2 concluídas — mapa gerado por seed, navegação, névoa de guerra, colônias com trabalho, produção, crescimento e construção. O design completo está em [`docs/GDD.md`](docs/GDD.md).
 
 ---
 
@@ -93,7 +93,10 @@ MareTenebrosum/
 │   ├── engine/                # Regras, estado e IA — sem gráficos, roda em Node
 │   │   └── src/
 │   │       ├── generate.ts    # Gerador de mapa por seed
-│   │       ├── movement.ts    # Movimento, embarque/desembarque, A*
+│   │       ├── movement.ts    # Movimento, embarque/desembarque, portos, A*
+│   │       ├── colony.ts      # Fundar colônia, trabalho, armar/dar baixa
+│   │       ├── production.ts  # Produção, construção, crescimento, estrago
+│   │       ├── economy.ts     # Bens, rendimentos e prédios
 │   │       ├── turn.ts        # Fim de turno e ordens de destino
 │   │       ├── fog.ts         # Névoa de guerra
 │   │       ├── save.ts        # Save versionado e validado
@@ -120,7 +123,7 @@ npm run check      # typecheck + lint + testes
 npm run build      # gera a versão final em packages/client/dist
 ```
 
-### Como jogar (Fase 1)
+### Como jogar
 
 | Ação | Celular | Desktop |
 | --- | --- | --- |
@@ -131,8 +134,21 @@ npm run build      # gera a versão final em packages/client/dist
 | Aguardar | Botão "Aguardar" | `Espaço` |
 | Fim do turno | Selo de lacre | `Enter` |
 | Zoom | Pinça | Roda do mouse ou botões − / + |
+| Fundar colônia | Botão "Fundar colônia" com um colono ou soldado em terra | Igual |
+| Abrir colônia | Tocar na colônia | Clicar, `Esc` fecha |
+| Mudar trabalho | Na colônia: tocar no colono e depois no tile ou oficina | Igual |
 
 A partida é salva automaticamente no navegador a cada ação.
+
+### Colônias (Fase 2)
+
+- Colonos trabalham nos 8 tiles em volta (comida, madeira, minério, açúcar, tabaco, algodão, peles) ou nas oficinas, que transformam matéria-prima em manufatura (madeira → martelos, minério → ferramentas → mosquetes, açúcar → rum, tabaco → charutos, algodão → tecido, peles → casacos).
+- O tile da colônia produz sozinho comida e um bem secundário.
+- Cada colono come 2 de comida por turno; 200 de comida acumulada geram um novo colono, e a falta de comida mata um.
+- Martelos constroem obras: docas (para pescar), paliçada, armazém (mais espaço), arsenal e as melhorias das oficinas — algumas pedem ferramentas.
+- O que passa da capacidade do armazém estraga.
+- Soldados podem dar baixa (os mosquetes vão para o armazém) e colonos podem se armar.
+- Colônias no litoral funcionam como porto: navios atracam, desembarcam e embarcam gente.
 
 ## Roteiro
 

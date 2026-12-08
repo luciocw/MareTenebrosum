@@ -1,0 +1,61 @@
+import type { BuildingKind, BuildingOutput, Terrain, UnitKind } from "@mare/engine";
+import type { MessageKey } from "./ptBR.ts";
+
+/** Chaves de tradução dos nomes do jogo, tipadas para não haver chave inexistente. */
+
+export const GOOD_NAME_KEYS: Readonly<Record<BuildingOutput, MessageKey>> = {
+  food: "good.food",
+  sugar: "good.sugar",
+  tobacco: "good.tobacco",
+  cotton: "good.cotton",
+  furs: "good.furs",
+  lumber: "good.lumber",
+  ore: "good.ore",
+  rum: "good.rum",
+  cigars: "good.cigars",
+  cloth: "good.cloth",
+  coats: "good.coats",
+  tools: "good.tools",
+  muskets: "good.muskets",
+  hammers: "good.hammers"
+};
+
+/** Nome de cada prédio por nível (índice = nível − 1). */
+const BUILDING_NAME_KEYS: Readonly<Record<BuildingKind, readonly MessageKey[]>> = {
+  townHall: ["building.townHall.1"],
+  carpenter: ["building.carpenter.1", "building.carpenter.2"],
+  blacksmith: ["building.blacksmith.1", "building.blacksmith.2"],
+  armory: ["building.armory.1", "building.armory.2"],
+  distillery: ["building.distillery.1", "building.distillery.2"],
+  tobacconist: ["building.tobacconist.1", "building.tobacconist.2"],
+  weaver: ["building.weaver.1", "building.weaver.2"],
+  furTrader: ["building.furTrader.1", "building.furTrader.2"],
+  docks: ["building.docks.1"],
+  warehouse: ["building.warehouse.1", "building.warehouse.2"],
+  stockade: ["building.stockade.1"]
+};
+
+export const buildingNameKey = (kind: BuildingKind, level: number): MessageKey => {
+  const keys = BUILDING_NAME_KEYS[kind];
+  return keys[Math.max(0, Math.min(keys.length - 1, level - 1))] ?? "building.townHall.1";
+};
+
+export const UNIT_NAME_KEYS: Readonly<Record<UnitKind, MessageKey>> = {
+  colonist: "unit.colonist",
+  soldier: "unit.soldier",
+  scout: "unit.scout",
+  caravel: "unit.caravel"
+};
+
+export const TERRAIN_NAME_KEYS: Readonly<Record<Terrain, MessageKey>> = {
+  ocean: "terrain.ocean",
+  shallows: "terrain.shallows",
+  plains: "terrain.plains",
+  grassland: "terrain.grassland",
+  forest: "terrain.forest",
+  hills: "terrain.hills",
+  mountains: "terrain.mountains",
+  marsh: "terrain.marsh",
+  desert: "terrain.desert",
+  tundra: "terrain.tundra"
+};
