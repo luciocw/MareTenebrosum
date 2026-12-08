@@ -126,6 +126,14 @@ MareTenebrosum/
 └── README.md
 ```
 
+## Jogar agora
+
+O jogo é publicado automaticamente a cada integração na `main`:
+
+**https://luciocw.github.io/MareTenebrosum/**
+
+Ele abre em qualquer navegador, no computador ou no celular. No celular, use "Adicionar à tela de início" para ter um ícone, como um app. O save fica no próprio navegador.
+
 ## Como rodar
 
 Requer [Node.js](https://nodejs.org/) 20 ou mais recente.
