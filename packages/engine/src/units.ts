@@ -1,3 +1,4 @@
+import { hasEffect } from "./fathers.ts";
 import { samePosition } from "./map.ts";
 import { amountOf, GOODS } from "./economy.ts";
 import { MOVE_STEP, UNIT_INFO, type UnitKind } from "./rules.ts";
@@ -40,7 +41,7 @@ export const maxMoves = (state: GameState, unit: Unit): number => {
   const sea = UNIT_INFO[unit.kind].domain === "sea";
   // Portugal: navios mais rápidos. Fernão Dias no conselho: marchas mais longas em terra.
   const navigator = player?.nation === "portugal" && sea ? MOVE_STEP : 0;
-  const bandeirante = player?.fathers.includes("fernaoDias") === true && !sea ? MOVE_STEP : 0;
+  const bandeirante = hasEffect(player, "march") && !sea ? MOVE_STEP : 0;
   return base + navigator + bandeirante;
 };
 

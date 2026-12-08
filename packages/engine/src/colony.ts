@@ -11,6 +11,7 @@ import {
   type BuildingKind,
   type Good
 } from "./economy.ts";
+import { CAMPAIGN_COLONY_NAMES } from "./campaigns.ts";
 import { findPlayer, revealForPlayer } from "./fog.ts";
 import { chebyshevDistance, inBounds, isWaterAt, neighbors, samePosition, terrainAt } from "./map.ts";
 import { COLONY_SIGHT, UNIT_INFO } from "./rules.ts";
@@ -87,7 +88,7 @@ export const foundColonyBlocker = (state: GameState, unitId: string): ColonyErro
 
 const nextColonyName = (state: GameState, owner: string): string => {
   const player = findPlayer(state, owner);
-  const names = player === null ? [] : COLONY_NAMES[player.nation];
+  const names = player === null ? [] : (CAMPAIGN_COLONY_NAMES[state.campaign]?.[player.nation] ?? COLONY_NAMES[player.nation]);
   const founded = state.colonies.filter((colony) => colony.owner === owner).length;
   return names[founded] ?? `${names[0] ?? "Colônia"} ${founded + 1}`;
 };

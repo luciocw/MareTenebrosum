@@ -1,4 +1,4 @@
-import type { AttitudeLevel, BuildingKind, BuildingOutput, FatherId, Good, NationId, Terrain, TribeId, UnitKind } from "@mare/engine";
+import type { CampaignId, AttitudeLevel, BuildingKind, BuildingOutput, FatherId, Good, NationId, Terrain, TribeId, UnitKind } from "@mare/engine";
 import type { MessageKey } from "./ptBR.ts";
 
 /** Chaves de tradução dos nomes do jogo, tipadas para não haver chave inexistente. */
@@ -78,7 +78,13 @@ export const TRIBE_NAME_KEYS: Readonly<Record<TribeId, MessageKey>> = {
   aztec: "tribe.aztec",
   inca: "tribe.inca",
   iroquois: "tribe.iroquois",
-  sioux: "tribe.sioux"
+  sioux: "tribe.sioux",
+  beothuk: "tribe.beothuk",
+  mikmaq: "tribe.mikmaq",
+  innu: "tribe.innu",
+  maori: "tribe.maori",
+  aboriginal: "tribe.aboriginal",
+  tahitian: "tribe.tahitian"
 };
 
 export const ATTITUDE_KEYS: Readonly<Record<AttitudeLevel, MessageKey>> = {
@@ -126,5 +132,30 @@ export const FATHER_KEYS: Readonly<Record<FatherId, { readonly name: MessageKey;
   nassau: { name: "father.nassau", bonus: "father.nassau.bonus" },
   revere: { name: "father.revere", bonus: "father.revere.bonus" },
   hudson: { name: "father.hudson", bonus: "father.hudson.bonus" },
-  deSoto: { name: "father.deSoto", bonus: "father.deSoto.bonus" }
+  deSoto: { name: "father.deSoto", bonus: "father.deSoto.bonus" },
+  leif: { name: "father.leif", bonus: "father.leif.bonus" },
+  freydis: { name: "father.freydis", bonus: "father.freydis.bonus" },
+  karlsefni: { name: "father.karlsefni", bonus: "father.karlsefni.bonus" },
+  gudrid: { name: "father.gudrid", bonus: "father.gudrid.bonus" },
+  bjarni: { name: "father.bjarni", bonus: "father.bjarni.bonus" },
+  snorri: { name: "father.snorri", bonus: "father.snorri.bonus" },
+  erik: { name: "father.erik", bonus: "father.erik.bonus" },
+  thorvald: { name: "father.thorvald", bonus: "father.thorvald.bonus" },
+  aud: { name: "father.aud", bonus: "father.aud.bonus" },
+  cook: { name: "father.cook", bonus: "father.cook.bonus" },
+  tupaia: { name: "father.tupaia", bonus: "father.tupaia.bonus" },
+  bennelong: { name: "father.bennelong", bonus: "father.bennelong.bonus" },
+  macquarie: { name: "father.macquarie", bonus: "father.macquarie.bonus" },
+  laperouse: { name: "father.laperouse", bonus: "father.laperouse.bonus" },
+  chisholm: { name: "father.chisholm", bonus: "father.chisholm.bonus" },
+  parkes: { name: "father.parkes", bonus: "father.parkes.bonus" },
+  lalor: { name: "father.lalor", bonus: "father.lalor.bonus" },
+  wakefield: { name: "father.wakefield", bonus: "father.wakefield.bonus" },
+  flinders: { name: "father.flinders", bonus: "father.flinders.bonus" }
+};
+
+export const CAMPAIGN_KEYS: Readonly<Record<CampaignId, { readonly name: MessageKey; readonly era: MessageKey; readonly text: MessageKey }>> = {
+  americas: { name: "campaign.americas", era: "campaign.americas.era", text: "campaign.americas.text" },
+  vinland: { name: "campaign.vinland", era: "campaign.vinland.era", text: "campaign.vinland.text" },
+  oceania: { name: "campaign.oceania", era: "campaign.oceania.era", text: "campaign.oceania.text" }
 };

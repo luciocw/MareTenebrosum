@@ -1,4 +1,5 @@
 export * from "./ai.ts";
+export * from "./campaigns.ts";
 export * from "./cargo.ts";
 export * from "./colony.ts";
 export * from "./combat.ts";

@@ -12,7 +12,10 @@ export type Migration = (save: RawSave) => RawSave;
  * um save vN num save vN+1 (preenchendo campos novos com valores padrão).
  * A v6 é a primeira versão com migrações: saves anteriores (só de desenvolvimento) não são lidos.
  */
-export const MIGRATIONS: Readonly<Record<number, Migration>> = {};
+export const MIGRATIONS: Readonly<Record<number, Migration>> = {
+  // v7: campanhas. Toda partida anterior era nas Américas.
+  6: (save) => ({ ...save, campaign: "americas" })
+};
 
 /** Primeira versão de save que ainda conseguimos abrir. */
 export const OLDEST_SUPPORTED_VERSION = 6;

@@ -1,0 +1,65 @@
+/**
+ * Campanhas: cada continente tem época, mapa, povos, elenco de personagens e nações próprios.
+ * O motor é o mesmo; só mudam estes parâmetros.
+ */
+import type { NationId } from "./rules.ts";
+
+export const CAMPAIGNS = ["americas", "vinland", "oceania"] as const;
+export type CampaignId = (typeof CAMPAIGNS)[number];
+
+/** Formato da terra: um continente a oeste, ou muitas ilhas. */
+export type MapShape = "continent" | "archipelago";
+/** Clima de norte a sul: as Américas vão do frio ao equador e de volta; Vinland é fria; a Oceania esfria rumo ao sul. */
+export type ClimateBand = "americas" | "north" | "south";
+
+export interface CampaignInfo {
+  readonly startYear: number;
+  readonly endYear: number;
+  /** Nações que o jogador pode escolher. */
+  readonly nations: readonly NationId[];
+  /** Nações que a IA pode jogar como rivais. */
+  readonly rivalPool: readonly NationId[];
+  readonly rivalCount: number;
+  readonly shape: MapShape;
+  readonly climate: ClimateBand;
+}
+
+export const CAMPAIGN_INFO: Readonly<Record<CampaignId, CampaignInfo>> = {
+  americas: {
+    startYear: 1492,
+    endYear: 1800,
+    nations: ["portugal", "spain", "england", "france", "netherlands", "venice", "norse"],
+    rivalPool: ["portugal", "spain", "england", "france", "netherlands"],
+    rivalCount: 2,
+    shape: "continent",
+    climate: "americas"
+  },
+  // História alternativa: e se os nórdicos tivessem ficado? Sem potências rivais — só a terra, o frio e os povos locais.
+  vinland: {
+    startYear: 1000,
+    endYear: 1250,
+    nations: ["norse"],
+    rivalPool: [],
+    rivalCount: 0,
+    shape: "continent",
+    climate: "north"
+  },
+  oceania: {
+    startYear: 1770,
+    endYear: 1900,
+    nations: ["england", "france", "netherlands"],
+    rivalPool: ["england", "france", "netherlands"],
+    rivalCount: 2,
+    shape: "archipelago",
+    climate: "south"
+  }
+};
+
+/** Nomes de colônias próprios da campanha; sem entrada aqui, valem os nomes da nação. */
+export const CAMPAIGN_COLONY_NAMES: Readonly<Partial<Record<CampaignId, Partial<Record<NationId, readonly string[]>>>>> = {
+  oceania: {
+    england: ["Sydney Cove", "Parramatta", "Hobart Town", "Newcastle", "Port Macquarie", "Brisbane Town", "Perth", "Adelaide", "Melbourne", "Russell"],
+    france: ["Akaroa", "Port-de-France", "Baie-du-Géographe", "Port-Lapérouse", "Île-Bonaparte", "Port-Bougainville", "Pointe-Baudin", "Cap-d'Entrecasteaux", "Port-Freycinet", "Havre-Dumont"],
+    netherlands: ["Nieuw Zeeland", "Kaap Leeuwin", "Tasmansbaai", "Arnhemsland", "Nieuw Holland", "Dirk Hartogsree", "Zeehaen", "Heemskerck", "Duyfken", "Swaenenrivier"]
+  }
+};

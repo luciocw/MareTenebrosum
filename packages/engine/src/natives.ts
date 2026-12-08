@@ -10,12 +10,29 @@ import { updatePlayer } from "./europe.ts";
 import { askPrice, bidPrice } from "./market.ts";
 import { createRng, hashToUnit } from "./rng.ts";
 import { TERRAIN_INFO, UNIT_INFO } from "./rules.ts";
+import type { CampaignId } from "./campaigns.ts";
 import type { Colony, GameEvent, GameMap, GameState, PlayerId, Position, Settlement, TribeId, Unit } from "./types.ts";
 
 export type { TribeId };
 import { findUnit, replaceUnit } from "./units.ts";
 
-export const TRIBES = ["tupi", "guarani", "aztec", "inca", "iroquois", "sioux"] as const;
+export const TRIBES = [
+  // Américas
+  "tupi",
+  "guarani",
+  "aztec",
+  "inca",
+  "iroquois",
+  "sioux",
+  // Vinland
+  "beothuk",
+  "mikmaq",
+  "innu",
+  // Oceania
+  "maori",
+  "aboriginal",
+  "tahitian"
+] as const;
 
 export interface TribeInfo {
   /** Atitude inicial e para onde ela volta com o tempo (0–100). */
@@ -36,7 +53,13 @@ export const TRIBE_INFO: Readonly<Record<TribeId, TribeInfo>> = {
   aztec: { temperament: 45, skill: "cotton", sells: "cotton", wants: ["muskets", "cloth", "tools"], cities: true },
   inca: { temperament: 50, skill: "ore", sells: "ore", wants: ["cloth", "tools"], cities: true },
   iroquois: { temperament: 50, skill: "furs", sells: "furs", wants: ["muskets", "tools"], cities: false },
-  sioux: { temperament: 40, skill: "food", sells: "furs", wants: ["muskets", "coats"], cities: false }
+  sioux: { temperament: 40, skill: "food", sells: "furs", wants: ["muskets", "coats"], cities: false },
+  beothuk: { temperament: 40, skill: "furs", sells: "furs", wants: ["tools", "cloth"], cities: false },
+  mikmaq: { temperament: 65, skill: "food", sells: "furs", wants: ["tools", "muskets"], cities: false },
+  innu: { temperament: 55, skill: "lumber", sells: "furs", wants: ["cloth", "tools"], cities: false },
+  maori: { temperament: 40, skill: "lumber", sells: "food", wants: ["muskets", "tools"], cities: false },
+  aboriginal: { temperament: 60, skill: "food", sells: "food", wants: ["tools", "cloth"], cities: false },
+  tahitian: { temperament: 75, skill: "sugar", sells: "sugar", wants: ["cloth", "tools"], cities: false }
 };
 
 /** Faixas de atitude. */
@@ -63,10 +86,18 @@ export const attitudeLevel = (attitude: number): AttitudeLevel => {
 
 const clampAttitude = (value: number): number => Math.max(0, Math.min(100, Math.round(value)));
 
-/** Povo de cada região do mapa das Américas, de norte a sul. */
-const tribeFor = (map: GameMap, position: Position): TribeId => {
+/** Povo de cada região do mapa, conforme a campanha. */
+const tribeFor = (campaign: CampaignId, map: GameMap, position: Position): TribeId => {
   const latitude = position.y / map.height;
   const westward = position.x / map.width;
+  if (campaign === "vinland") {
+    if (latitude < 0.35) return "innu";
+    return westward > 0.45 ? "beothuk" : "mikmaq";
+  }
+  if (campaign === "oceania") {
+    if (latitude < 0.3) return "tahitian";
+    return westward < 0.45 ? "aboriginal" : "maori";
+  }
   if (latitude < 0.3) return westward < 0.3 ? "sioux" : "iroquois";
   if (latitude < 0.5) return "aztec";
   if (latitude < 0.7) return westward < 0.3 ? "inca" : "tupi";
@@ -74,7 +105,7 @@ const tribeFor = (map: GameMap, position: Position): TribeId => {
 };
 
 /** Espalha aldeias pelo continente, longe umas das outras e da chegada europeia. */
-export const generateSettlements = (map: GameMap, seed: number, start: Position): Settlement[] => {
+export const generateSettlements = (map: GameMap, seed: number, start: Position, campaign: CampaignId = "americas"): Settlement[] => {
   const rng = createRng(seed ^ 0x5eed);
   const land = map.tiles
     .map((terrain, index) => ({ terrain, position: { x: index % map.width, y: Math.floor(index / map.width) } }))
@@ -88,7 +119,7 @@ export const generateSettlements = (map: GameMap, seed: number, start: Position)
     const { position } = candidate;
     if (chebyshevDistance(position, start) < 6) continue;
     if (placed.some((s) => chebyshevDistance(s.position, position) < 4)) continue;
-    const tribe = tribeFor(map, position);
+    const tribe = tribeFor(campaign, map, position);
     placed.push({
       id: `n${placed.length + 1}`,
       tribe,

@@ -40,9 +40,9 @@ Cada continente é uma campanha separada, com mapa, época e elenco próprios. O
 | Campanha | Época | Premissa | Lançamento |
 | --- | --- | --- | --- |
 | Américas | 1492–1800 | A campanha principal, mais próxima do original | Versão 1.0 |
-| Vinland | por volta do ano 1000 | História alternativa: e se os nórdicos tivessem ficado? | Expansão 1 |
-| Oceania | 1770–1900 | Ilhas, navegação longa e isolamento | Expansão 2 |
-| África | 1450–1900 | Feitorias costeiras e interior difícil de penetrar | Expansão 3, depois de definido o tom (ver Temas sensíveis) |
+| Vinland | 1000–1250 | História alternativa: e se os nórdicos tivessem ficado? Sem rivais europeus | Expansão 1 (jogável) |
+| Oceania | 1770–1900 | Ilhas, navegação longa e isolamento | Expansão 2 (jogável) |
+| África | 1450–1900 | Feitorias costeiras e interior difícil de penetrar | Expansão 3, adiada até depois dos testes e da decisão sobre o tom (ver Temas sensíveis) |
 
 **Mapas:** gerados aleatoriamente a partir de regras do continente (clima, relevo, recursos), com opção de um mapa "histórico" aproximado em cada campanha.
 

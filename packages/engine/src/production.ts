@@ -1,3 +1,4 @@
+import { hasEffect } from "./fathers.ts";
 import { findColony, replaceColony, workersOf } from "./colony.ts";
 import {
   addAmounts,
@@ -72,14 +73,14 @@ export const colonyProduction = (state: GameState, colony: Colony): ColonyProduc
     if (terrain === null) continue;
     // Especialista produz o dobro do bem do seu ofício; Hudson no conselho rende mais peles.
     const expertise = worker.skill === job.good ? 2 : 1;
-    const hudson = job.good === "furs" && state.players.find((p) => p.id === colony.owner)?.fathers.includes("hudson") === true ? 1.5 : 1;
+    const hudson = job.good === "furs" && hasEffect(state.players.find((p) => p.id === colony.owner), "furs") ? 1.5 : 1;
     harvested = addAmounts(harvested, goodAmount(job.good, Math.floor(tileYield(terrain, job.good) * expertise * hudson)));
   }
 
   const foodEaten = workers.length * FOOD_PER_COLONIST;
   const owner = state.players.find((p) => p.id === colony.owner);
   // Bartolomeu de Gusmão no conselho: engenho na construção.
-  const hammerBonus = owner?.fathers.includes("gusmao") === true ? 1.5 : 1;
+  const hammerBonus = hasEffect(owner, "hammers") ? 1.5 : 1;
   let made: GoodAmounts = {};
   let used: GoodAmounts = {};
   let hammers = 0;
@@ -122,8 +123,8 @@ export const colonyBells = (state: GameState, colony: Colony, population: number
   ).length;
   const owner = state.players.find((p) => p.id === colony.owner);
   const press = buildingLevel(colony.buildings, "printingPress") > 0 ? 1.5 : 1;
-  const tiradentes = owner?.fathers.includes("tiradentes") === true ? 1.5 : 1;
-  const paine = owner?.fathers.includes("paine") === true ? 1 + owner.taxRate / 100 : 1;
+  const tiradentes = hasEffect(owner, "bells") ? 1.5 : 1;
+  const paine = owner !== undefined && hasEffect(owner, "taxBells") ? 1 + owner.taxRate / 100 : 1;
   const perStatesman = BUILDING_INFO.townHall.perWorker[0] ?? 3;
   return Math.floor((BASE_BELLS + statesmen * perStatesman) * press * tiradentes * paine);
 };
