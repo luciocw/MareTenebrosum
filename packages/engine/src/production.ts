@@ -67,7 +67,9 @@ export const colonyProduction = (state: GameState, colony: Colony): ColonyProduc
     if (job === undefined || job.kind !== "tile") continue;
     const terrain = terrainAt(state.map, job.position);
     if (terrain === null) continue;
-    harvested = addAmounts(harvested, goodAmount(job.good, tileYield(terrain, job.good)));
+    // Especialista produz o dobro do bem do seu ofício.
+    const expertise = worker.skill === job.good ? 2 : 1;
+    harvested = addAmounts(harvested, goodAmount(job.good, tileYield(terrain, job.good) * expertise));
   }
 
   const foodEaten = workers.length * FOOD_PER_COLONIST;

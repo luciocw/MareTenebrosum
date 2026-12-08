@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { BUILDINGS, GOODS } from "./economy.ts";
+import { TRIBES } from "./natives.ts";
 import { NATIONS, TERRAINS, UNIT_KINDS } from "./rules.ts";
 import type { GameState } from "./types.ts";
 
@@ -7,8 +8,9 @@ import type { GameState } from "./types.ts";
  * Versão do formato de save. Suba quando o formato mudar.
  * v2: colônias, trabalho dos colonos e relatório do turno.
  * v3: ouro, mercado, impostos, viagens à Europa e carga nos navios.
+ * v4: aldeias nativas e ofícios aprendidos.
  */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 const positionSchema = z.object({ x: z.number().int(), y: z.number().int() });
 const amountsSchema = z.record(z.enum(GOODS), z.number().int());
@@ -26,7 +28,15 @@ const eventSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("constructionNeedsTools"), colonyId: z.string(), building: z.enum(BUILDINGS), tools: z.number().int() }),
   z.object({ kind: z.literal("goodsSpoiled"), colonyId: z.string(), good: z.enum(GOODS), amount: z.number().int() }),
   z.object({ kind: z.literal("shipReachedEurope"), unitId: z.string() }),
-  z.object({ kind: z.literal("shipReachedNewWorld"), unitId: z.string() })
+  z.object({ kind: z.literal("shipReachedNewWorld"), unitId: z.string() }),
+  z.object({
+    kind: z.literal("colonyRaided"),
+    colonyId: z.string(),
+    settlementId: z.string(),
+    good: z.enum(GOODS).nullable(),
+    amount: z.number().int()
+  }),
+  z.object({ kind: z.literal("raidRepelled"), colonyId: z.string(), settlementId: z.string() })
 ]);
 
 const marketSchema = z.record(z.enum(GOODS), z.object({ bid: z.number().int(), pressure: z.number().int() }));
@@ -74,7 +84,8 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
           returnTo: positionSchema
         })
         .nullable(),
-      goods: amountsSchema
+      goods: amountsSchema,
+      skill: z.enum(GOODS).nullable()
     })
   ),
   nextUnitId: z.number().int().positive(),
@@ -91,6 +102,18 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
     })
   ),
   nextColonyId: z.number().int().positive(),
+  settlements: z.array(
+    z.object({
+      id: z.string(),
+      tribe: z.enum(TRIBES),
+      position: positionSchema,
+      attitude: z.number().int().min(0).max(100),
+      taught: z.boolean(),
+      visited: z.boolean(),
+      saturation: z.number().int().min(0),
+      stock: z.number().int().min(0)
+    })
+  ),
   reports: z.array(eventSchema)
 });
 

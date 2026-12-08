@@ -1,4 +1,4 @@
-import type { NationId, Terrain, UnitKind } from "@mare/engine";
+import { TRIBE_INFO, type NationId, type Terrain, type TribeId, type UnitKind } from "@mare/engine";
 import { Texture, TextureStyle } from "pixi.js";
 import { cachedImage, drawPixels, paintRows, type Paint } from "../art/pixels.ts";
 import { NATION_STYLES } from "../nations.ts";
@@ -302,3 +302,73 @@ export const colonyTexture = (nation: NationId): Texture => {
 
 export const colonyImage = (nation: NationId): string =>
   cachedImage(`colony:${nation}`, TILE, TILE, (paint) => paintRows(paint, COLONY_SPRITE, nationPalette(nation)));
+
+/** Cor de cada povo nos desenhos (adornos, tecidos). */
+export const TRIBE_COLORS: Readonly<Record<TribeId, string>> = {
+  tupi: "#d9a640",
+  guarani: "#c4682a",
+  aztec: "#2f8a7e",
+  inca: "#d4a640",
+  iroquois: "#8a5a32",
+  sioux: "#b0382a"
+};
+
+/** Aldeia: ocas de palha. Desenho original. */
+const VILLAGE_SPRITE: readonly string[] = [
+  "................",
+  "................",
+  "....T...........",
+  "...TTT......T...",
+  "..TTTTT....TTT..",
+  ".TTKTTTT..TTTTT.",
+  ".TTKKTTT.TTKTTT.",
+  ".TTKKTTT.TTKKTT.",
+  "..........TKKTT.",
+  "....T...........",
+  "...TTT..........",
+  "..TTCTT.........",
+  ".TTKKTTT........",
+  ".TTKKTTT........",
+  "................",
+  "................"
+];
+
+/** Cidade: pirâmide escalonada com templo. Desenho original. */
+const CITY_SPRITE: readonly string[] = [
+  "................",
+  ".......CC.......",
+  "......SSSS......",
+  "......SKKS......",
+  ".....SSSSSS.....",
+  ".....SSKKSS.....",
+  "....SSSSSSSS....",
+  "....SCSKKSCS....",
+  "...SSSSSSSSSS...",
+  "...SSSSKKSSSS...",
+  "..SSSSSSSSSSSS..",
+  "..SCSSSKKSSSCS..",
+  ".SSSSSSSSSSSSSS.",
+  ".SSSSSSKKSSSSSS.",
+  "................",
+  "................"
+];
+
+const settlementPainter = (tribe: TribeId) => (paint: Paint) =>
+  paintRows(paint, TRIBE_INFO[tribe].cities ? CITY_SPRITE : VILLAGE_SPRITE, {
+    T: "#8f6232",
+    K: PALETTE.ink,
+    C: TRIBE_COLORS[tribe],
+    S: "#9c8c70"
+  });
+
+const settlementCache = new Map<TribeId, Texture>();
+
+export const settlementTexture = (tribe: TribeId): Texture => {
+  const cached = settlementCache.get(tribe);
+  if (cached !== undefined) return cached;
+  const texture = createTexture(TILE, TILE, settlementPainter(tribe));
+  settlementCache.set(tribe, texture);
+  return texture;
+};
+
+export const settlementImage = (tribe: TribeId): string => cachedImage(`settlement:${tribe}`, TILE, TILE, settlementPainter(tribe));

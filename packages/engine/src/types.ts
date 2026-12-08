@@ -1,5 +1,8 @@
 import type { BuildingKind, BuildingLevels, Good, GoodAmounts } from "./economy.ts";
 import type { Market } from "./market.ts";
+import type { TRIBES } from "./natives.ts";
+
+export type TribeId = (typeof TRIBES)[number];
 import type { NationId, Terrain, UnitKind } from "./rules.ts";
 
 export interface Position {
@@ -76,6 +79,25 @@ export interface Unit {
   readonly europe: Voyage | null;
   /** Bens no porão (só navios). */
   readonly goods: GoodAmounts;
+  /** Ofício aprendido: o colono produz o dobro deste bem. */
+  readonly skill: Good | null;
+}
+
+/** Aldeia ou cidade nativa. */
+export interface Settlement {
+  readonly id: string;
+  readonly tribe: TribeId;
+  readonly position: Position;
+  /** 0 = hostil, 100 = amigável. */
+  readonly attitude: number;
+  /** Já ensinou seu ofício (só ensina uma vez). */
+  readonly taught: boolean;
+  /** Um batedor já falou com o chefe. */
+  readonly visited: boolean;
+  /** Quanto a aldeia já comprou recentemente (paga menos quando saturada). */
+  readonly saturation: number;
+  /** Quanto tem para vender. */
+  readonly stock: number;
 }
 
 export interface Colony {
@@ -99,10 +121,18 @@ export type GameEvent =
   | { readonly kind: "constructionNeedsTools"; readonly colonyId: string; readonly building: BuildingKind; readonly tools: number }
   | { readonly kind: "goodsSpoiled"; readonly colonyId: string; readonly good: Good; readonly amount: number }
   | { readonly kind: "shipReachedEurope"; readonly unitId: string }
-  | { readonly kind: "shipReachedNewWorld"; readonly unitId: string };
+  | { readonly kind: "shipReachedNewWorld"; readonly unitId: string }
+  | {
+      readonly kind: "colonyRaided";
+      readonly colonyId: string;
+      readonly settlementId: string;
+      readonly good: Good | null;
+      readonly amount: number;
+    }
+  | { readonly kind: "raidRepelled"; readonly colonyId: string; readonly settlementId: string };
 
 export interface GameState {
-  readonly version: 3;
+  readonly version: 4;
   readonly seed: number;
   readonly turn: number;
   readonly year: number;
@@ -113,6 +143,7 @@ export interface GameState {
   readonly nextUnitId: number;
   readonly colonies: readonly Colony[];
   readonly nextColonyId: number;
+  readonly settlements: readonly Settlement[];
   /** Eventos do último fim de turno. */
   readonly reports: readonly GameEvent[];
 }

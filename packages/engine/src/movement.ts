@@ -1,5 +1,6 @@
 import { colonyAt, isCoastal } from "./colony.ts";
 import { isExplored, revealForPlayer } from "./fog.ts";
+import { settlementAt } from "./natives.ts";
 import { chebyshevDistance, inBounds, isAdjacent, isWaterAt, neighbors, samePosition, terrainAt, tileIndex } from "./map.ts";
 import { MOVE_STEP, TERRAIN_INFO, UNIT_INFO } from "./rules.ts";
 import type { GameState, Position, Unit } from "./types.ts";
@@ -30,7 +31,7 @@ export const isFriendlyPort = (state: GameState, owner: string, position: Positi
 /** Custo para uma unidade entrar num tile vizinho, ou null se não pode. */
 const stepCost = (state: GameState, unit: Unit, to: Position): number | null => {
   const terrain = terrainAt(state.map, to);
-  if (terrain === null) return null;
+  if (terrain === null || settlementAt(state, to) !== null) return null;
   const toWater = TERRAIN_INFO[terrain].isWater;
   const domain = UNIT_INFO[unit.kind].domain;
 
@@ -63,6 +64,7 @@ export const moveUnit = (state: GameState, unitId: string, to: Position): MoveRe
 
   const domain = UNIT_INFO[unit.kind].domain;
   const toWater = isWaterAt(state.map, to);
+  if (settlementAt(state, to) !== null) return fail("impassable");
 
   if (domain === "sea") {
     if (!toWater && !isFriendlyPort(state, unit.owner, to)) return fail("impassable");
@@ -198,6 +200,20 @@ export const findPath = (state: GameState, unitId: string, to: Position): Positi
  * se não chegar, guarda o destino para continuar nos próximos turnos.
  */
 export const moveAlongPath = (state: GameState, unitId: string, to: Position): MoveResult => {
+  // Aldeia nativa: a unidade vai até um tile vizinho e para ali.
+  const settlement = settlementAt(state, to);
+  if (settlement !== null) {
+    const unit = findUnit(state, unitId);
+    if (unit === null) return fail("unit-not-found");
+    if (isAdjacent(unit.position, to)) return { ok: true, state: replaceUnit(state, unitId, (u) => ({ ...u, destination: null })) };
+    const approach = neighbors(state.map, to)
+      .map((tile) => ({ tile, path: findPath(state, unitId, tile) }))
+      .filter((option): option is { tile: Position; path: Position[] } => option.path !== null)
+      .sort((a, b) => a.path.length - b.path.length)[0];
+    if (approach === undefined) return fail("no-path");
+    return moveAlongPath(state, unitId, approach.tile);
+  }
+
   const path = findPath(state, unitId, to);
   if (path === null) return fail("no-path");
 

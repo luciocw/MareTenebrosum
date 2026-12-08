@@ -1,0 +1,119 @@
+import {
+  amountOf,
+  attitudeLevel,
+  chebyshevDistance,
+  GIFT_GOLD,
+  GOODS,
+  nativeAsk,
+  nativeBid,
+  TRIBE_INFO,
+  UNIT_INFO,
+  type GameState,
+  type Settlement,
+  type Unit
+} from "@mare/engine";
+import type { Dispatch } from "react";
+import { goodIcon } from "../art/goods.ts";
+import { useTranslate } from "../i18n/i18n.tsx";
+import { ATTITUDE_KEYS, GOOD_NAME_KEYS, SKILL_KEYS, TRIBE_NAME_KEYS } from "../i18n/names.ts";
+import { settlementImage } from "../map/textures.ts";
+import type { JournalEntry, UiAction } from "../state/uiReducer.ts";
+import { Journal } from "./Journal.tsx";
+
+interface SettlementDialogProps {
+  readonly game: GameState;
+  readonly settlement: Settlement;
+  readonly unit: Unit | null;
+  readonly confirmAttack: boolean;
+  readonly journal: readonly JournalEntry[];
+  readonly dispatch: Dispatch<UiAction>;
+}
+
+/** Diálogo com a aldeia: quem é, como está a relação, e o que a unidade ao lado pode fazer. */
+export const SettlementDialog = ({ game, settlement, unit, confirmAttack, journal, dispatch }: SettlementDialogProps) => {
+  const t = useTranslate();
+  const info = TRIBE_INFO[settlement.tribe];
+  const tribe = t(TRIBE_NAME_KEYS[settlement.tribe]);
+  const level = attitudeLevel(settlement.attitude);
+  const adjacent = unit !== null && unit.carriedBy === null && unit.europe === null && chebyshevDistance(unit.position, settlement.position) === 1;
+  const isShip = unit !== null && UNIT_INFO[unit.kind].domain === "sea";
+  const goodsAboard = unit === null ? [] : GOODS.filter((good) => amountOf(unit.goods, good) > 0);
+
+  return (
+    <div className="letter-backdrop" role="dialog" aria-label={tribe} onClick={() => dispatch({ type: "closeSettlement" })}>
+      <article className="letter settlement" onClick={(event) => event.stopPropagation()}>
+        <header className="settlement__header">
+          <img className="pixel-icon" src={settlementImage(settlement.tribe)} width={48} height={48} alt="" />
+          <div>
+            <h1 className="letter__title settlement__title">
+              {t("settlement.title", { kind: t(info.cities ? "settlement.city" : "settlement.village"), tribe })}
+            </h1>
+            <span className={`attitude attitude--${level}`}>{t("settlement.attitude", { level: t(ATTITUDE_KEYS[level]).toLowerCase() })}</span>
+          </div>
+        </header>
+
+        <ul className="settlement__facts">
+          <li>{settlement.taught ? t("settlement.taught") : t("settlement.teaches", { skill: t(SKILL_KEYS[info.skill]).toLowerCase() })}</li>
+          <li>
+            <img className="pixel-icon" src={goodIcon(info.sells)} width={14} height={14} alt="" /> {t("settlement.sells", { good: t(GOOD_NAME_KEYS[info.sells]).toLowerCase() })}
+          </li>
+          <li>{t("settlement.wants", { goods: info.wants.map((good) => t(GOOD_NAME_KEYS[good]).toLowerCase()).join(", ") })}</li>
+          {settlement.visited && <li>{t("settlement.visited")}</li>}
+        </ul>
+
+        <Journal entries={journal} className="colony__journal" />
+
+        {!adjacent && <p className="letter__note">{t("settlement.approach")}</p>}
+
+        {adjacent && unit !== null && (
+          <div className="settlement__actions">
+            {unit.kind === "scout" && !settlement.visited && (
+              <button type="button" className="ink-button ink-button--primary" onClick={() => dispatch({ type: "speakToChief" })}>
+                {t("settlement.speak")}
+              </button>
+            )}
+            {unit.kind === "colonist" && unit.skill === null && !settlement.taught && (
+              <button type="button" className="ink-button ink-button--primary" onClick={() => dispatch({ type: "learnSkill" })}>
+                {t("settlement.learn")}
+              </button>
+            )}
+            {isShip &&
+              goodsAboard.map((good) => (
+                <button key={good} type="button" className="ink-button" onClick={() => dispatch({ type: "sellToSettlement", good })}>
+                  <img className="pixel-icon" src={goodIcon(good)} width={14} height={14} alt="" />{" "}
+                  {t("settlement.sellGood", { good: t(GOOD_NAME_KEYS[good]).toLowerCase(), price: nativeBid(game, settlement, good) })}
+                </button>
+              ))}
+            {isShip && (
+              <button type="button" className="ink-button" onClick={() => dispatch({ type: "buyFromSettlement" })}>
+                {t("settlement.buy", { good: t(GOOD_NAME_KEYS[info.sells]).toLowerCase(), price: nativeAsk(game, settlement) })}
+              </button>
+            )}
+            <button type="button" className="ink-button" onClick={() => dispatch({ type: "giveGift" })}>
+              {t("settlement.gift", { gold: GIFT_GOLD })}
+            </button>
+            {unit.kind === "soldier" &&
+              (confirmAttack ? (
+                <span className="settlement__confirm">
+                  <span>{t("settlement.attackWarning", { tribe })}</span>
+                  <button type="button" className="ink-button ink-button--danger" onClick={() => dispatch({ type: "attackSettlement" })}>
+                    {t("settlement.confirmAttack")}
+                  </button>
+                </span>
+              ) : (
+                <button type="button" className="ink-button ink-button--danger" onClick={() => dispatch({ type: "requestAttack" })}>
+                  {t("settlement.attack")}
+                </button>
+              ))}
+          </div>
+        )}
+
+        <div className="letter__actions">
+          <button type="button" className="ink-button" onClick={() => dispatch({ type: "closeSettlement" })}>
+            {t("settlement.close")}
+          </button>
+        </div>
+      </article>
+    </div>
+  );
+};

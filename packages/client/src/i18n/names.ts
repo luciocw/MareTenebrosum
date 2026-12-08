@@ -1,4 +1,4 @@
-import type { BuildingKind, BuildingOutput, NationId, Terrain, UnitKind } from "@mare/engine";
+import type { AttitudeLevel, BuildingKind, BuildingOutput, Good, NationId, Terrain, TribeId, UnitKind } from "@mare/engine";
 import type { MessageKey } from "./ptBR.ts";
 
 /** Chaves de tradução dos nomes do jogo, tipadas para não haver chave inexistente. */
@@ -68,4 +68,36 @@ export const EUROPE_PORT_KEYS: Readonly<Record<NationId, MessageKey>> = {
   netherlands: "europe.port.netherlands",
   venice: "europe.port.venice",
   norse: "europe.port.norse"
+};
+
+export const TRIBE_NAME_KEYS: Readonly<Record<TribeId, MessageKey>> = {
+  tupi: "tribe.tupi",
+  guarani: "tribe.guarani",
+  aztec: "tribe.aztec",
+  inca: "tribe.inca",
+  iroquois: "tribe.iroquois",
+  sioux: "tribe.sioux"
+};
+
+export const ATTITUDE_KEYS: Readonly<Record<AttitudeLevel, MessageKey>> = {
+  friendly: "attitude.friendly",
+  wary: "attitude.wary",
+  tense: "attitude.tense",
+  hostile: "attitude.hostile"
+};
+
+export const SKILL_KEYS: Readonly<Record<Good, MessageKey>> = {
+  food: "skill.food",
+  sugar: "skill.sugar",
+  tobacco: "skill.tobacco",
+  cotton: "skill.cotton",
+  furs: "skill.furs",
+  lumber: "skill.lumber",
+  ore: "skill.ore",
+  rum: "skill.rum",
+  cigars: "skill.cigars",
+  cloth: "skill.cloth",
+  coats: "skill.coats",
+  tools: "skill.tools",
+  muskets: "skill.muskets"
 };

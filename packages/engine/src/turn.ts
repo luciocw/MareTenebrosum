@@ -1,6 +1,7 @@
 import { advanceVoyages } from "./europe.ts";
 import { recoverMarket, MARKET_RECOVERY_TURNS } from "./market.ts";
 import { moveAlongPath } from "./movement.ts";
+import { runNatives } from "./natives.ts";
 import { runColonies } from "./production.ts";
 import type { GameState, Unit } from "./types.ts";
 import { findUnit, maxMoves, replaceUnit } from "./units.ts";
@@ -48,7 +49,8 @@ export const endTurn = (state: GameState): GameState => {
     refreshed.turn % MARKET_RECOVERY_TURNS === 0
       ? { ...voyages.state, players: voyages.state.players.map((p) => ({ ...p, market: recoverMarket(p.market) })) }
       : voyages.state;
-  const withReports: GameState = { ...recovered, reports: [...colonies.events, ...voyages.events] };
+  const natives = runNatives(recovered, state.currentPlayerId);
+  const withReports: GameState = { ...natives.state, reports: [...colonies.events, ...voyages.events, ...natives.events] };
 
   return withReports.units
     .filter((unit) => unit.owner === state.currentPlayerId && unit.destination !== null && unit.europe === null)
