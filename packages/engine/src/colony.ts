@@ -61,7 +61,8 @@ export const workersOf = (state: GameState, colonyId: string): Unit[] =>
 /** Unidades paradas no tile da colônia (fora do trabalho e fora de navios). */
 export const visitorsOf = (state: GameState, colony: Colony): Unit[] =>
   state.units.filter(
-    (unit) => unit.work === null && unit.carriedBy === null && samePosition(unit.position, colony.position)
+    (unit) =>
+      unit.work === null && unit.carriedBy === null && unit.europe === null && samePosition(unit.position, colony.position)
   );
 
 /** A colônia fica no litoral: navios podem atracar. */
@@ -74,7 +75,7 @@ export const foundColonyBlocker = (state: GameState, unitId: string): ColonyErro
   if (unit === null) return "unit-not-found";
   if (unit.owner !== state.currentPlayerId) return "not-your-unit";
   if (unit.kind !== "colonist" && unit.kind !== "soldier") return "cannot-found";
-  if (unit.carriedBy !== null || unit.work !== null) return "cannot-found";
+  if (unit.carriedBy !== null || unit.work !== null || unit.europe !== null) return "cannot-found";
   if (unit.movesLeft <= 0) return "no-moves-left";
   if (isWaterAt(state.map, unit.position)) return "on-water";
   const tooClose = state.colonies.some((colony) => chebyshevDistance(colony.position, unit.position) < 2);

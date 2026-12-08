@@ -1,3 +1,4 @@
+import { newPlayer } from "./europe.ts";
 import { emptyExplored, revealAllUnits } from "./fog.ts";
 import { generateMap, startingSeaPosition } from "./generate.ts";
 import { START_YEAR, type NationId } from "./rules.ts";
@@ -28,12 +29,12 @@ export const createGame = (options: NewGameOptions): GameState => {
   });
 
   const initial: GameState = {
-    version: 2,
+    version: 3,
     seed: options.seed,
     turn: 1,
     year: START_YEAR,
     map,
-    players: [{ id: HUMAN_PLAYER_ID, nation: options.nation, explored: emptyExplored(map) }],
+    players: [newPlayer(HUMAN_PLAYER_ID, { nation: options.nation, explored: emptyExplored(map) })],
     currentPlayerId: HUMAN_PLAYER_ID,
     units: [],
     nextUnitId: 1,

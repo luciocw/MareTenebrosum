@@ -25,3 +25,14 @@ export const createRng = (seed: number): Rng => {
 
   return { next, int };
 };
+
+/** Número em [0, 1) derivado de alguns inteiros — sorteio reproduzível sem guardar estado. */
+export const hashToUnit = (...values: readonly number[]): number => {
+  let h = 2166136261;
+  for (const value of values) {
+    h = Math.imul(h ^ (value | 0), 16777619);
+    h ^= h >>> 13;
+  }
+  h = Math.imul(h ^ (h >>> 16), 2246822507);
+  return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
+};

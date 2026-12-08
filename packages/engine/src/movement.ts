@@ -3,7 +3,7 @@ import { isExplored, revealForPlayer } from "./fog.ts";
 import { chebyshevDistance, inBounds, isAdjacent, isWaterAt, neighbors, samePosition, terrainAt, tileIndex } from "./map.ts";
 import { MOVE_STEP, TERRAIN_INFO, UNIT_INFO } from "./rules.ts";
 import type { GameState, Position, Unit } from "./types.ts";
-import { cargoOf, findUnit, replaceUnit, transportWithSpaceAt } from "./units.ts";
+import { cargoOf, findUnit, freeSlots, replaceUnit, transportWithSpaceAt } from "./units.ts";
 
 export type MoveError =
   | "unit-not-found"
@@ -54,7 +54,9 @@ export const moveUnit = (state: GameState, unitId: string, to: Position): MoveRe
   const unit = findUnit(state, unitId);
   if (unit === null) return fail("unit-not-found");
   if (unit.owner !== state.currentPlayerId) return fail("not-your-unit");
-  if (unit.work !== null) return fail("busy");
+  if (unit.work !== null || unit.europe !== null) return fail("busy");
+  const carrier = unit.carriedBy === null ? null : findUnit(state, unit.carriedBy);
+  if (carrier !== null && carrier.europe !== null) return fail("busy");
   if (unit.movesLeft <= 0) return fail("no-moves-left");
   if (!inBounds(state.map, to)) return fail("out-of-bounds");
   if (!isAdjacent(unit.position, to)) return fail("not-adjacent");
@@ -224,7 +226,7 @@ export const boardShip = (state: GameState, unitId: string, shipId: string): Mov
   if (unit.work !== null) return fail("busy");
   if (UNIT_INFO[unit.kind].domain !== "land" || unit.carriedBy !== null) return fail("impassable");
   if (!samePosition(unit.position, ship.position)) return fail("not-adjacent");
-  if (UNIT_INFO[ship.kind].cargoSlots <= cargoOf(state, ship.id).length) return fail("no-transport");
+  if (ship.europe !== null || freeSlots(state, ship) <= 0) return fail("no-transport");
   return {
     ok: true,
     state: replaceUnit(state, unit.id, (u) => ({ ...u, carriedBy: ship.id, movesLeft: 0, destination: null }))

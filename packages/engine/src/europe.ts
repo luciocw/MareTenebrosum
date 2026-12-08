@@ -1,0 +1,281 @@
+/**
+ * A metrópole: viagens de ida e volta, compra e venda no mercado,
+ * impostos do Rei e recrutamento de gente e navios.
+ */
+import { changeShipGoods, roomFor } from "./cargo.ts";
+import { amountOf, goodAmount, type Good } from "./economy.ts";
+import { findPlayer } from "./fog.ts";
+import { EAST_OCEAN_COLUMNS, startingSeaPosition } from "./generate.ts";
+import { isWaterAt } from "./map.ts";
+import { applyTrade, askPrice, bidPrice } from "./market.ts";
+import { hashToUnit } from "./rng.ts";
+import { UNIT_INFO, type UnitKind } from "./rules.ts";
+import type { GameEvent, GameState, Player, PlayerId, Unit } from "./types.ts";
+import { addUnit, cargoOf, findUnit, freeSlots, maxMoves, replaceUnit } from "./units.ts";
+
+/** Turnos de viagem em cada sentido. */
+export const VOYAGE_TURNS = 2;
+export const STARTING_GOLD = 1000;
+export const VENICE_STARTING_GOLD = 2000;
+export const FIRST_RECRUIT_PRICE = 600;
+export const RECRUIT_PRICE_STEP = 60;
+/** Ouro de vendas entre uma revisão de impostos e a próxima. */
+export const TAX_REVIEW_STEP = 1500;
+export const MAX_TAX_RATE = 70;
+/** Multa para acabar com um boicote: o dobro do valor de 100 unidades. */
+export const BOYCOTT_FINE_UNITS = 200;
+
+/** Unidades à venda na Europa (o colono usa o preço de recrutamento, que sobe). */
+export const PURCHASABLE: readonly UnitKind[] = ["colonist", "soldier", "scout", "caravel"];
+export const FIXED_PRICES: Readonly<Partial<Record<UnitKind, number>>> = { soldier: 1500, scout: 1200, caravel: 2000 };
+
+export type EuropeError =
+  | "unit-not-found"
+  | "not-your-unit"
+  | "not-a-ship"
+  | "not-on-high-seas"
+  | "not-in-europe"
+  | "busy"
+  | "no-space"
+  | "no-goods"
+  | "not-enough-gold"
+  | "boycotted"
+  | "not-boycotted"
+  | "no-tax-demand";
+
+export type EuropeResult = { readonly ok: true; readonly state: GameState } | { readonly ok: false; readonly error: EuropeError };
+
+const fail = (error: EuropeError): EuropeResult => ({ ok: false, error });
+
+export const newPlayer = (id: PlayerId, player: Pick<Player, "nation" | "explored">): Player => ({
+  id,
+  nation: player.nation,
+  explored: player.explored,
+  gold: player.nation === "venice" ? VENICE_STARTING_GOLD : STARTING_GOLD,
+  taxRate: 0,
+  market: {},
+  boycotts: [],
+  taxDemand: null,
+  tradeVolume: 0,
+  nextTaxReview: TAX_REVIEW_STEP,
+  recruitPrice: FIRST_RECRUIT_PRICE
+});
+
+export const updatePlayer = (state: GameState, playerId: PlayerId, update: (player: Player) => Player): GameState => ({
+  ...state,
+  players: state.players.map((player) => (player.id === playerId ? update(player) : player))
+});
+
+/** Mar aberto a leste, de onde se navega para a Europa. */
+export const isHighSeas = (state: GameState, unit: Unit): boolean =>
+  unit.europe === null && isWaterAt(state.map, unit.position) && unit.position.x >= state.map.width - EAST_OCEAN_COLUMNS;
+
+export const isDockedInEurope = (unit: Unit): boolean => unit.europe?.status === "docked";
+
+const ownShip = (state: GameState, shipId: string): Unit | EuropeError => {
+  const ship = findUnit(state, shipId);
+  if (ship === null) return "unit-not-found";
+  if (ship.owner !== state.currentPlayerId) return "not-your-unit";
+  if (UNIT_INFO[ship.kind].domain !== "sea") return "not-a-ship";
+  return ship;
+};
+
+/** Parte do alto-mar rumo à Europa, levando carga e passageiros. */
+export const sailToEurope = (state: GameState, shipId: string): EuropeResult => {
+  const ship = ownShip(state, shipId);
+  if (typeof ship === "string") return fail(ship);
+  if (!isHighSeas(state, ship)) return fail("not-on-high-seas");
+  if (ship.movesLeft <= 0) return fail("busy");
+  return {
+    ok: true,
+    state: replaceUnit(state, ship.id, (u) => ({
+      ...u,
+      movesLeft: 0,
+      destination: null,
+      europe: { status: "outbound", turnsLeft: VOYAGE_TURNS, returnTo: u.position }
+    }))
+  };
+};
+
+/** Zarpa do porto europeu de volta ao Novo Mundo. */
+export const sailToNewWorld = (state: GameState, shipId: string): EuropeResult => {
+  const ship = ownShip(state, shipId);
+  if (typeof ship === "string") return fail(ship);
+  if (ship.europe === null || ship.europe.status !== "docked") return fail("not-in-europe");
+  const returnTo = ship.europe.returnTo;
+  return { ok: true, state: replaceUnit(state, ship.id, (u) => ({ ...u, europe: { status: "inbound", turnsLeft: VOYAGE_TURNS, returnTo } })) };
+};
+
+/** Avança as viagens no fim do turno. */
+export const advanceVoyages = (state: GameState, playerId: PlayerId): { state: GameState; events: GameEvent[] } => {
+  let current = state;
+  const events: GameEvent[] = [];
+  for (const unit of state.units) {
+    if (unit.owner !== playerId || unit.europe === null || unit.europe.status === "docked") continue;
+    const voyage = unit.europe;
+    const turnsLeft = voyage.turnsLeft - 1;
+    if (turnsLeft > 0) {
+      current = replaceUnit(current, unit.id, (u) => ({ ...u, europe: { ...voyage, turnsLeft } }));
+      continue;
+    }
+    if (voyage.status === "outbound") {
+      current = replaceUnit(current, unit.id, (u) => ({ ...u, europe: { ...voyage, status: "docked", turnsLeft: 0 } }));
+      events.push({ kind: "shipReachedEurope", unitId: unit.id });
+      continue;
+    }
+    const arrival = voyage.returnTo;
+    current = replaceUnit(current, unit.id, (u) => ({ ...u, europe: null, position: arrival, movesLeft: maxMoves(current, u) }));
+    current = cargoOf(current, unit.id).reduce((acc, cargo) => replaceUnit(acc, cargo.id, (c) => ({ ...c, position: arrival })), current);
+    events.push({ kind: "shipReachedNewWorld", unitId: unit.id });
+  }
+  return { state: current, events };
+};
+
+const currentPlayer = (state: GameState): Player | null => findPlayer(state, state.currentPlayerId);
+
+/** Vende bens do porão de um navio atracado na Europa; o imposto sai da venda. */
+export const sellGoods = (state: GameState, shipId: string, good: Good, amount: number): EuropeResult => {
+  const ship = ownShip(state, shipId);
+  if (typeof ship === "string") return fail(ship);
+  if (!isDockedInEurope(ship)) return fail("not-in-europe");
+  const player = currentPlayer(state);
+  if (player === null) return fail("not-your-unit");
+  if (player.boycotts.includes(good)) return fail("boycotted");
+  const sold = Math.min(amount, amountOf(ship.goods, good));
+  if (sold <= 0) return fail("no-goods");
+
+  const gross = sold * bidPrice(player.market, good);
+  const tax = Math.floor((gross * player.taxRate) / 100);
+  const unloaded = changeShipGoods(state, ship.id, goodAmount(good, -sold));
+  return {
+    ok: true,
+    state: updatePlayer(unloaded, player.id, (p) => reviewTaxes(state, {
+      ...p,
+      gold: p.gold + gross - tax,
+      market: applyTrade(p.market, p.nation, good, sold),
+      tradeVolume: p.tradeVolume + gross
+    }, good))
+  };
+};
+
+/** Compra bens na Europa direto para o porão do navio. */
+export const buyGoods = (state: GameState, shipId: string, good: Good, amount: number): EuropeResult => {
+  const ship = ownShip(state, shipId);
+  if (typeof ship === "string") return fail(ship);
+  if (!isDockedInEurope(ship)) return fail("not-in-europe");
+  const player = currentPlayer(state);
+  if (player === null) return fail("not-your-unit");
+  if (player.boycotts.includes(good)) return fail("boycotted");
+  const price = askPrice(player.market, good);
+  const bought = Math.min(amount, roomFor(state, ship, good), Math.floor(player.gold / price));
+  if (roomFor(state, ship, good) <= 0) return fail("no-space");
+  if (bought <= 0) return fail("not-enough-gold");
+
+  const loaded = changeShipGoods(state, ship.id, goodAmount(good, bought));
+  return {
+    ok: true,
+    state: updatePlayer(loaded, player.id, (p) => ({
+      ...p,
+      gold: p.gold - bought * price,
+      market: applyTrade(p.market, p.nation, good, -bought)
+    }))
+  };
+};
+
+/**
+ * Depois de vender o bastante, o Rei pede um aumento de imposto.
+ * O pedido fica esperando resposta; o tamanho do aumento é sorteado
+ * de forma reproduzível a partir da seed e do turno. Veneza negocia melhor.
+ */
+const reviewTaxes = (state: GameState, player: Player, good: Good): Player => {
+  if (player.taxDemand !== null || player.tradeVolume < player.nextTaxReview || player.taxRate >= MAX_TAX_RATE) return player;
+  const roll = hashToUnit(state.seed, state.turn, player.taxRate, player.tradeVolume);
+  const raise = Math.max(1, 2 + Math.floor(roll * 5) - (player.nation === "venice" ? 1 : 0));
+  return {
+    ...player,
+    taxDemand: { rate: Math.min(MAX_TAX_RATE, player.taxRate + raise), good },
+    nextTaxReview: player.nextTaxReview + TAX_REVIEW_STEP
+  };
+};
+
+/** Aceitar o novo imposto, ou recusar e ver o bem boicotado. */
+export const answerTaxDemand = (state: GameState, accept: boolean): EuropeResult => {
+  const player = currentPlayer(state);
+  if (player === null) return fail("not-your-unit");
+  const demand = player.taxDemand;
+  if (demand === null) return fail("no-tax-demand");
+  return {
+    ok: true,
+    state: updatePlayer(state, player.id, (p) => ({
+      ...p,
+      taxDemand: null,
+      taxRate: accept ? demand.rate : p.taxRate,
+      boycotts: accept || p.boycotts.includes(demand.good) ? p.boycotts : [...p.boycotts, demand.good]
+    }))
+  };
+};
+
+export const boycottFine = (player: Player, good: Good): number => BOYCOTT_FINE_UNITS * bidPrice(player.market, good);
+
+/** Paga a multa e volta a negociar o bem boicotado. */
+export const liftBoycott = (state: GameState, good: Good): EuropeResult => {
+  const player = currentPlayer(state);
+  if (player === null) return fail("not-your-unit");
+  if (!player.boycotts.includes(good)) return fail("not-boycotted");
+  const fine = boycottFine(player, good);
+  if (player.gold < fine) return fail("not-enough-gold");
+  return {
+    ok: true,
+    state: updatePlayer(state, player.id, (p) => ({ ...p, gold: p.gold - fine, boycotts: p.boycotts.filter((g) => g !== good) }))
+  };
+};
+
+export const unitPrice = (player: Player, kind: UnitKind): number =>
+  kind === "colonist" ? player.recruitPrice : FIXED_PRICES[kind] ?? player.recruitPrice;
+
+/** Compra uma unidade: aparece no cais europeu (navios já atracados). */
+export const purchaseUnit = (state: GameState, kind: UnitKind): EuropeResult => {
+  const player = currentPlayer(state);
+  if (player === null) return fail("not-your-unit");
+  const price = unitPrice(player, kind);
+  if (player.gold < price) return fail("not-enough-gold");
+  const paid = updatePlayer(state, player.id, (p) => ({
+    ...p,
+    gold: p.gold - price,
+    recruitPrice: kind === "colonist" ? p.recruitPrice + RECRUIT_PRICE_STEP : p.recruitPrice
+  }));
+  const returnTo = startingSeaPosition(state.map);
+  const added = addUnit(paid, {
+    kind,
+    owner: player.id,
+    position: returnTo,
+    europe: { status: "docked", turnsLeft: 0, returnTo }
+  });
+  return { ok: true, state: added.state };
+};
+
+/** No cais europeu, uma unidade de terra sobe num navio atracado. */
+export const boardInEurope = (state: GameState, unitId: string, shipId: string): EuropeResult => {
+  const unit = findUnit(state, unitId);
+  const ship = findUnit(state, shipId);
+  if (unit === null || ship === null) return fail("unit-not-found");
+  if (unit.owner !== state.currentPlayerId || ship.owner !== unit.owner) return fail("not-your-unit");
+  if (!isDockedInEurope(unit) || !isDockedInEurope(ship)) return fail("not-in-europe");
+  if (UNIT_INFO[unit.kind].domain !== "land") return fail("not-a-ship");
+  if (freeSlots(state, ship) <= 0) return fail("no-space");
+  return { ok: true, state: replaceUnit(state, unit.id, (u) => ({ ...u, europe: null, carriedBy: ship.id, movesLeft: 0 })) };
+};
+
+/** Passageiro desce do navio para o cais europeu. */
+export const leaveShipInEurope = (state: GameState, unitId: string): EuropeResult => {
+  const unit = findUnit(state, unitId);
+  if (unit === null) return fail("unit-not-found");
+  if (unit.owner !== state.currentPlayerId) return fail("not-your-unit");
+  const ship = unit.carriedBy === null ? null : findUnit(state, unit.carriedBy);
+  if (ship === null || ship.europe === null || !isDockedInEurope(ship)) return fail("not-in-europe");
+  return { ok: true, state: replaceUnit(state, unit.id, (u) => ({ ...u, carriedBy: null, europe: ship.europe })) };
+};
+
+/** Unidades do jogador na Europa: navios (no cais ou em viagem) e gente no cais. */
+export const unitsInEurope = (state: GameState, playerId: PlayerId): Unit[] =>
+  state.units.filter((unit) => unit.owner === playerId && unit.europe !== null);
