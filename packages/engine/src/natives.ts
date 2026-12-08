@@ -334,14 +334,14 @@ export const coloniesPressing = (state: GameState, settlement: Settlement, owner
  * Turno dos nativos: a atitude volta devagar ao temperamento do povo,
  * colônias próximas irritam, o estoque se refaz, e aldeias hostis atacam.
  */
-export const runNatives = (state: GameState, playerId: PlayerId): { state: GameState; events: GameEvent[] } => {
+export const runNatives = (state: GameState, playerIds: readonly PlayerId[]): { state: GameState; events: GameEvent[] } => {
   let current = state;
   const events: GameEvent[] = [];
 
   for (const settlement of state.settlements) {
     const temperament = TRIBE_INFO[settlement.tribe].temperament;
     const drift = Math.sign(temperament - settlement.attitude);
-    const pressure = coloniesPressing(state, settlement, playerId).length;
+    const pressure = playerIds.reduce((sum, id) => sum + coloniesPressing(state, settlement, id).length, 0);
     current = replaceSettlement(current, settlement.id, (s) => ({
       ...s,
       attitude: clampAttitude(s.attitude + drift - pressure * 2),
@@ -352,7 +352,7 @@ export const runNatives = (state: GameState, playerId: PlayerId): { state: GameS
     const updated = findSettlement(current, settlement.id);
     if (updated === null || updated.attitude >= ATTITUDE_HOSTILE) continue;
     const target = current.colonies
-      .filter((c) => c.owner === playerId && chebyshevDistance(c.position, updated.position) <= RAID_RANGE)
+      .filter((c) => playerIds.includes(c.owner) && chebyshevDistance(c.position, updated.position) <= RAID_RANGE)
       .sort((a, b) => chebyshevDistance(a.position, updated.position) - chebyshevDistance(b.position, updated.position))[0];
     if (target === undefined || roll(current, updated, 7) > 0.35) continue;
     const raid = raidColony(current, updated, target);

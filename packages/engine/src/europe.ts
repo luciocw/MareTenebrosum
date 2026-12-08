@@ -47,9 +47,10 @@ export type EuropeResult = { readonly ok: true; readonly state: GameState } | { 
 
 const fail = (error: EuropeError): EuropeResult => ({ ok: false, error });
 
-export const newPlayer = (id: PlayerId, player: Pick<Player, "nation" | "explored">): Player => ({
+export const newPlayer = (id: PlayerId, player: Pick<Player, "nation" | "explored">, ai = false): Player => ({
   id,
   nation: player.nation,
+  ai,
   explored: player.explored,
   gold: player.nation === "venice" ? VENICE_STARTING_GOLD : STARTING_GOLD,
   taxRate: 0,

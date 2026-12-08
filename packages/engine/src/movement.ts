@@ -16,11 +16,21 @@ export type MoveError =
   | "no-transport"
   | "no-path"
   | "not-in-port"
-  | "busy";
+  | "busy"
+  | "occupied";
 
 export type MoveResult = { readonly ok: true; readonly state: GameState } | { readonly ok: false; readonly error: MoveError };
 
 const fail = (error: MoveError): MoveResult => ({ ok: false, error });
+
+/** Tile com colônia ou unidade (fora de navio) de outra nação. */
+export const isForeignOccupied = (state: GameState, owner: string, position: Position): boolean => {
+  const colony = colonyAt(state, position);
+  if (colony !== null && colony.owner !== owner) return true;
+  return state.units.some(
+    (u) => u.owner !== owner && u.europe === null && u.carriedBy === null && u.work === null && samePosition(u.position, position)
+  );
+};
 
 /** O tile tem uma colônia litorânea do jogador, onde navios atracam. */
 export const isFriendlyPort = (state: GameState, owner: string, position: Position): boolean => {
@@ -31,7 +41,7 @@ export const isFriendlyPort = (state: GameState, owner: string, position: Positi
 /** Custo para uma unidade entrar num tile vizinho, ou null se não pode. */
 const stepCost = (state: GameState, unit: Unit, to: Position): number | null => {
   const terrain = terrainAt(state.map, to);
-  if (terrain === null || settlementAt(state, to) !== null) return null;
+  if (terrain === null || settlementAt(state, to) !== null || isForeignOccupied(state, unit.owner, to)) return null;
   const toWater = TERRAIN_INFO[terrain].isWater;
   const domain = UNIT_INFO[unit.kind].domain;
 
@@ -65,6 +75,7 @@ export const moveUnit = (state: GameState, unitId: string, to: Position): MoveRe
   const domain = UNIT_INFO[unit.kind].domain;
   const toWater = isWaterAt(state.map, to);
   if (settlementAt(state, to) !== null) return fail("impassable");
+  if (isForeignOccupied(state, unit.owner, to)) return fail("occupied");
 
   if (domain === "sea") {
     if (!toWater && !isFriendlyPort(state, unit.owner, to)) return fail("impassable");

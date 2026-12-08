@@ -101,3 +101,13 @@ export const SKILL_KEYS: Readonly<Record<Good, MessageKey>> = {
   tools: "skill.tools",
   muskets: "skill.muskets"
 };
+
+export const NATION_NAME_KEYS: Readonly<Record<NationId, MessageKey>> = {
+  portugal: "nation.portugal",
+  spain: "nation.spain",
+  england: "nation.england",
+  france: "nation.france",
+  netherlands: "nation.netherlands",
+  venice: "nation.venice",
+  norse: "nation.norse"
+};

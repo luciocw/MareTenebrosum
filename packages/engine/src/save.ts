@@ -9,8 +9,9 @@ import type { GameState } from "./types.ts";
  * v2: colônias, trabalho dos colonos e relatório do turno.
  * v3: ouro, mercado, impostos, viagens à Europa e carga nos navios.
  * v4: aldeias nativas e ofícios aprendidos.
+ * v5: rivais com IA, diplomacia e combate.
  */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 const positionSchema = z.object({ x: z.number().int(), y: z.number().int() });
 const amountsSchema = z.record(z.enum(GOODS), z.number().int());
@@ -36,7 +37,17 @@ const eventSchema = z.discriminatedUnion("kind", [
     good: z.enum(GOODS).nullable(),
     amount: z.number().int()
   }),
-  z.object({ kind: z.literal("raidRepelled"), colonyId: z.string(), settlementId: z.string() })
+  z.object({ kind: z.literal("raidRepelled"), colonyId: z.string(), settlementId: z.string() }),
+  z.object({ kind: z.literal("warDeclared"), by: z.string(), against: z.string() }),
+  z.object({ kind: z.literal("peaceSigned"), with: z.string() }),
+  z.object({
+    kind: z.literal("attacked"),
+    attacker: z.string(),
+    defender: z.string(),
+    attackerWon: z.boolean(),
+    colonyId: z.string().nullable(),
+    captured: z.boolean()
+  })
 ]);
 
 const marketSchema = z.record(z.enum(GOODS), z.object({ bid: z.number().int(), pressure: z.number().int() }));
@@ -55,6 +66,7 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
     z.object({
       id: z.string(),
       nation: z.enum(NATIONS),
+      ai: z.boolean(),
       explored: z.array(z.number().int().min(0).max(1)),
       gold: z.number().int(),
       taxRate: z.number().int().min(0).max(100),
@@ -102,6 +114,15 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
     })
   ),
   nextColonyId: z.number().int().positive(),
+  diplomacy: z.array(
+    z.object({
+      a: z.string(),
+      b: z.string(),
+      stance: z.enum(["peace", "war"]),
+      tension: z.number().int().min(0).max(100),
+      since: z.number().int()
+    })
+  ),
   settlements: z.array(
     z.object({
       id: z.string(),

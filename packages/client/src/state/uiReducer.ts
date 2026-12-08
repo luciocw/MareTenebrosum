@@ -1,4 +1,11 @@
 import {
+  attack,
+  declareWar,
+  isForeignOccupied,
+  proposePeace,
+  type CombatError,
+  type CombatResult,
+  type DiplomacyError,
   attackSettlement,
   buyFromSettlement,
   giveGift,
@@ -60,7 +67,7 @@ import {
   type Position
 } from "@mare/engine";
 import type { MessageKey } from "../i18n/ptBR.ts";
-import { buildingNameKey, EUROPE_PORT_KEYS, GOOD_NAME_KEYS, SKILL_KEYS, UNIT_NAME_KEYS } from "../i18n/names.ts";
+import { buildingNameKey, EUROPE_PORT_KEYS, GOOD_NAME_KEYS, NATION_NAME_KEYS, SKILL_KEYS, UNIT_NAME_KEYS } from "../i18n/names.ts";
 
 export interface JournalEntry {
   readonly key: MessageKey;
@@ -91,6 +98,7 @@ export interface UiState {
   readonly openSettlementId: string | null;
   /** Pedido de confirmação antes de atacar a aldeia. */
   readonly confirmAttack: boolean;
+  readonly diplomacyOpen: boolean;
 }
 
 export type UiAction =
@@ -137,7 +145,11 @@ export type UiAction =
   | { readonly type: "requestAttack" }
   | { readonly type: "attackSettlement" }
   | { readonly type: "sellToSettlement"; readonly good: Good }
-  | { readonly type: "buyFromSettlement" };
+  | { readonly type: "buyFromSettlement" }
+  | { readonly type: "openDiplomacy" }
+  | { readonly type: "closeDiplomacy" }
+  | { readonly type: "declareWar"; readonly rivalId: string }
+  | { readonly type: "proposePeace"; readonly rivalId: string };
 
 export const initialUiState: UiState = {
   game: null,
@@ -149,10 +161,13 @@ export const initialUiState: UiState = {
   europeOpen: false,
   europeShipId: null,
   openSettlementId: null,
-  confirmAttack: false
+  confirmAttack: false,
+  diplomacyOpen: false
 };
 
-type ActionError = MoveError | ColonyError | CargoError | EuropeError | NativeError;
+type ActionError = MoveError | ColonyError | CargoError | EuropeError | NativeError | CombatError | Exclude<DiplomacyError, "refused">;
+
+const nationKeyOf = (game: GameState, playerId: string) => NATION_NAME_KEYS[findPlayer(game, playerId)?.nation ?? "portugal"];
 
 const journalForError = (error: ActionError): JournalEntry[] => [{ key: `journal.${error}` }];
 
@@ -160,6 +175,23 @@ const focusOn = (state: UiState, position: Position): CameraFocus => ({ position
 
 /** Traduz um evento do motor numa linha do diário de bordo. */
 const journalForEvent = (game: GameState, event: GameEvent): JournalEntry => {
+  if (event.kind === "warDeclared") {
+    return { key: "journal.warDeclared", keyParams: { nation: nationKeyOf(game, event.by), target: nationKeyOf(game, event.against) } };
+  }
+  if (event.kind === "peaceSigned") return { key: "journal.peaceSigned", keyParams: { nation: nationKeyOf(game, event.with) } };
+  if (event.kind === "attacked") {
+    const human = game.currentPlayerId;
+    const rival = event.attacker === human ? event.defender : event.attacker;
+    const colony = event.colonyId === null ? "" : findColony(game, event.colonyId)?.name ?? "";
+    const keyParams = { nation: nationKeyOf(game, rival) };
+    if (event.captured) {
+      return event.attacker === human
+        ? { key: "journal.colonyConquered", params: { colony } }
+        : { key: "journal.colonyCaptured", params: { colony }, keyParams };
+    }
+    if (event.attacker === human) return { key: event.attackerWon ? "journal.attackWon" : "journal.attackLost", keyParams };
+    return { key: event.attackerWon ? "journal.defenseLost" : "journal.defenseWon", keyParams };
+  }
   if (event.kind === "colonyRaided") {
     const name = findColony(game, event.colonyId)?.name ?? "";
     if (event.good === null) return { key: "journal.colonyRaidedEmpty", params: { colony: name } };
@@ -261,6 +293,19 @@ const tapTile = (state: UiState, game: GameState, position: Position): UiState =
   }
   const colony = colonyAt(game, position);
   const ownColony = colony !== null && colony.owner === game.currentPlayerId ? colony : null;
+
+  // Tile de outra nação ao lado do soldado selecionado: ataque (se em guerra).
+  if (selected !== null && isAdjacent(selected.position, position) && isForeignOccupied(game, selected.owner, position)) {
+    const result: CombatResult = attack(game, selected.id, position);
+    if (!result.ok) return { ...state, journal: journalForError(result.error === "cannot-attack" ? "occupied" : result.error) };
+    const outcome = result.outcome;
+    const keyParams = { nation: nationKeyOf(game, outcome.defenderOwner) };
+    const entry: JournalEntry =
+      outcome.kind === "won" && outcome.captured !== null
+        ? { key: "journal.colonyConquered", params: { colony: findColony(result.state, outcome.captured)?.name ?? "" } }
+        : { key: outcome.kind === "won" ? "journal.attackWon" : "journal.attackLost", keyParams };
+    return { ...afterAction(state, result.state, selected.id), journal: [entry] };
+  }
 
   // Colônia própria: abre a tela se não há unidade a caminho dela.
   if (ownColony !== null && (selected === null || samePosition(selected.position, position))) {
@@ -520,5 +565,30 @@ export const uiReducer = (state: UiState, action: UiAction): UiState => {
 
     case "requestAttack":
       return { ...state, confirmAttack: true };
+
+    case "openDiplomacy":
+      return { ...state, diplomacyOpen: true, journal: [] };
+
+    case "closeDiplomacy":
+      return { ...state, diplomacyOpen: false };
+
+    case "declareWar": {
+      const result = declareWar(game, game.currentPlayerId, action.rivalId);
+      if (!result.ok) return { ...state, journal: journalForError(result.error === "refused" ? "no-relation" : result.error) };
+      return {
+        ...state,
+        game: result.state,
+        journal: [{ key: "journal.warDeclared", keyParams: { nation: nationKeyOf(game, game.currentPlayerId), target: nationKeyOf(game, action.rivalId) } }]
+      };
+    }
+
+    case "proposePeace": {
+      const result = proposePeace(game, game.currentPlayerId, action.rivalId);
+      if (!result.ok) {
+        if (result.error === "refused") return { ...state, journal: [{ key: "journal.peaceRefused", keyParams: { nation: nationKeyOf(game, action.rivalId) } }] };
+        return { ...state, journal: journalForError(result.error) };
+      }
+      return { ...state, game: result.state, journal: [{ key: "journal.peaceSigned", keyParams: { nation: nationKeyOf(game, action.rivalId) } }] };
+    }
   }
 };

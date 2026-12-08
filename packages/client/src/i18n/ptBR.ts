@@ -293,7 +293,32 @@ export const ptBR = {
   "journal.already-skilled": "Este colono já tem um ofício.",
   "journal.refused": "A aldeia recusou.",
   "journal.wrong-unit": "Esta unidade não pode fazer isso.",
-  "journal.no-stock": "A aldeia não tem nada para vender agora."
+  "journal.no-stock": "A aldeia não tem nada para vender agora.",
+  "hud.diplomacy": "Diplomacia",
+  "diplomacy.title": "Gabinete de diplomacia",
+  "diplomacy.peace": "Em paz",
+  "diplomacy.war": "Em guerra",
+  "diplomacy.tension": "Tensão",
+  "diplomacy.declareWar": "Declarar guerra",
+  "diplomacy.proposePeace": "Propor paz",
+  "diplomacy.hint": "Colônias perto das de outra nação aumentam a tensão. Passando do limite, ela declara guerra. A paz só é aceita depois que a guerra esfria.",
+  "action.attack": "Atacar",
+  "journal.warDeclared": "{nation} declarou guerra a {target}!",
+  "journal.peaceSigned": "Assinada a paz com {nation}.",
+  "journal.peaceRefused": "{nation} recusou a paz por enquanto.",
+  "journal.attackWon": "Vitória em combate contra {nation}.",
+  "journal.attackLost": "Derrota em combate contra {nation}: o soldado perdeu as armas.",
+  "journal.defenseWon": "{nation} atacou e foi repelida.",
+  "journal.defenseLost": "{nation} atacou e venceu o combate.",
+  "journal.colonyCaptured": "{colony} foi tomada por {nation}!",
+  "journal.colonyConquered": "{colony} agora é nossa.",
+  "journal.occupied": "Esse tile pertence a outra nação.",
+  "journal.not-at-war": "Não estamos em guerra com essa nação.",
+  "journal.cannot-attack": "Só soldados podem atacar.",
+  "journal.no-target": "Não há o que atacar ali.",
+  "journal.already-at-war": "Já estamos em guerra.",
+  "journal.already-at-peace": "Já estamos em paz.",
+  "journal.no-relation": "Não há relações com essa nação."
 } as const;
 
 export type MessageKey = keyof typeof ptBR;

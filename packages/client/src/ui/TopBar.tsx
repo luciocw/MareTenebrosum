@@ -10,11 +10,12 @@ interface TopBarProps {
   readonly gold: number;
   readonly taxRate: number;
   readonly onEurope: () => void;
+  readonly onDiplomacy: () => void;
   readonly onNewGame: () => void;
   readonly onZoom: (step: number) => void;
 }
 
-export const TopBar = ({ nation, year, turn, gold, taxRate, onEurope, onNewGame, onZoom }: TopBarProps) => {
+export const TopBar = ({ nation, year, turn, gold, taxRate, onEurope, onDiplomacy, onNewGame, onZoom }: TopBarProps) => {
   const t = useTranslate();
   return (
     <header className="topbar">
@@ -39,6 +40,10 @@ export const TopBar = ({ nation, year, turn, gold, taxRate, onEurope, onNewGame,
         </button>
         <button type="button" className="ink-button" onClick={onEurope}>
           {t("hud.europe")}
+        </button>
+        <button type="button" className="ink-button topbar__diplomacy" onClick={onDiplomacy} aria-label={t("hud.diplomacy")}>
+          <span className="label-long">{t("hud.diplomacy")}</span>
+          <span className="label-short">⚔</span>
         </button>
         <button type="button" className="ink-button topbar__new" onClick={onNewGame} aria-label={t("action.newGame")}>
           <span className="label-long">{t("action.newGame")}</span>
