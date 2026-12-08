@@ -161,8 +161,9 @@ Cada fase termina com algo jogável.
 5. **Rivais:** potências com IA, diplomacia básica, combate.
 6. **Independência:** sinos, personagens, declaração, guerra final.
 7. **Acabamento:** arte final, som, tutorial, equilíbrio, UX mobile.
-8. **Lançamento:** testes fechados, lojas, Steam.
-9. **Expansões:** Vinland, Oceania, África.
+8. **Revisão geral (pré-MVP):** revisão completa de código, interações, UI e UX; caça a falhas e erros; melhorias e sugestões antes do MVP.
+9. **Lançamento:** testes fechados, lojas, Steam.
+10. **Expansões:** Vinland, Oceania, África.
 
 ## Convenções
 
