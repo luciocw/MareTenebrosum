@@ -25,7 +25,8 @@ describe("createGame", () => {
     if (ship === undefined) throw new Error("sem navio");
     expect(isExplored(game, HUMAN_PLAYER_ID, ship.position)).toBe(true);
     expect(isExplored(game, HUMAN_PLAYER_ID, { x: 0, y: 0 })).toBe(false);
-    expect(visibleTiles(game, HUMAN_PLAYER_ID).size).toBe(9);
+    // Visão 2 = área 5×5, mas o navio está na penúltima coluna: a borda leste corta uma coluna.
+    expect(visibleTiles(game, HUMAN_PLAYER_ID).size).toBe(5 * 4);
   });
 });
 

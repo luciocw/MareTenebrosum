@@ -1,0 +1,427 @@
+import {
+  findPath,
+  findPlayer,
+  findUnit,
+  isWaterAt,
+  visibleTiles,
+  type GameState,
+  type NationId,
+  type Position,
+  type Unit
+} from "@mare/engine";
+import { Application, Container, Graphics, Sprite } from "pixi.js";
+import { PALETTE, toPixiColor } from "./palette.ts";
+import { hash, parchmentTexture, terrainTexture, TERRAIN_VARIANTS, TILE, unitTexture } from "./textures.ts";
+
+export interface RenderInput {
+  readonly game: GameState;
+  readonly selectedUnitId: string | null;
+}
+
+export interface MapRendererOptions {
+  readonly onTileTap: (position: Position) => void;
+}
+
+/** Escalas inteiras deixam os pixels nítidos. */
+const ZOOM_LEVELS = [2, 3, 4, 5, 6] as const;
+const DEFAULT_ZOOM_INDEX = 1;
+const DRAG_THRESHOLD = 8;
+const PINCH_STEP = 1.35;
+
+const INK = toPixiColor(PALETTE.ink);
+const PARCHMENT = toPixiColor(PALETTE.parchment);
+
+const EDGES: readonly { readonly dx: number; readonly dy: number }[] = [
+  { dx: 0, dy: -1 },
+  { dx: 1, dy: 0 },
+  { dx: 0, dy: 1 },
+  { dx: -1, dy: 0 }
+];
+
+interface PointerInfo {
+  readonly startX: number;
+  readonly startY: number;
+  x: number;
+  y: number;
+}
+
+/**
+ * Desenha o mapa como uma carta náutica: pergaminho em branco onde ainda não
+ * se explorou, costa traçada a tinta e rumos cruzando o oceano.
+ * Não contém regras: só lê o estado do jogo e avisa quando um tile é tocado.
+ */
+export class MapRenderer {
+  private readonly world = new Container();
+  private readonly terrainLayer = new Container();
+  private readonly fogLayer = new Container();
+  private readonly decor = new Graphics();
+  private readonly ink = new Graphics();
+  private readonly pathLayer = new Graphics();
+  private readonly unitLayer = new Container();
+  private readonly selection = new Graphics();
+
+  private fogSprites: Sprite[] = [];
+  private mapKey = "";
+  private zoomIndex = DEFAULT_ZOOM_INDEX;
+  private input: RenderInput | null = null;
+  private elapsed = 0;
+
+  private readonly pointers = new Map<number, PointerInfo>();
+  private dragging = false;
+  private pinchDistance = 0;
+
+  private constructor(
+    private readonly app: Application,
+    private readonly options: MapRendererOptions
+  ) {
+    this.world.addChild(this.terrainLayer, this.fogLayer, this.decor, this.ink, this.pathLayer, this.unitLayer, this.selection);
+    this.world.scale.set(this.zoom);
+    app.stage.addChild(this.world);
+
+    const canvas = app.canvas;
+    canvas.style.touchAction = "none";
+    canvas.addEventListener("pointerdown", this.onPointerDown);
+    canvas.addEventListener("pointermove", this.onPointerMove);
+    canvas.addEventListener("pointerup", this.onPointerUp);
+    canvas.addEventListener("pointercancel", this.onPointerCancel);
+    canvas.addEventListener("wheel", this.onWheel, { passive: false });
+
+    app.ticker.add((ticker) => {
+      this.elapsed += ticker.deltaMS;
+      this.selection.alpha = 0.55 + 0.45 * Math.abs(Math.sin(this.elapsed / 400));
+      this.clampCamera();
+    });
+  }
+
+  static async create(host: HTMLElement, options: MapRendererOptions): Promise<MapRenderer> {
+    const app = new Application();
+    await app.init({
+      resizeTo: host,
+      background: PALETTE.parchment,
+      antialias: false,
+      resolution: window.devicePixelRatio,
+      autoDensity: true
+    });
+    host.appendChild(app.canvas);
+    return new MapRenderer(app, options);
+  }
+
+  destroy(): void {
+    const canvas = this.app.canvas;
+    canvas.removeEventListener("pointerdown", this.onPointerDown);
+    canvas.removeEventListener("pointermove", this.onPointerMove);
+    canvas.removeEventListener("pointerup", this.onPointerUp);
+    canvas.removeEventListener("pointercancel", this.onPointerCancel);
+    canvas.removeEventListener("wheel", this.onWheel);
+    // As texturas ficam em cache entre montagens; só os objetos são destruídos.
+    this.app.destroy(true, { children: true });
+  }
+
+  private get zoom(): number {
+    return ZOOM_LEVELS[this.zoomIndex] ?? ZOOM_LEVELS[DEFAULT_ZOOM_INDEX];
+  }
+
+  update(input: RenderInput): void {
+    this.input = input;
+    const { game } = input;
+    const key = `${game.seed}:${game.map.width}x${game.map.height}`;
+    if (key !== this.mapKey) {
+      this.mapKey = key;
+      this.buildMap(game);
+    }
+    this.drawFogAndInk(game);
+    this.drawUnits(game);
+    this.drawSelection(input);
+  }
+
+  /** Centraliza a câmera num tile. */
+  centerOn(position: Position): void {
+    const screen = this.app.screen;
+    this.world.x = screen.width / 2 - (position.x * TILE + TILE / 2) * this.zoom;
+    this.world.y = screen.height / 2 - (position.y * TILE + TILE / 2) * this.zoom;
+    this.clampCamera();
+  }
+
+  zoomBy(step: number): void {
+    const screen = this.app.screen;
+    this.setZoom(this.zoomIndex + step, screen.width / 2, screen.height / 2);
+  }
+
+  private buildMap(game: GameState): void {
+    const { map } = game;
+    this.terrainLayer.removeChildren().forEach((child) => child.destroy());
+    this.fogLayer.removeChildren().forEach((child) => child.destroy());
+
+    this.fogSprites = map.tiles.map((terrain, index) => {
+      const x = index % map.width;
+      const y = Math.floor(index / map.width);
+      const variant = Math.floor(hash(x, y, game.seed) * TERRAIN_VARIANTS);
+
+      const tile = new Sprite(terrainTexture(terrain, variant));
+      tile.position.set(x * TILE, y * TILE);
+      this.terrainLayer.addChild(tile);
+
+      const fog = new Sprite(parchmentTexture(variant));
+      fog.position.set(x * TILE, y * TILE);
+      this.fogLayer.addChild(fog);
+      return fog;
+    });
+
+    this.drawDecor(game);
+  }
+
+  /** Rosa dos ventos e linhas de rumo, como nas cartas portulanas. */
+  private drawDecor(game: GameState): void {
+    const g = this.decor;
+    g.clear();
+    const cx = (game.map.width - 2) * TILE;
+    const cy = 7 * TILE;
+    const reach = Math.max(game.map.width, game.map.height) * TILE * 1.5;
+
+    for (let i = 0; i < 16; i++) {
+      const angle = (i / 16) * Math.PI * 2;
+      g.moveTo(cx, cy).lineTo(cx + Math.cos(angle) * reach, cy + Math.sin(angle) * reach);
+    }
+    g.stroke({ width: 0.5, color: INK, alpha: 0.13 });
+
+    const point = (angle: number, length: number, width: number, color: number): void => {
+      const tip = { x: cx + Math.cos(angle) * length, y: cy + Math.sin(angle) * length };
+      const left = { x: cx + Math.cos(angle - Math.PI / 2) * width, y: cy + Math.sin(angle - Math.PI / 2) * width };
+      const right = { x: cx + Math.cos(angle + Math.PI / 2) * width, y: cy + Math.sin(angle + Math.PI / 2) * width };
+      g.poly([left.x, left.y, tip.x, tip.y, right.x, right.y]).fill({ color }).stroke({ width: 0.5, color: INK });
+    };
+
+    g.circle(cx, cy, 14).stroke({ width: 0.75, color: INK, alpha: 0.8 });
+    g.circle(cx, cy, 16).stroke({ width: 0.5, color: INK, alpha: 0.5 });
+    for (let i = 0; i < 4; i++) point(Math.PI / 4 + (i * Math.PI) / 2, 13, 2.5, PARCHMENT);
+    for (let i = 0; i < 4; i++) point(-Math.PI / 2 + (i * Math.PI) / 2, 24, 3.5, i === 0 ? toPixiColor("#9b2d20") : INK);
+    g.circle(cx, cy, 2).fill({ color: PARCHMENT }).stroke({ width: 0.5, color: INK });
+  }
+
+  private drawFogAndInk(game: GameState): void {
+    const { map } = game;
+    const player = findPlayer(game, game.currentPlayerId);
+    if (player === null) return;
+    const explored = player.explored;
+    const visible = visibleTiles(game, player.id);
+    const isKnown = (x: number, y: number): boolean => {
+      if (x < 0 || y < 0 || x >= map.width || y >= map.height) return true;
+      return explored[y * map.width + x] === 1;
+    };
+
+    this.fogSprites.forEach((sprite, index) => {
+      sprite.visible = explored[index] !== 1;
+    });
+
+    const g = this.ink;
+    g.clear();
+
+    // Esmaece o que já foi explorado mas está fora da vista agora.
+    let dimmed = false;
+    explored.forEach((value, index) => {
+      if (value !== 1 || visible.has(index)) return;
+      g.rect((index % map.width) * TILE, Math.floor(index / map.width) * TILE, TILE, TILE);
+      dimmed = true;
+    });
+    if (dimmed) g.fill({ color: PARCHMENT, alpha: 0.32 });
+
+    const edgeRect = (x: number, y: number, dx: number, dy: number, inset: number): void => {
+      const px = x * TILE;
+      const py = y * TILE;
+      if (dy === -1) g.rect(px, py + inset, TILE, 1);
+      if (dy === 1) g.rect(px, py + TILE - 1 - inset, TILE, 1);
+      if (dx === -1) g.rect(px + inset, py, 1, TILE);
+      if (dx === 1) g.rect(px + TILE - 1 - inset, py, 1, TILE);
+    };
+
+    const forEachExploredEdge = (test: (x: number, y: number, nx: number, ny: number) => boolean, inset: number): boolean => {
+      let any = false;
+      explored.forEach((value, index) => {
+        if (value !== 1) return;
+        const x = index % map.width;
+        const y = Math.floor(index / map.width);
+        for (const { dx, dy } of EDGES) {
+          if (!test(x, y, x + dx, y + dy)) continue;
+          edgeRect(x, y, dx, dy, inset);
+          any = true;
+        }
+      });
+      return any;
+    };
+
+    const inMap = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < map.width && y < map.height;
+    const coast = (x: number, y: number, nx: number, ny: number): boolean =>
+      inMap(nx, ny) && !isWaterAt(map, { x, y }) && isWaterAt(map, { x: nx, y: ny });
+
+    // Linha de costa a tinta, com um segundo traço fino na água, como nas cartas antigas.
+    if (forEachExploredEdge(coast, 0)) g.fill({ color: INK });
+    const coastFromWater = (x: number, y: number, nx: number, ny: number): boolean =>
+      inMap(nx, ny) && isWaterAt(map, { x, y }) && !isWaterAt(map, { x: nx, y: ny });
+    if (forEachExploredEdge(coastFromWater, 2)) g.fill({ color: INK, alpha: 0.3 });
+
+    // Borda entre o conhecido e o desconhecido: o mapa "sendo desenhado".
+    if (forEachExploredEdge((_x, _y, nx, ny) => !isKnown(nx, ny), 0)) g.fill({ color: INK, alpha: 0.45 });
+  }
+
+  private drawUnits(game: GameState): void {
+    this.unitLayer.removeChildren().forEach((child) => child.destroy());
+    const nationOf = (owner: string): NationId => findPlayer(game, owner)?.nation ?? "portugal";
+    const stacks = new Map<string, Unit[]>();
+    for (const unit of game.units) {
+      if (unit.carriedBy !== null) continue;
+      const key = `${unit.position.x},${unit.position.y}`;
+      stacks.set(key, [...(stacks.get(key) ?? []), unit]);
+    }
+
+    for (const stack of stacks.values()) {
+      // A unidade selecionada fica por cima da pilha.
+      const unit = stack.find((u) => u.id === this.input?.selectedUnitId) ?? stack[0];
+      if (unit === undefined) continue;
+      const stackSize = stack.length;
+
+      const sprite = new Sprite(unitTexture(unit.kind, nationOf(unit.owner)));
+      sprite.position.set(unit.position.x * TILE, unit.position.y * TILE);
+      this.unitLayer.addChild(sprite);
+
+      const pips = new Graphics();
+      const cargo = game.units.filter((u) => u.carriedBy === unit.id).length;
+      for (let i = 0; i < cargo; i++) pips.rect(unit.position.x * TILE + 2 + i * 3, unit.position.y * TILE + TILE - 2, 2, 2);
+      for (let i = 1; i < stackSize; i++) pips.rect(unit.position.x * TILE + TILE - 3, unit.position.y * TILE + 1 + (i - 1) * 3, 2, 2);
+      if (cargo > 0 || stackSize > 1) pips.fill({ color: INK });
+      if (unit.movesLeft === 0 && unit.owner === game.currentPlayerId) sprite.alpha = 0.7;
+      this.unitLayer.addChild(pips);
+    }
+  }
+
+  private drawSelection({ game, selectedUnitId }: RenderInput): void {
+    this.selection.clear();
+    this.pathLayer.clear();
+    if (selectedUnitId === null) return;
+    const unit = findUnit(game, selectedUnitId);
+    if (unit === null) return;
+
+    const x = unit.position.x * TILE;
+    const y = unit.position.y * TILE;
+    const corner = 4;
+    const s = this.selection;
+    // Cantoneiras de tinta em volta da unidade selecionada.
+    s.rect(x - 1, y - 1, corner, 1).rect(x - 1, y - 1, 1, corner);
+    s.rect(x + TILE + 1 - corner, y - 1, corner, 1).rect(x + TILE, y - 1, 1, corner);
+    s.rect(x - 1, y + TILE, corner, 1).rect(x - 1, y + TILE + 1 - corner, 1, corner);
+    s.rect(x + TILE + 1 - corner, y + TILE, corner, 1).rect(x + TILE, y + TILE + 1 - corner, 1, corner);
+    s.fill({ color: INK });
+
+    if (unit.destination === null) return;
+    const path = findPath(game, unit.id, unit.destination) ?? [];
+    path.forEach((step) => {
+      this.pathLayer.rect(step.x * TILE + TILE / 2 - 1, step.y * TILE + TILE / 2 - 1, 2, 2);
+    });
+    if (path.length > 0) this.pathLayer.fill({ color: INK, alpha: 0.8 });
+  }
+
+  private setZoom(index: number, anchorX: number, anchorY: number): void {
+    const next = Math.min(ZOOM_LEVELS.length - 1, Math.max(0, index));
+    if (next === this.zoomIndex) return;
+    const before = this.zoom;
+    this.zoomIndex = next;
+    const after = this.zoom;
+    // Mantém o ponto sob o dedo/cursor no mesmo lugar.
+    this.world.x = anchorX - ((anchorX - this.world.x) / before) * after;
+    this.world.y = anchorY - ((anchorY - this.world.y) / before) * after;
+    this.world.scale.set(after);
+    this.clampCamera();
+  }
+
+  private clampCamera(): void {
+    const input = this.input;
+    if (input === null) return;
+    const screen = this.app.screen;
+    const mapWidth = input.game.map.width * TILE * this.zoom;
+    const mapHeight = input.game.map.height * TILE * this.zoom;
+    const margin = TILE * this.zoom * 2;
+
+    const clampAxis = (value: number, mapSize: number, screenSize: number): number => {
+      if (mapSize + margin * 2 <= screenSize) return (screenSize - mapSize) / 2;
+      return Math.min(margin, Math.max(screenSize - mapSize - margin, value));
+    };
+    this.world.x = clampAxis(this.world.x, mapWidth, screen.width);
+    this.world.y = clampAxis(this.world.y, mapHeight, screen.height);
+  }
+
+  private screenToTile(screenX: number, screenY: number): Position {
+    const rect = this.app.canvas.getBoundingClientRect();
+    const localX = (screenX - rect.left - this.world.x) / this.zoom;
+    const localY = (screenY - rect.top - this.world.y) / this.zoom;
+    return { x: Math.floor(localX / TILE), y: Math.floor(localY / TILE) };
+  }
+
+  private readonly onPointerDown = (event: PointerEvent): void => {
+    this.app.canvas.setPointerCapture(event.pointerId);
+    this.pointers.set(event.pointerId, { startX: event.clientX, startY: event.clientY, x: event.clientX, y: event.clientY });
+    if (this.pointers.size === 1) this.dragging = false;
+    if (this.pointers.size === 2) {
+      this.dragging = true;
+      this.pinchDistance = this.currentPinchDistance();
+    }
+  };
+
+  private readonly onPointerMove = (event: PointerEvent): void => {
+    const pointer = this.pointers.get(event.pointerId);
+    if (pointer === undefined) return;
+    const dx = event.clientX - pointer.x;
+    const dy = event.clientY - pointer.y;
+    pointer.x = event.clientX;
+    pointer.y = event.clientY;
+
+    if (this.pointers.size >= 2) {
+      const distance = this.currentPinchDistance();
+      if (this.pinchDistance <= 0) return;
+      const ratio = distance / this.pinchDistance;
+      const rect = this.app.canvas.getBoundingClientRect();
+      const center = this.pinchCenter();
+      if (ratio > PINCH_STEP || ratio < 1 / PINCH_STEP) {
+        this.setZoom(this.zoomIndex + (ratio > 1 ? 1 : -1), center.x - rect.left, center.y - rect.top);
+        this.pinchDistance = distance;
+      }
+      return;
+    }
+
+    const moved = Math.hypot(event.clientX - pointer.startX, event.clientY - pointer.startY);
+    if (moved > DRAG_THRESHOLD) this.dragging = true;
+    if (!this.dragging) return;
+    this.world.x += dx;
+    this.world.y += dy;
+  };
+
+  private readonly onPointerUp = (event: PointerEvent): void => {
+    const wasTap = this.pointers.size === 1 && !this.dragging;
+    this.pointers.delete(event.pointerId);
+    if (!wasTap || this.input === null) return;
+    const tile = this.screenToTile(event.clientX, event.clientY);
+    const { map } = this.input.game;
+    if (tile.x < 0 || tile.y < 0 || tile.x >= map.width || tile.y >= map.height) return;
+    this.options.onTileTap(tile);
+  };
+
+  private readonly onPointerCancel = (event: PointerEvent): void => {
+    this.pointers.delete(event.pointerId);
+  };
+
+  private readonly onWheel = (event: WheelEvent): void => {
+    event.preventDefault();
+    const rect = this.app.canvas.getBoundingClientRect();
+    this.setZoom(this.zoomIndex + (event.deltaY < 0 ? 1 : -1), event.clientX - rect.left, event.clientY - rect.top);
+  };
+
+  private currentPinchDistance(): number {
+    const [a, b] = [...this.pointers.values()];
+    if (a === undefined || b === undefined) return 0;
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+
+  private pinchCenter(): { x: number; y: number } {
+    const [a, b] = [...this.pointers.values()];
+    if (a === undefined || b === undefined) return { x: 0, y: 0 };
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  }
+}

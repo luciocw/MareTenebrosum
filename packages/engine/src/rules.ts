@@ -60,7 +60,7 @@ export const UNIT_INFO: Readonly<Record<UnitKind, UnitInfo>> = {
   colonist: { domain: "land", moves: MOVE_STEP, sight: 1, cargoSlots: 0 },
   soldier: { domain: "land", moves: MOVE_STEP, sight: 1, cargoSlots: 0 },
   scout: { domain: "land", moves: MOVE_STEP * 4, sight: 2, cargoSlots: 0 },
-  caravel: { domain: "sea", moves: MOVE_STEP * 4, sight: 1, cargoSlots: 2 }
+  caravel: { domain: "sea", moves: MOVE_STEP * 4, sight: 2, cargoSlots: 2 }
 };
 
 /** Nações jogáveis. Vikings (nórdicos) pensados para a campanha Vinland. */

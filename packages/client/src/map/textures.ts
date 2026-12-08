@@ -1,0 +1,276 @@
+import type { NationId, Terrain, UnitKind } from "@mare/engine";
+import { Texture, TextureStyle } from "pixi.js";
+import { NATION_STYLES } from "../nations.ts";
+import { PALETTE } from "./palette.ts";
+
+/** Tamanho de um tile em pixels de arte. */
+export const TILE = 16;
+
+/** Variações por terreno, para o mapa não parecer carimbado. */
+export const TERRAIN_VARIANTS = 3;
+
+// Pixel art: sem suavização ao ampliar.
+TextureStyle.defaultOptions.scaleMode = "nearest";
+
+type Paint = (x: number, y: number, color: string) => void;
+
+/** Hash determinístico: o mesmo tile sempre recebe o mesmo desenho. */
+export const hash = (x: number, y: number, salt: number): number => {
+  let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(salt, 1442695041);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
+
+const createTexture = (width: number, height: number, draw: (paint: Paint) => void): Texture => {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (context === null) throw new Error("Canvas 2D indisponível");
+  draw((x, y, color) => {
+    if (x < 0 || y < 0 || x >= width || y >= height) return;
+    context.fillStyle = color;
+    context.fillRect(x, y, 1, 1);
+  });
+  return Texture.from(canvas);
+};
+
+const fillTile = (paint: Paint, color: string): void => {
+  for (let y = 0; y < TILE; y++) {
+    for (let x = 0; x < TILE; x++) paint(x, y, color);
+  }
+};
+
+/** Espalha `count` detalhes em posições pseudoaleatórias. */
+const scatter = (variant: number, salt: number, count: number, draw: (x: number, y: number) => void): void => {
+  for (let i = 0; i < count; i++) {
+    const x = Math.floor(hash(i, variant, salt) * (TILE - 2)) + 1;
+    const y = Math.floor(hash(variant, i, salt + 7) * (TILE - 2)) + 1;
+    draw(x, y);
+  }
+};
+
+const wave = (paint: Paint, x: number, y: number, color: string): void => {
+  paint(x, y, color);
+  paint(x + 1, y - 1, color);
+  paint(x + 2, y - 1, color);
+  paint(x + 3, y, color);
+};
+
+const TERRAIN_PAINTERS: Readonly<Record<Terrain, (paint: Paint, variant: number) => void>> = {
+  ocean: (paint, v) => {
+    fillTile(paint, PALETTE.ocean);
+    scatter(v, 1, 2, (x, y) => wave(paint, x, y, PALETTE.oceanWave));
+  },
+  shallows: (paint, v) => {
+    fillTile(paint, PALETTE.shallows);
+    scatter(v, 2, 2, (x, y) => wave(paint, x, y, PALETTE.shallowsWave));
+  },
+  plains: (paint, v) => {
+    fillTile(paint, PALETTE.plains);
+    scatter(v, 3, 6, (x, y) => paint(x, y, PALETTE.plainsDetail));
+  },
+  grassland: (paint, v) => {
+    fillTile(paint, PALETTE.grassland);
+    scatter(v, 4, 7, (x, y) => {
+      paint(x, y, PALETTE.grasslandDetail);
+      paint(x, y - 1, PALETTE.grasslandDetail);
+    });
+  },
+  forest: (paint, v) => {
+    fillTile(paint, PALETTE.forest);
+    scatter(v, 5, 4, (x, y) => {
+      paint(x, y - 2, PALETTE.forestTree);
+      paint(x - 1, y - 1, PALETTE.forestTree);
+      paint(x, y - 1, PALETTE.forestTree);
+      paint(x + 1, y - 1, PALETTE.forestTree);
+      paint(x - 1, y, PALETTE.forestTree);
+      paint(x, y, PALETTE.forestTree);
+      paint(x + 1, y, PALETTE.forestTree);
+      paint(x, y + 1, PALETTE.forestTrunk);
+    });
+  },
+  hills: (paint, v) => {
+    fillTile(paint, PALETTE.hills);
+    scatter(v, 6, 2, (x, y) => {
+      paint(x - 2, y + 1, PALETTE.hillsLine);
+      paint(x - 1, y, PALETTE.hillsLine);
+      paint(x, y, PALETTE.hillsLine);
+      paint(x + 1, y, PALETTE.hillsLine);
+      paint(x + 2, y + 1, PALETTE.hillsLine);
+    });
+  },
+  mountains: (paint, v) => {
+    fillTile(paint, PALETTE.mountains);
+    const peak = (cx: number, cy: number): void => {
+      for (let i = 0; i < 5; i++) {
+        paint(cx - i, cy + i, PALETTE.ink);
+        paint(cx + i, cy + i, PALETTE.mountainsShadow);
+        for (let fillX = cx - i + 1; fillX < cx + i; fillX++) {
+          paint(fillX, cy + i, fillX > cx ? PALETTE.mountainsShadow : PALETTE.mountains);
+        }
+      }
+      paint(cx, cy, PALETTE.mountainsSnow);
+      paint(cx - 1, cy + 1, PALETTE.mountainsSnow);
+    };
+    peak(5 + (v % 2), 4);
+    peak(11 - (v % 2), 7);
+  },
+  marsh: (paint, v) => {
+    fillTile(paint, PALETTE.marsh);
+    scatter(v, 8, 4, (x, y) => {
+      paint(x, y, PALETTE.marshWater);
+      paint(x + 1, y, PALETTE.marshWater);
+      paint(x + 2, y, PALETTE.marshWater);
+      paint(x + 1, y - 1, PALETTE.forestTree);
+    });
+  },
+  desert: (paint, v) => {
+    fillTile(paint, PALETTE.desert);
+    scatter(v, 9, 8, (x, y) => paint(x, y, PALETTE.desertDot));
+  },
+  tundra: (paint, v) => {
+    fillTile(paint, PALETTE.tundra);
+    scatter(v, 10, 5, (x, y) => {
+      paint(x, y, PALETTE.tundraDot);
+      paint(x + 1, y, PALETTE.tundraDot);
+    });
+  }
+};
+
+const terrainCache = new Map<string, Texture>();
+
+export const terrainTexture = (terrain: Terrain, variant: number): Texture => {
+  const key = `${terrain}:${variant}`;
+  const cached = terrainCache.get(key);
+  if (cached !== undefined) return cached;
+  const texture = createTexture(TILE, TILE, (paint) => TERRAIN_PAINTERS[terrain](paint, variant));
+  terrainCache.set(key, texture);
+  return texture;
+};
+
+let parchmentTextures: Texture[] | null = null;
+
+/** Pergaminho em branco: o que ainda não foi explorado. */
+export const parchmentTexture = (variant: number): Texture => {
+  if (parchmentTextures === null) {
+    parchmentTextures = Array.from({ length: TERRAIN_VARIANTS }, (_, v) =>
+      createTexture(TILE, TILE, (paint) => {
+        fillTile(paint, PALETTE.parchment);
+        scatter(v, 20, 3, (x, y) => paint(x, y, PALETTE.parchmentSpeck));
+        scatter(v, 21, 2, (x, y) => paint(x, y, PALETTE.parchmentShade));
+      })
+    );
+  }
+  return parchmentTextures[variant % TERRAIN_VARIANTS] ?? Texture.WHITE;
+};
+
+/**
+ * Sprites das unidades (16×16). C = cor da nação, A = cor de apoio.
+ * Desenhos originais do projeto.
+ */
+const UNIT_SPRITES: Readonly<Record<UnitKind, readonly string[]>> = {
+  caravel: [
+    "................",
+    ".......KCC......",
+    ".......KCC......",
+    ".......KW.......",
+    "......WKWW......",
+    ".....WWKWWW.....",
+    "....WWWKWWWW....",
+    "...WWWWKWWWWW...",
+    ".......K........",
+    ".BBBBBBBBBBBBBB.",
+    "..BDBDBDBDBDBB..",
+    "...BBBBBBBBBB...",
+    "....KKKKKKKK....",
+    "................",
+    "................",
+    "................"
+  ],
+  colonist: [
+    "................",
+    "................",
+    "......KKKK......",
+    ".....KKKKKK.....",
+    "......SSSS......",
+    "......SSSS...B..",
+    ".......SS....B..",
+    ".....CCCCCC..B..",
+    "....SCCCCCCS.B..",
+    "....SCCCCCCSSB..",
+    "......CCCC...B..",
+    "......BBBB......",
+    "......B..B......",
+    ".....KK..KK.....",
+    "................",
+    "................"
+  ],
+  soldier: [
+    "................",
+    ".....GGGG...G...",
+    "....GGGGGG..G...",
+    "......SSSS..G...",
+    "......SSSS..G...",
+    ".......SS...B...",
+    ".....CCCCCC.B...",
+    "....CCAACCCSB...",
+    "....SCCAACC.B...",
+    "......CCCC......",
+    "......KKKK......",
+    "......K..K......",
+    "......K..K......",
+    ".....KK..KK.....",
+    "................",
+    "................"
+  ],
+  scout: [
+    "................",
+    ".......KK.......",
+    "......KKKK......",
+    ".......SS.......",
+    "......CCCC......",
+    ".....SCCCCS.....",
+    ".BB..BBBBBBBB...",
+    "BBBBBBBBBBBBBB..",
+    ".B..BBBBBBBBBBB.",
+    "....BBBBBBBBB.B.",
+    "....B.B...B.B...",
+    "....B.B...B.B...",
+    "....K.K...K.K...",
+    "................",
+    "................",
+    "................"
+  ]
+};
+
+const unitCache = new Map<string, Texture>();
+
+export const unitTexture = (kind: UnitKind, nation: NationId): Texture => {
+  const key = `${kind}:${nation}`;
+  const cached = unitCache.get(key);
+  if (cached !== undefined) return cached;
+
+  const style = NATION_STYLES[nation];
+  const palette: Readonly<Record<string, string>> = {
+    K: PALETTE.ink,
+    C: style.color,
+    A: style.accent,
+    S: PALETTE.skin,
+    B: PALETTE.wood,
+    D: PALETTE.woodDark,
+    W: PALETTE.sail,
+    G: PALETTE.metal
+  };
+
+  const texture = createTexture(TILE, TILE, (paint) => {
+    UNIT_SPRITES[kind].forEach((row, y) => {
+      [...row].forEach((char, x) => {
+        const color = palette[char];
+        if (color !== undefined) paint(x, y, color);
+      });
+    });
+  });
+  unitCache.set(key, texture);
+  return texture;
+};
