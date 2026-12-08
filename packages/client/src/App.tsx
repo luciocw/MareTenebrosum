@@ -4,7 +4,9 @@ import { MapView } from "./map/MapView.tsx";
 import { clearAutosave, loadAutosave, writeAutosave } from "./state/storage.ts";
 import { initialUiState, uiReducer } from "./state/uiReducer.ts";
 import { ColonyScreen } from "./ui/ColonyScreen.tsx";
+import { CouncilScreen } from "./ui/CouncilScreen.tsx";
 import { DiplomacyScreen } from "./ui/DiplomacyScreen.tsx";
+import { OutcomeScreen } from "./ui/OutcomeScreen.tsx";
 import { EuropeScreen } from "./ui/EuropeScreen.tsx";
 import { KingLetter } from "./ui/KingLetter.tsx";
 import { SettlementDialog } from "./ui/SettlementDialog.tsx";
@@ -47,6 +49,7 @@ export const App = () => {
         dispatch({ type: "closeEurope" });
         dispatch({ type: "closeSettlement" });
         dispatch({ type: "closeDiplomacy" });
+        dispatch({ type: "closeCouncil" });
         return;
       }
       const step = KEY_STEPS[event.code];
@@ -107,6 +110,7 @@ export const App = () => {
         taxRate={player?.taxRate ?? 0}
         onEurope={() => dispatch({ type: "openEurope" })}
         onDiplomacy={() => dispatch({ type: "openDiplomacy" })}
+        onCouncil={() => dispatch({ type: "openCouncil" })}
         onZoom={(step) => setZoomRequest((previous) => ({ step, id: (previous?.id ?? 0) + 1 }))}
         onNewGame={() => {
           setSavedGame(game);
@@ -123,6 +127,18 @@ export const App = () => {
           confirmAttack={ui.confirmAttack}
           journal={ui.journal}
           dispatch={dispatch}
+        />
+      )}
+      {ui.councilOpen && <CouncilScreen game={game} confirmDeclare={ui.confirmDeclare} journal={ui.journal} dispatch={dispatch} />}
+      {game.outcome !== null && !ui.outcomeDismissed && (
+        <OutcomeScreen
+          game={game}
+          dispatch={dispatch}
+          onNewGame={() => {
+            setSavedGame(null);
+            clearAutosave();
+            dispatch({ type: "abandonGame" });
+          }}
         />
       )}
       {ui.diplomacyOpen && <DiplomacyScreen game={game} journal={ui.journal} dispatch={dispatch} />}

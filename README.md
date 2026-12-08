@@ -6,7 +6,7 @@ Você parte da Europa com um navio e um punhado de colonos. Explora uma costa de
 
 O nome vem de *Mare Tenebrosum*, o "mar tenebroso": o nome medieval do Atlântico desconhecido, além do qual os mapas desenhavam monstros.
 
-**Status:** Fases 1 a 5 concluídas — mapa gerado por seed, navegação, névoa de guerra, colônias, comércio com a Europa, povos nativos e potências rivais com IA. O design completo está em [`docs/GDD.md`](docs/GDD.md).
+**Status:** Fases 1 a 6 concluídas — o jogo está completo de ponta a ponta: mapa gerado por seed, colônias, comércio com a Europa, povos nativos, potências rivais com IA e a guerra de independência. O design completo está em [`docs/GDD.md`](docs/GDD.md).
 
 ---
 
@@ -104,6 +104,8 @@ MareTenebrosum/
 │   │       ├── ai.ts          # IA das potências rivais
 │   │       ├── diplomacy.ts   # Paz, guerra e tensão
 │   │       ├── combat.ts      # Combate e conquista de colônias
+│   │       ├── fathers.ts     # Personagens históricos do conselho
+│   │       ├── independence.ts # Rebeldia, declaração e força expedicionária
 │   │       ├── turn.ts        # Fim de turno e ordens de destino
 │   │       ├── fog.ts         # Névoa de guerra
 │   │       ├── save.ts        # Save versionado e validado
@@ -188,6 +190,13 @@ A partida é salva automaticamente no navegador a cada ação.
 - Relações de paz ou guerra com cada rival. Colônias perto das deles aumentam a tensão; passando do limite, o rival declara guerra. A paz só é aceita depois que a guerra esfria.
 - Combate: soldados atacam unidades e colônias inimigas. Colônia dá +50% de defesa (paliçada, +100%), colinas e florestas também ajudam. Soldado que perde fica sem armas; colônia sem soldados que perde o combate é tomada, com quem está nela.
 - Unidades e colônias estrangeiras só aparecem onde as nossas enxergam.
+
+### Independência (Fase 6)
+
+- Colonos no **paço municipal** viram estadistas e tocam sinos da liberdade (a **gráfica** ajuda). Os sinos aumentam o percentual de rebeldes de cada colônia.
+- Os sinos também atraem **personagens históricos** para o conselho (botão "Conselho" no topo): escolha entre três candidatos; cada um dá um bônus permanente — Anchieta, Fernão Dias, Gusmão, Tiradentes, Franklin, Paine, Pocahontas, Bolívar, Nassau, Revere, Hudson e De Soto.
+- Com 50% de rebeldes na nação, a independência pode ser declarada. O comércio com a Europa acaba e, dois turnos depois, o Rei começa a desembarcar a força expedicionária ao lado da maior colônia.
+- Colônias rebeldes defendem melhor quanto maior a rebeldia. Vence quem esgotar a força do Rei; perde quem ficar sem colônias. Em 1800 a partida termina por pontuação.
 
 ## Roteiro
 

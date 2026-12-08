@@ -1,4 +1,4 @@
-import type { AttitudeLevel, BuildingKind, BuildingOutput, Good, NationId, Terrain, TribeId, UnitKind } from "@mare/engine";
+import type { AttitudeLevel, BuildingKind, BuildingOutput, FatherId, Good, NationId, Terrain, TribeId, UnitKind } from "@mare/engine";
 import type { MessageKey } from "./ptBR.ts";
 
 /** Chaves de tradução dos nomes do jogo, tipadas para não haver chave inexistente. */
@@ -17,7 +17,8 @@ export const GOOD_NAME_KEYS: Readonly<Record<BuildingOutput, MessageKey>> = {
   coats: "good.coats",
   tools: "good.tools",
   muskets: "good.muskets",
-  hammers: "good.hammers"
+  hammers: "good.hammers",
+  bells: "good.bells"
 };
 
 /** Nome de cada prédio por nível (índice = nível − 1). */
@@ -32,7 +33,8 @@ const BUILDING_NAME_KEYS: Readonly<Record<BuildingKind, readonly MessageKey[]>> 
   furTrader: ["building.furTrader.1", "building.furTrader.2"],
   docks: ["building.docks.1"],
   warehouse: ["building.warehouse.1", "building.warehouse.2"],
-  stockade: ["building.stockade.1"]
+  stockade: ["building.stockade.1"],
+  printingPress: ["building.printingPress.1"]
 };
 
 export const buildingNameKey = (kind: BuildingKind, level: number): MessageKey => {
@@ -110,4 +112,19 @@ export const NATION_NAME_KEYS: Readonly<Record<NationId, MessageKey>> = {
   netherlands: "nation.netherlands",
   venice: "nation.venice",
   norse: "nation.norse"
+};
+
+export const FATHER_KEYS: Readonly<Record<FatherId, { readonly name: MessageKey; readonly bonus: MessageKey }>> = {
+  anchieta: { name: "father.anchieta", bonus: "father.anchieta.bonus" },
+  fernaoDias: { name: "father.fernaoDias", bonus: "father.fernaoDias.bonus" },
+  gusmao: { name: "father.gusmao", bonus: "father.gusmao.bonus" },
+  tiradentes: { name: "father.tiradentes", bonus: "father.tiradentes.bonus" },
+  franklin: { name: "father.franklin", bonus: "father.franklin.bonus" },
+  paine: { name: "father.paine", bonus: "father.paine.bonus" },
+  pocahontas: { name: "father.pocahontas", bonus: "father.pocahontas.bonus" },
+  bolivar: { name: "father.bolivar", bonus: "father.bolivar.bonus" },
+  nassau: { name: "father.nassau", bonus: "father.nassau.bonus" },
+  revere: { name: "father.revere", bonus: "father.revere.bonus" },
+  hudson: { name: "father.hudson", bonus: "father.hudson.bonus" },
+  deSoto: { name: "father.deSoto", bonus: "father.deSoto.bonus" }
 };

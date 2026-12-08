@@ -41,7 +41,8 @@ export type EuropeError =
   | "not-enough-gold"
   | "boycotted"
   | "not-boycotted"
-  | "no-tax-demand";
+  | "no-tax-demand"
+  | "independent";
 
 export type EuropeResult = { readonly ok: true; readonly state: GameState } | { readonly ok: false; readonly error: EuropeError };
 
@@ -59,7 +60,15 @@ export const newPlayer = (id: PlayerId, player: Pick<Player, "nation" | "explore
   taxDemand: null,
   tradeVolume: 0,
   nextTaxReview: TAX_REVIEW_STEP,
-  recruitPrice: FIRST_RECRUIT_PRICE
+  recruitPrice: FIRST_RECRUIT_PRICE,
+  crown: false,
+  fathers: [],
+  fatherCandidates: [],
+  chosenFather: null,
+  fatherProgress: 0,
+  independence: "colony",
+  declaredTurn: null,
+  refRemaining: 0
 });
 
 export const updatePlayer = (state: GameState, playerId: PlayerId, update: (player: Player) => Player): GameState => ({
@@ -81,10 +90,14 @@ const ownShip = (state: GameState, shipId: string): Unit | EuropeError => {
   return ship;
 };
 
+/** Depois da declaração, a Europa fecha os portos à colônia rebelde. */
+const isRebel = (state: GameState): boolean => findPlayer(state, state.currentPlayerId)?.independence === "declared";
+
 /** Parte do alto-mar rumo à Europa, levando carga e passageiros. */
 export const sailToEurope = (state: GameState, shipId: string): EuropeResult => {
   const ship = ownShip(state, shipId);
   if (typeof ship === "string") return fail(ship);
+  if (isRebel(state)) return fail("independent");
   if (!isHighSeas(state, ship)) return fail("not-on-high-seas");
   if (ship.movesLeft <= 0) return fail("busy");
   return {
@@ -136,6 +149,7 @@ const currentPlayer = (state: GameState): Player | null => findPlayer(state, sta
 
 /** Vende bens do porão de um navio atracado na Europa; o imposto sai da venda. */
 export const sellGoods = (state: GameState, shipId: string, good: Good, amount: number): EuropeResult => {
+  if (isRebel(state)) return fail("independent");
   const ship = ownShip(state, shipId);
   if (typeof ship === "string") return fail(ship);
   if (!isDockedInEurope(ship)) return fail("not-in-europe");
@@ -161,6 +175,7 @@ export const sellGoods = (state: GameState, shipId: string, good: Good, amount: 
 
 /** Compra bens na Europa direto para o porão do navio. */
 export const buyGoods = (state: GameState, shipId: string, good: Good, amount: number): EuropeResult => {
+  if (isRebel(state)) return fail("independent");
   const ship = ownShip(state, shipId);
   if (typeof ship === "string") return fail(ship);
   if (!isDockedInEurope(ship)) return fail("not-in-europe");
@@ -189,7 +204,14 @@ export const buyGoods = (state: GameState, shipId: string, good: Good, amount: n
  * de forma reproduzível a partir da seed e do turno. Veneza negocia melhor.
  */
 const reviewTaxes = (state: GameState, player: Player, good: Good): Player => {
-  if (player.taxDemand !== null || player.tradeVolume < player.nextTaxReview || player.taxRate >= MAX_TAX_RATE) return player;
+  if (
+    player.taxDemand !== null ||
+    player.tradeVolume < player.nextTaxReview ||
+    player.taxRate >= MAX_TAX_RATE ||
+    player.independence === "declared"
+  ) {
+    return player;
+  }
   const roll = hashToUnit(state.seed, state.turn, player.taxRate, player.tradeVolume);
   const raise = Math.max(1, 2 + Math.floor(roll * 5) - (player.nation === "venice" ? 1 : 0));
   return {
@@ -238,6 +260,7 @@ export const unitPrice = (player: Player, kind: UnitKind): number =>
 export const purchaseUnit = (state: GameState, kind: UnitKind): EuropeResult => {
   const player = currentPlayer(state);
   if (player === null) return fail("not-your-unit");
+  if (player.independence === "declared") return fail("independent");
   const price = unitPrice(player, kind);
   if (player.gold < price) return fail("not-enough-gold");
   const paid = updatePlayer(state, player.id, (p) => ({

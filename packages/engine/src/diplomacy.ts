@@ -78,11 +78,13 @@ export const runDiplomacy = (state: GameState): { state: GameState; events: Game
   let current = state;
   const events: GameEvent[] = [];
 
-  for (const rival of state.players.filter((p) => p.ai)) {
+  for (const rival of state.players.filter((p) => p.ai && !p.crown)) {
     const relation = relationOf(current, human.id, rival.id);
     if (relation === null) continue;
     const friction = borderFriction(current, human.id, rival.id);
-    current = raiseTension(current, human.id, rival.id, friction * 2 - 1);
+    // Franklin no conselho: a diplomacia acalma os ânimos mais depressa.
+    const calm = human.fathers.includes("franklin") ? 2 : 1;
+    current = raiseTension(current, human.id, rival.id, friction * 2 - calm);
     const updated = relationOf(current, human.id, rival.id);
     if (updated === null) continue;
 

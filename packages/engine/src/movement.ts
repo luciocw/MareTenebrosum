@@ -51,8 +51,10 @@ const stepCost = (state: GameState, unit: Unit, to: Position): number | null => 
   return transportWithSpaceAt(state, unit.owner, to) === null ? null : MOVE_STEP;
 };
 
-const revealFor = (state: GameState, unit: Unit, at: Position): GameState =>
-  revealForPlayer(state, unit.owner, at, UNIT_INFO[unit.kind].sight);
+const revealFor = (state: GameState, unit: Unit, at: Position): GameState => {
+  const deSoto = state.players.find((p) => p.id === unit.owner)?.fathers.includes("deSoto") === true ? 1 : 0;
+  return revealForPlayer(state, unit.owner, at, UNIT_INFO[unit.kind].sight + deSoto);
+};
 
 /**
  * Move uma unidade um passo para um tile vizinho.

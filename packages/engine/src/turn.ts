@@ -1,6 +1,7 @@
 import { runAiTurn } from "./ai.ts";
 import { runDiplomacy } from "./diplomacy.ts";
 import { advanceVoyages } from "./europe.ts";
+import { checkOutcome, progressFathers, runRoyalForces } from "./independence.ts";
 import { recoverMarket, MARKET_RECOVERY_TURNS } from "./market.ts";
 import { moveAlongPath } from "./movement.ts";
 import { runNatives } from "./natives.ts";
@@ -58,12 +59,22 @@ export const endTurn = (state: GameState): GameState => {
   let current = humanColonies.state;
   const events: GameEvent[] = [...humanColonies.events];
 
-  for (const rival of current.players.filter((p) => p.ai && p.id !== human)) {
+  for (const rival of current.players.filter((p) => p.ai && !p.crown && p.id !== human)) {
     const ai = runAiTurn(refreshUnits({ ...current, currentPlayerId: rival.id }, rival.id));
     events.push(...ai.events);
     current = runColonies(ai.state, rival.id).state;
   }
   current = { ...current, currentPlayerId: human };
+
+  // Sinos atraem personagens; depois da declaração, o Rei joga a sua vez.
+  const fathers = progressFathers(current, human, humanColonies.bells);
+  current = fathers.state;
+  events.push(...fathers.events);
+  if (current.players.find((p) => p.id === human)?.independence === "declared") {
+    const royal = runRoyalForces(current, human);
+    current = royal.state;
+    events.push(...royal.events);
+  }
 
   const natives = runNatives(current, current.players.map((p) => p.id));
   const diplomacy = runDiplomacy(natives.state);
@@ -77,6 +88,7 @@ export const endTurn = (state: GameState): GameState => {
       ? { ...voyages.state, players: voyages.state.players.map((p) => ({ ...p, market: recoverMarket(p.market) })) }
       : voyages.state;
   current = { ...current, reports: events.filter((event) => concerns(current, event, human)) };
+  current = { ...current, outcome: current.outcome ?? checkOutcome(current, human) };
 
   return current.units
     .filter((unit) => unit.owner === human && unit.destination !== null && unit.europe === null)

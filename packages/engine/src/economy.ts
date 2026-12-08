@@ -95,7 +95,8 @@ export const BUILDINGS = [
   "furTrader",
   "docks",
   "warehouse",
-  "stockade"
+  "stockade",
+  "printingPress"
 ] as const;
 
 export type BuildingKind = (typeof BUILDINGS)[number];
@@ -108,7 +109,12 @@ export interface BuildingCost {
 }
 
 /** O que sai de um prédio: um bem ou martelos (construção). */
-export type BuildingOutput = Good | "hammers";
+export type BuildingOutput = Good | "hammers" | "bells";
+
+/** Sinos da liberdade que todo paço municipal toca, mesmo vazio. */
+export const BASE_BELLS = 1;
+/** Sinos por colono, acumulados, para que ele se torne rebelde. */
+export const BELLS_PER_REBEL = 200;
 
 export interface BuildingInfo {
   /** Nível com que toda colônia já começa (0 = precisa construir). */
@@ -137,7 +143,16 @@ const workshop = (input: Good, output: BuildingOutput): BuildingInfo => ({
 });
 
 export const BUILDING_INFO: Readonly<Record<BuildingKind, BuildingInfo>> = {
-  townHall: { startLevel: 1, maxLevel: 1, costs: [FREE], workerSlots: 0, input: null, output: null, perWorker: [] },
+  townHall: { startLevel: 1, maxLevel: 1, costs: [FREE], workerSlots: 3, input: null, output: "bells", perWorker: [3] },
+  printingPress: {
+    startLevel: 0,
+    maxLevel: 1,
+    costs: [{ hammers: 52, tools: 20 }],
+    workerSlots: 0,
+    input: null,
+    output: null,
+    perWorker: []
+  },
   carpenter: { ...workshop("lumber", "hammers"), costs: [FREE, { hammers: 52, tools: 0 }] },
   blacksmith: workshop("ore", "tools"),
   armory: {

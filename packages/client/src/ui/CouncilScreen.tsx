@@ -1,0 +1,127 @@
+import {
+  DECLARATION_THRESHOLD,
+  FATHERS,
+  fatherCost,
+  findPlayer,
+  nationRebelPercent,
+  type FatherId,
+  type GameState
+} from "@mare/engine";
+import type { Dispatch } from "react";
+import { portrait } from "../art/goods.ts";
+import { useTranslate } from "../i18n/i18n.tsx";
+import { FATHER_KEYS } from "../i18n/names.ts";
+import type { JournalEntry, UiAction } from "../state/uiReducer.ts";
+import { Journal } from "./Journal.tsx";
+
+interface CouncilScreenProps {
+  readonly game: GameState;
+  readonly confirmDeclare: boolean;
+  readonly journal: readonly JournalEntry[];
+  readonly dispatch: Dispatch<UiAction>;
+}
+
+const Portrait = ({ father }: { readonly father: FatherId }) => (
+  <img className="pixel-icon portrait" src={portrait(FATHERS.indexOf(father))} width={36} height={36} alt="" />
+);
+
+/** Conselho: rebeldia, personagens históricos e a declaração de independência. */
+export const CouncilScreen = ({ game, confirmDeclare, journal, dispatch }: CouncilScreenProps) => {
+  const t = useTranslate();
+  const player = findPlayer(game, game.currentPlayerId);
+  if (player === null) return null;
+  const rebels = nationRebelPercent(game, player.id);
+  const cost = fatherCost(player.fathers.length);
+  const canDeclare = player.independence === "colony" && rebels >= DECLARATION_THRESHOLD;
+
+  return (
+    <div className="colony" role="dialog" aria-label={t("council.title")}>
+      <div className="colony__sheet">
+        <header className="colony__header">
+          <div className="colony__title">
+            <h1>{t("council.title")}</h1>
+            <span className="colony__population">{t("council.rebels", { percent: rebels })}</span>
+          </div>
+          <button type="button" className="ink-button" onClick={() => dispatch({ type: "closeCouncil" })}>
+            {t("colony.back")}
+          </button>
+        </header>
+
+        <Journal entries={journal} className="colony__journal" />
+
+        <div className="colony__columns">
+          <section className="colony__section">
+            <h2>{t("council.next")}</h2>
+            <div className="progress">
+              <span className="progress__bar" aria-hidden="true">
+                <span className="progress__fill" style={{ width: `${Math.min(100, Math.round((player.fatherProgress / cost) * 100))}%` }} />
+              </span>
+              <span className="numeral">{t("council.progress", { bells: player.fatherProgress, cost })}</span>
+            </div>
+            {player.fatherCandidates.length > 0 && <p className="colony__hint">{t("council.choose")}</p>}
+            <ul className="dock">
+              {player.fatherCandidates.map((father) => (
+                <li key={father}>
+                  <button
+                    type="button"
+                    className={`father${player.chosenFather === father ? " father--chosen" : ""}`}
+                    onClick={() => dispatch({ type: "chooseFather", father })}
+                  >
+                    <Portrait father={father} />
+                    <span className="father__text">
+                      <span className="father__name">{t(FATHER_KEYS[father].name)}</span>
+                      <span className="father__bonus">{t(FATHER_KEYS[father].bonus)}</span>
+                    </span>
+                    {player.chosenFather === father && <span className="berth__chosen">{t("council.chosen")}</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="colony__section">
+            <h2>{t("council.members")}</h2>
+            {player.fathers.length === 0 && <p className="colony__hint">{t("council.empty")}</p>}
+            <ul className="dock">
+              {player.fathers.map((father) => (
+                <li key={father} className="father father--member">
+                  <Portrait father={father} />
+                  <span className="father__text">
+                    <span className="father__name">{t(FATHER_KEYS[father].name)}</span>
+                    <span className="father__bonus">{t(FATHER_KEYS[father].bonus)}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="colony__section">
+            <h2>{t("council.declare")}</h2>
+            <p className="colony__hint">{t("council.rebelsHint")}</p>
+            <span className="progress__bar rebels-bar" aria-hidden="true">
+              <span className="progress__fill" style={{ width: `${rebels}%` }} />
+              <span className="rebels-bar__mark" style={{ left: `${DECLARATION_THRESHOLD}%` }} />
+            </span>
+            {player.independence === "declared" ? (
+              <p className="colony__hint colony__hint--active">{t("council.war", { count: player.refRemaining })}</p>
+            ) : confirmDeclare ? (
+              <div className="settlement__confirm">
+                <span>{t("council.declareWarning")}</span>
+                <button type="button" className="wax-seal wax-seal--wide" onClick={() => dispatch({ type: "declareIndependence" })}>
+                  {t("council.confirmDeclare")}
+                </button>
+              </div>
+            ) : (
+              <>
+                <button type="button" className="ink-button ink-button--primary" disabled={!canDeclare} onClick={() => dispatch({ type: "requestDeclare" })}>
+                  {t("council.declare")}
+                </button>
+                {!canDeclare && <p className="colony__hint">{t("council.declareLocked")}</p>}
+              </>
+            )}
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+};

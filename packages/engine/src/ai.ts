@@ -135,7 +135,7 @@ const assignNewcomer = (state: GameState, colony: Colony, unit: Unit): GameState
 };
 
 /** Soldado: em guerra, ataca o inimigo mais próximo; em paz, guarda a colônia mais próxima. */
-const runSoldier = (state: GameState, unit: Unit, events: GameEvent[]): GameState => {
+export const runWarrior = (state: GameState, unit: Unit, events: GameEvent[]): GameState => {
   const enemies = state.players.filter((p) => p.id !== unit.owner && atWar(state, unit.owner, p.id)).map((p) => p.id);
   if (enemies.length > 0) {
     const targets: Position[] = [
@@ -233,7 +233,7 @@ export const runAiTurn = (state: GameState): { state: GameState; events: GameEve
   }
   for (const unit of mine().filter((u) => u.carriedBy === null && u.kind === "soldier")) {
     const live = findUnit(current, unit.id);
-    if (live !== null && live.movesLeft > 0) current = runSoldier(current, live, events);
+    if (live !== null && live.movesLeft > 0) current = runWarrior(current, live, events);
   }
   current = runColoniesAi(current, playerId);
   return { state: recruit(current, playerId), events };

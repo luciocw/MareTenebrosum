@@ -62,6 +62,10 @@ const ICONS: Readonly<Record<BuildingOutput, { readonly rows: readonly string[];
   hammers: {
     rows: [".gggg...", ".ggggg..", ".gggg...", "...b....", "...b....", "...b....", "...b....", "...b...."],
     palette: { g: "#6e5d4b", b: "#9a7048" }
+  },
+  bells: {
+    rows: ["...KK...", "..yyyy..", "..yYyy..", ".yYyyyy.", ".yYyyyy.", "yyyyyyyy", "...KK...", "........"],
+    palette: { y: "#b8892f", Y: "#e2bd5a", K: "#5c4a37" }
   }
 };
 
@@ -79,3 +83,17 @@ export const goldIcon = (): string =>
       K: "#8a6a2a"
     })
   );
+
+const COAT_COLORS = ["#2f4f9a", "#7a1e2c", "#2f6b45", "#5c4a37", "#4a4a52", "#8a5a32", "#b0382a", "#2f8a7e", "#6b4a8a", "#9b6a2a", "#3a5a6a", "#7a6a3a"];
+
+/** Busto genérico de um personagem (original, não é retrato fiel). */
+export const portrait = (index: number): string => {
+  const coat = COAT_COLORS[index % COAT_COLORS.length] ?? "#2f4f9a";
+  return cachedImage(`portrait:${index}`, 12, 12, (paint) =>
+    paintRows(
+      paint,
+      ["....KKKK....", "...KSSSSK...", "...SSSSSS...", "...SKSSKS...", "...SSSSSS...", "....SSSS....", "....wSSw....", "..CCCwwCCC..", ".CCCCwwCCCC.", ".CCCCwwCCCC.", ".CCCCCCCCCC.", ".CCCCCCCCCC."],
+      { K: "#3a2a1c", S: "#d9a47a", C: coat, w: "#f1ead6" }
+    )
+  );
+};
