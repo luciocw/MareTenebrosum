@@ -90,6 +90,12 @@ button {
   font-size: 1.3rem;
 }
 
+.ink-button--primary {
+  background: var(--ink);
+  color: var(--parchment);
+  box-shadow: 2px 2px 0 var(--wax);
+}
+
 .ink-button--small {
   min-height: 36px;
   padding: 0.3rem 0.6rem;
@@ -237,6 +243,13 @@ button {
   border-bottom: 1px solid var(--ink-faint);
   font-style: italic;
   font-size: 1rem;
+  max-height: 6.5rem;
+  overflow-y: auto;
+}
+
+.ledger__journal p {
+  display: inline;
+  margin: 0 0.6rem 0 0;
 }
 
 .ledger__journal-title {
@@ -313,6 +326,351 @@ button {
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
+}
+
+.ledger__cargo-item {
+  display: inline-flex;
+  gap: 0.3rem;
+}
+
+.pixel-icon {
+  image-rendering: pixelated;
+  vertical-align: middle;
+  flex: none;
+}
+
+/* ---------- Tela da colônia: o livro da colônia ---------- */
+
+.colony {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  padding: calc(var(--safe-top) + 0.5rem) 0.5rem calc(var(--safe-bottom) + 0.75rem);
+  background: rgba(43, 33, 24, 0.55);
+  z-index: 10;
+}
+
+.colony__sheet {
+  max-width: 1100px;
+  margin: 0 auto;
+  background: var(--parchment);
+  border: 1px solid var(--ink);
+  outline: 1px solid var(--ink);
+  outline-offset: -6px;
+  box-shadow: 5px 6px 0 rgba(0, 0, 0, 0.45);
+  padding: 0.9rem 1rem 1.2rem;
+}
+
+.colony__header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--ink);
+  padding-bottom: 0.6rem;
+}
+
+.colony__title {
+  flex: 1;
+  min-width: 0;
+}
+
+.colony__title h1 {
+  margin: 0;
+  font-weight: normal;
+  font-size: clamp(1.6rem, 6vw, 2.4rem);
+  line-height: 1;
+}
+
+.colony__population {
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.colony__hint {
+  margin: 0.4rem 0;
+  font-style: italic;
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+}
+
+.colony__hint--active {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  color: var(--wax);
+  font-size: 1rem;
+}
+
+.colony__columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 0.6rem 1.4rem;
+  margin-top: 0.5rem;
+}
+
+.colony__section h2 {
+  margin: 0.4rem 0 0.4rem;
+  font-weight: normal;
+  font-variant: small-caps;
+  letter-spacing: 0.05em;
+  font-size: 1.2rem;
+  border-bottom: 1px solid var(--ink-faint);
+}
+
+/* Terras: a vizinhança 3×3 em pixel art ampliada. */
+.lands {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  max-width: 300px;
+  aspect-ratio: 1;
+  border: 1px solid var(--ink);
+  padding: 3px;
+}
+
+.land {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  padding: 0;
+  background-size: cover;
+  image-rendering: pixelated;
+  outline: 1px solid rgba(43, 33, 24, 0.4);
+}
+
+.land:disabled {
+  cursor: default;
+}
+
+.land--center {
+  outline: 2px solid var(--ink);
+}
+
+.land--picked {
+  outline: 3px solid var(--wax);
+  z-index: 1;
+}
+
+.land--locked::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(233, 220, 190, 0.45);
+}
+
+.land--void {
+  background: var(--parchment-deep);
+}
+
+.land__yield {
+  display: flex;
+  gap: 0.3rem;
+  font-family: var(--font-pixel);
+  font-size: 0.75rem;
+  background: var(--parchment);
+  border: 1px solid var(--ink);
+  padding: 0 0.2rem;
+  line-height: 1.3;
+}
+
+.land__yield span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
+}
+
+.land__lock {
+  position: relative;
+  z-index: 1;
+  font-size: 0.75rem;
+  font-style: italic;
+  background: var(--parchment);
+  padding: 0 0.2rem;
+}
+
+/* Oficinas */
+.workshops {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.workshop {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "name flow" "slots slots";
+  gap: 0.25rem 0.6rem;
+  align-items: center;
+  padding: 0.35rem 0.5rem;
+  border: 1px dashed var(--ink-faint);
+  cursor: pointer;
+}
+
+.workshop:hover {
+  border-style: solid;
+}
+
+.workshop__name {
+  grid-area: name;
+  font-size: 1.05rem;
+}
+
+.workshop__flow {
+  grid-area: flow;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+}
+
+.workshop__slots {
+  grid-area: slots;
+  display: flex;
+  gap: 0.35rem;
+}
+
+.slot {
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--ink-faint);
+  font-size: 0.75rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.token {
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: var(--parchment-deep);
+  border: 1px solid var(--ink);
+}
+
+.token--picked {
+  outline: 3px solid var(--wax);
+  outline-offset: 1px;
+}
+
+/* Armazém em forma de livro-razão. */
+.ledger-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1rem;
+}
+
+.ledger-table th,
+.ledger-table td {
+  padding: 0.15rem 0.4rem;
+  border-bottom: 1px solid rgba(92, 74, 55, 0.18);
+  text-align: right;
+}
+
+.ledger-table th[scope="row"],
+.ledger-table thead th:first-child {
+  text-align: left;
+  font-weight: normal;
+}
+
+.ledger-table thead th {
+  font-weight: normal;
+  font-variant: small-caps;
+  color: var(--ink-soft);
+}
+
+.ledger-table__loss {
+  color: var(--wax);
+}
+
+/* Obra */
+.progress {
+  display: grid;
+  gap: 0.3rem;
+  margin-bottom: 0.5rem;
+}
+
+.progress__name {
+  font-size: 1.1rem;
+}
+
+.progress__bar {
+  display: block;
+  height: 12px;
+  border: 1px solid var(--ink);
+  background: var(--parchment-deep);
+}
+
+.progress__fill {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, var(--ink) 0 6px, var(--ink-soft) 6px 8px);
+}
+
+.projects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.project {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  padding: 0.35rem 0.55rem;
+  background: transparent;
+  border: 1px dashed var(--ink-faint);
+  border-radius: 2px;
+  text-align: left;
+}
+
+.project--chosen {
+  border: 1px solid var(--ink);
+  background: var(--parchment-deep);
+}
+
+.project__cost {
+  font-size: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+/* Cais */
+.dock {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.dock__row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.dock__cargo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding-left: 0.4rem;
+  border-left: 1px solid var(--ink-faint);
 }
 
 /* ---------- Mesa do capitão (nova partida) ---------- */
@@ -477,7 +835,13 @@ button {
     font-size: 0.9rem;
   }
 
-  .ledger__cargo .ink-button--small {
+  .ledger__cargo .ink-button--primary {
+  background: var(--ink);
+  color: var(--parchment);
+  box-shadow: 2px 2px 0 var(--wax);
+}
+
+.ink-button--small {
     min-height: 32px;
     font-size: 0.85rem;
     padding: 0.2rem 0.45rem;

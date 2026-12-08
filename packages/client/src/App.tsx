@@ -1,8 +1,9 @@
-import { findPlayer, findUnit } from "@mare/engine";
+import { findColony, findPlayer, findUnit } from "@mare/engine";
 import { useCallback, useEffect, useReducer, useState } from "react";
 import { MapView } from "./map/MapView.tsx";
 import { clearAutosave, loadAutosave, writeAutosave } from "./state/storage.ts";
 import { initialUiState, uiReducer } from "./state/uiReducer.ts";
+import { ColonyScreen } from "./ui/ColonyScreen.tsx";
 import { NewGameScreen } from "./ui/NewGameScreen.tsx";
 import { OrdersPanel } from "./ui/OrdersPanel.tsx";
 import { TopBar } from "./ui/TopBar.tsx";
@@ -37,6 +38,10 @@ export const App = () => {
   useEffect(() => {
     if (ui.game === null) return;
     const onKey = (event: KeyboardEvent): void => {
+      if (event.code === "Escape") {
+        dispatch({ type: "closeColony" });
+        return;
+      }
       const step = KEY_STEPS[event.code];
       if (step !== undefined) {
         event.preventDefault();
@@ -75,6 +80,7 @@ export const App = () => {
   const game = ui.game;
   const player = findPlayer(game, game.currentPlayerId);
   const selected = ui.selectedUnitId === null ? null : findUnit(game, ui.selectedUnitId);
+  const openColony = ui.openColonyId === null ? null : findColony(game, ui.openColonyId);
 
   return (
     <div className="game">
@@ -95,16 +101,8 @@ export const App = () => {
           dispatch({ type: "abandonGame" });
         }}
       />
-      <OrdersPanel
-        game={game}
-        selected={selected}
-        journal={ui.journal}
-        onSelect={(unitId) => dispatch({ type: "select", unitId })}
-        onNext={() => dispatch({ type: "nextUnit" })}
-        onSkip={() => dispatch({ type: "skipUnit" })}
-        onCancelOrder={() => dispatch({ type: "cancelOrder" })}
-        onEndTurn={() => dispatch({ type: "endTurn" })}
-      />
+      <OrdersPanel game={game} selected={selected} journal={ui.journal} dispatch={dispatch} />
+      {openColony !== null && <ColonyScreen game={game} colony={openColony} pickId={ui.colonyPickId} dispatch={dispatch} />}
     </div>
   );
 };

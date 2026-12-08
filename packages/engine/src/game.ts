@@ -28,7 +28,7 @@ export const createGame = (options: NewGameOptions): GameState => {
   });
 
   const initial: GameState = {
-    version: 1,
+    version: 2,
     seed: options.seed,
     turn: 1,
     year: START_YEAR,
@@ -36,7 +36,10 @@ export const createGame = (options: NewGameOptions): GameState => {
     players: [{ id: HUMAN_PLAYER_ID, nation: options.nation, explored: emptyExplored(map) }],
     currentPlayerId: HUMAN_PLAYER_ID,
     units: [],
-    nextUnitId: 1
+    nextUnitId: 1,
+    colonies: [],
+    nextColonyId: 1,
+    reports: []
   };
 
   const start = startingSeaPosition(map);

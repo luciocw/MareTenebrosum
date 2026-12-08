@@ -1,3 +1,4 @@
+import { colonyAt, isCoastal } from "./colony.ts";
 import { isExplored, revealForPlayer } from "./fog.ts";
 import { chebyshevDistance, inBounds, isAdjacent, isWaterAt, neighbors, samePosition, terrainAt, tileIndex } from "./map.ts";
 import { MOVE_STEP, TERRAIN_INFO, UNIT_INFO } from "./rules.ts";
@@ -12,11 +13,19 @@ export type MoveError =
   | "not-adjacent"
   | "impassable"
   | "no-transport"
-  | "no-path";
+  | "no-path"
+  | "not-in-port"
+  | "busy";
 
 export type MoveResult = { readonly ok: true; readonly state: GameState } | { readonly ok: false; readonly error: MoveError };
 
 const fail = (error: MoveError): MoveResult => ({ ok: false, error });
+
+/** O tile tem uma colônia litorânea do jogador, onde navios atracam. */
+export const isFriendlyPort = (state: GameState, owner: string, position: Position): boolean => {
+  const colony = colonyAt(state, position);
+  return colony !== null && colony.owner === owner && isCoastal(state, colony);
+};
 
 /** Custo para uma unidade entrar num tile vizinho, ou null se não pode. */
 const stepCost = (state: GameState, unit: Unit, to: Position): number | null => {
@@ -25,7 +34,7 @@ const stepCost = (state: GameState, unit: Unit, to: Position): number | null => 
   const toWater = TERRAIN_INFO[terrain].isWater;
   const domain = UNIT_INFO[unit.kind].domain;
 
-  if (domain === "sea") return toWater ? MOVE_STEP : null;
+  if (domain === "sea") return toWater || isFriendlyPort(state, unit.owner, to) ? MOVE_STEP : null;
   if (!toWater) return TERRAIN_INFO[terrain].moveCost;
   // Unidade de terra só entra na água embarcando num navio.
   return transportWithSpaceAt(state, unit.owner, to) === null ? null : MOVE_STEP;
@@ -45,6 +54,7 @@ export const moveUnit = (state: GameState, unitId: string, to: Position): MoveRe
   const unit = findUnit(state, unitId);
   if (unit === null) return fail("unit-not-found");
   if (unit.owner !== state.currentPlayerId) return fail("not-your-unit");
+  if (unit.work !== null) return fail("busy");
   if (unit.movesLeft <= 0) return fail("no-moves-left");
   if (!inBounds(state.map, to)) return fail("out-of-bounds");
   if (!isAdjacent(unit.position, to)) return fail("not-adjacent");
@@ -53,7 +63,7 @@ export const moveUnit = (state: GameState, unitId: string, to: Position): MoveRe
   const toWater = isWaterAt(state.map, to);
 
   if (domain === "sea") {
-    if (!toWater) return fail("impassable");
+    if (!toWater && !isFriendlyPort(state, unit.owner, to)) return fail("impassable");
     const moved = replaceUnit(state, unit.id, (u) => ({ ...u, position: to, movesLeft: Math.max(0, u.movesLeft - MOVE_STEP) }));
     const withCargo = cargoOf(moved, unit.id).reduce(
       (acc, cargo) => replaceUnit(acc, cargo.id, (c) => ({ ...c, position: to })),
@@ -203,6 +213,31 @@ export const moveAlongPath = (state: GameState, unitId: string, to: Position): M
     ok: true,
     state: replaceUnit(current, unitId, (u) => ({ ...u, destination: arrived ? null : to }))
   };
+};
+
+/** Unidade de terra no porto sobe num navio atracado no mesmo tile. */
+export const boardShip = (state: GameState, unitId: string, shipId: string): MoveResult => {
+  const unit = findUnit(state, unitId);
+  const ship = findUnit(state, shipId);
+  if (unit === null || ship === null) return fail("unit-not-found");
+  if (unit.owner !== state.currentPlayerId || ship.owner !== unit.owner) return fail("not-your-unit");
+  if (unit.work !== null) return fail("busy");
+  if (UNIT_INFO[unit.kind].domain !== "land" || unit.carriedBy !== null) return fail("impassable");
+  if (!samePosition(unit.position, ship.position)) return fail("not-adjacent");
+  if (UNIT_INFO[ship.kind].cargoSlots <= cargoOf(state, ship.id).length) return fail("no-transport");
+  return {
+    ok: true,
+    state: replaceUnit(state, unit.id, (u) => ({ ...u, carriedBy: ship.id, movesLeft: 0, destination: null }))
+  };
+};
+
+/** Desce do navio quando ele está atracado numa colônia. */
+export const unloadUnit = (state: GameState, unitId: string): MoveResult => {
+  const unit = findUnit(state, unitId);
+  if (unit === null) return fail("unit-not-found");
+  if (unit.owner !== state.currentPlayerId) return fail("not-your-unit");
+  if (unit.carriedBy === null || isWaterAt(state.map, unit.position)) return fail("not-in-port");
+  return { ok: true, state: replaceUnit(state, unit.id, (u) => ({ ...u, carriedBy: null, movesLeft: 0 })) };
 };
 
 /** Cancela qualquer ordem de movimento da unidade. */

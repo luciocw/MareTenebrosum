@@ -1,0 +1,191 @@
+import { findColony, replaceColony, workersOf } from "./colony.ts";
+import {
+  addAmounts,
+  amountOf,
+  BUILDING_INFO,
+  buildingLevel,
+  FOOD_PER_COLONIST,
+  GOODS,
+  goodAmount,
+  GROWTH_FOOD,
+  MAX_IDLE_HAMMERS,
+  nextLevelCost,
+  PRODUCTION_ORDER,
+  storageCapacity,
+  tileGoods,
+  tileYield,
+  withLevel,
+  type BuildingKind,
+  type Good,
+  type GoodAmounts
+} from "./economy.ts";
+import { terrainAt } from "./map.ts";
+import type { Colony, GameEvent, GameState, PlayerId } from "./types.ts";
+import { addUnit } from "./units.ts";
+
+export interface BuildingProduction {
+  readonly building: BuildingKind;
+  readonly workers: number;
+  readonly consumed: number;
+  readonly produced: number;
+}
+
+export interface ColonyProduction {
+  /** O que o tile da colônia produz sozinho, sem colono. */
+  readonly center: GoodAmounts;
+  /** Tudo o que os tiles produzem (centro + colonos). */
+  readonly harvested: GoodAmounts;
+  readonly buildings: readonly BuildingProduction[];
+  readonly foodEaten: number;
+  readonly hammers: number;
+  /** Variação final do armazém neste turno (sem contar estrago). */
+  readonly net: GoodAmounts;
+}
+
+/** O tile da colônia produz comida (+1) e o melhor bem secundário, sem colono. */
+export const centerProduction = (state: GameState, colony: Colony): GoodAmounts => {
+  const terrain = terrainAt(state.map, colony.position);
+  if (terrain === null) return {};
+  const food = tileYield(terrain, "food");
+  const secondary = tileGoods(terrain)
+    .filter((good) => good !== "food")
+    .reduce<Good | null>((best, good) => (best === null || tileYield(terrain, good) > tileYield(terrain, best) ? good : best), null);
+  const result: Partial<Record<Good, number>> = {};
+  if (food > 0) result.food = food + 1;
+  if (secondary !== null) result[secondary] = tileYield(terrain, secondary);
+  return result;
+};
+
+/** Calcula, sem alterar nada, o que a colônia produz e consome neste turno. */
+export const colonyProduction = (state: GameState, colony: Colony): ColonyProduction => {
+  const workers = workersOf(state, colony.id);
+  const center = centerProduction(state, colony);
+
+  let harvested: GoodAmounts = center;
+  for (const worker of workers) {
+    const job = worker.work?.job;
+    if (job === undefined || job.kind !== "tile") continue;
+    const terrain = terrainAt(state.map, job.position);
+    if (terrain === null) continue;
+    harvested = addAmounts(harvested, goodAmount(job.good, tileYield(terrain, job.good)));
+  }
+
+  const foodEaten = workers.length * FOOD_PER_COLONIST;
+  let made: GoodAmounts = {};
+  let used: GoodAmounts = {};
+  let hammers = 0;
+  const buildings: BuildingProduction[] = [];
+
+  for (const building of PRODUCTION_ORDER) {
+    const info = BUILDING_INFO[building];
+    const level = buildingLevel(colony.buildings, building);
+    const count = workers.filter((w) => w.work?.job.kind === "building" && w.work.job.building === building).length;
+    if (count === 0 || level === 0 || info.input === null || info.output === null) continue;
+
+    const capacity = count * (info.perWorker[level - 1] ?? 0);
+    const available =
+      amountOf(colony.storage, info.input) + amountOf(harvested, info.input) + amountOf(made, info.input) - amountOf(used, info.input);
+    const consumed = Math.max(0, Math.min(capacity, available));
+    used = addAmounts(used, goodAmount(info.input, consumed));
+    if (info.output === "hammers") hammers += consumed;
+    else made = addAmounts(made, goodAmount(info.output, consumed));
+    buildings.push({ building, workers: count, consumed, produced: consumed });
+  }
+
+  const net = addAmounts(addAmounts(addAmounts(harvested, made), used, -1), { food: foodEaten }, -1);
+  return { center, harvested, buildings, foodEaten, hammers, net };
+};
+
+interface ColonyTurn {
+  readonly state: GameState;
+  readonly events: readonly GameEvent[];
+}
+
+const advanceConstruction = (colony: Colony, hammers: number): { colony: Colony; events: GameEvent[] } => {
+  const total = colony.hammers + hammers;
+  if (colony.construction === null) {
+    return { colony: { ...colony, hammers: Math.min(total, MAX_IDLE_HAMMERS) }, events: [] };
+  }
+  const building = colony.construction;
+  const cost = nextLevelCost(colony.buildings, building);
+  if (cost === null) return { colony: { ...colony, construction: null, hammers: total }, events: [] };
+  if (total < cost.hammers) return { colony: { ...colony, hammers: total }, events: [] };
+
+  if (amountOf(colony.storage, "tools") < cost.tools) {
+    return {
+      colony: { ...colony, hammers: total },
+      events: [{ kind: "constructionNeedsTools", colonyId: colony.id, building, tools: cost.tools }]
+    };
+  }
+
+  const level = buildingLevel(colony.buildings, building) + 1;
+  return {
+    colony: {
+      ...colony,
+      buildings: withLevel(colony.buildings, building, level),
+      storage: addAmounts(colony.storage, { tools: cost.tools }, -1),
+      construction: null,
+      hammers: total - cost.hammers
+    },
+    events: [{ kind: "buildingCompleted", colonyId: colony.id, building, level }]
+  };
+};
+
+/** Um turno de uma colônia: produz, constrói, cresce ou passa fome, estraga o excedente. */
+const runColony = (state: GameState, colonyId: string): ColonyTurn => {
+  const colony = findColony(state, colonyId);
+  if (colony === null) return { state, events: [] };
+  const production = colonyProduction(state, colony);
+  const events: GameEvent[] = [];
+
+  const stocked: Colony = { ...colony, storage: addAmounts(colony.storage, production.net) };
+  const built = advanceConstruction(stocked, production.hammers);
+  events.push(...built.events);
+  let current = replaceColony(state, colony.id, () => built.colony);
+
+  const food = amountOf(built.colony.storage, "food");
+  if (food < 0) {
+    // Fome: um colono morre e o estoque de comida zera.
+    const victim = workersOf(current, colony.id).at(-1);
+    current = replaceColony(current, colony.id, (c) => ({ ...c, storage: addAmounts(c.storage, { food: -food }) }));
+    if (victim !== undefined) {
+      current = { ...current, units: current.units.filter((u) => u.id !== victim.id) };
+      events.push({ kind: "colonistStarved", colonyId: colony.id });
+    }
+  } else if (food >= GROWTH_FOOD) {
+    current = replaceColony(current, colony.id, (c) => ({ ...c, storage: addAmounts(c.storage, { food: -GROWTH_FOOD }) }));
+    const born = addUnit(current, { kind: "colonist", owner: colony.owner, position: colony.position });
+    current = born.state;
+    events.push({ kind: "colonyGrew", colonyId: colony.id, unitId: born.unitId });
+  }
+
+  // O que passa da capacidade do armazém se perde (comida não conta).
+  const capacity = storageCapacity(built.colony.buildings);
+  const afterGrowth = findColony(current, colony.id);
+  if (afterGrowth !== null) {
+    let storage = afterGrowth.storage;
+    for (const good of GOODS) {
+      if (good === "food") continue;
+      const excess = amountOf(storage, good) - capacity;
+      if (excess <= 0) continue;
+      storage = addAmounts(storage, goodAmount(good, -excess));
+      events.push({ kind: "goodsSpoiled", colonyId: colony.id, good, amount: excess });
+    }
+    current = replaceColony(current, colony.id, (c) => ({ ...c, storage }));
+  }
+
+  return { state: current, events };
+};
+
+/** Roda todas as colônias de um jogador. */
+export const runColonies = (state: GameState, playerId: PlayerId): ColonyTurn =>
+  state.colonies
+    .filter((colony) => colony.owner === playerId)
+    .reduce<ColonyTurn>(
+      (acc, colony) => {
+        const result = runColony(acc.state, colony.id);
+        return { state: result.state, events: [...acc.events, ...result.events] };
+      },
+      { state, events: [] }
+    );
+

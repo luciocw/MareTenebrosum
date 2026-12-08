@@ -9,9 +9,9 @@ import {
   type Position,
   type Unit
 } from "@mare/engine";
-import { Application, Container, Graphics, Sprite } from "pixi.js";
+import { Application, Container, Graphics, Sprite, Text } from "pixi.js";
 import { PALETTE, toPixiColor } from "./palette.ts";
-import { hash, parchmentTexture, terrainTexture, TERRAIN_VARIANTS, TILE, unitTexture } from "./textures.ts";
+import { colonyTexture, hash, parchmentTexture, terrainTexture, TERRAIN_VARIANTS, TILE, unitTexture } from "./textures.ts";
 
 export interface RenderInput {
   readonly game: GameState;
@@ -57,6 +57,7 @@ export class MapRenderer {
   private readonly decor = new Graphics();
   private readonly ink = new Graphics();
   private readonly pathLayer = new Graphics();
+  private readonly colonyLayer = new Container();
   private readonly unitLayer = new Container();
   private readonly selection = new Graphics();
 
@@ -74,7 +75,16 @@ export class MapRenderer {
     private readonly app: Application,
     private readonly options: MapRendererOptions
   ) {
-    this.world.addChild(this.terrainLayer, this.fogLayer, this.decor, this.ink, this.pathLayer, this.unitLayer, this.selection);
+    this.world.addChild(
+      this.terrainLayer,
+      this.fogLayer,
+      this.decor,
+      this.ink,
+      this.pathLayer,
+      this.colonyLayer,
+      this.unitLayer,
+      this.selection
+    );
     this.world.scale.set(this.zoom);
     app.stage.addChild(this.world);
 
@@ -130,6 +140,7 @@ export class MapRenderer {
       this.buildMap(game);
     }
     this.drawFogAndInk(game);
+    this.drawColonies(game);
     this.drawUnits(game);
     this.drawSelection(input);
   }
@@ -263,12 +274,32 @@ export class MapRenderer {
     if (forEachExploredEdge((_x, _y, nx, ny) => !isKnown(nx, ny), 0)) g.fill({ color: INK, alpha: 0.45 });
   }
 
+  private drawColonies(game: GameState): void {
+    this.colonyLayer.removeChildren().forEach((child) => child.destroy());
+    for (const colony of game.colonies) {
+      const nation = findPlayer(game, colony.owner)?.nation ?? "portugal";
+      const sprite = new Sprite(colonyTexture(nation));
+      sprite.position.set(colony.position.x * TILE, colony.position.y * TILE);
+      this.colonyLayer.addChild(sprite);
+
+      // Nome escrito a tinta sob a vila, como numa carta.
+      const label = new Text({
+        text: colony.name,
+        style: { fontFamily: "IM Fell English, Georgia, serif", fontSize: 7, fill: INK, fontStyle: "italic" },
+        resolution: 8
+      });
+      label.anchor.set(0.5, 0);
+      label.position.set(colony.position.x * TILE + TILE / 2, colony.position.y * TILE + TILE - 2);
+      this.colonyLayer.addChild(label);
+    }
+  }
+
   private drawUnits(game: GameState): void {
     this.unitLayer.removeChildren().forEach((child) => child.destroy());
     const nationOf = (owner: string): NationId => findPlayer(game, owner)?.nation ?? "portugal";
     const stacks = new Map<string, Unit[]>();
     for (const unit of game.units) {
-      if (unit.carriedBy !== null) continue;
+      if (unit.carriedBy !== null || unit.work !== null) continue;
       const key = `${unit.position.x},${unit.position.y}`;
       stacks.set(key, [...(stacks.get(key) ?? []), unit]);
     }
