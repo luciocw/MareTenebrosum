@@ -1,0 +1,285 @@
+# Mare Tenebrosum — Documento de Design do Jogo (GDD)
+
+Versão de 8 de dezembro de 2026. A versão editável e mais atual deste documento fica no Claude Docs; este arquivo é a cópia de referência para o desenvolvimento.
+
+## Visão geral
+
+Um jogo de estratégia por turnos sobre fundar colônias, construir uma economia e conquistar a independência da metrópole, com visual retrô em pixel art e interface pensada para o celular.
+
+**Pitch:** você parte da Europa com um navio e um punhado de colonos. Explora uma costa desconhecida, funda vilas, negocia com os povos nativos, enriquece com o comércio e, quando a colônia estiver forte o bastante, rompe com o Rei.
+
+**Pilares de design**
+
+- **Economia que se sente nas mãos:** cada recurso vem de um colono trabalhando num lugar visível, e cada venda mexe no preço.
+- **Exploração com descoberta real:** o mapa começa em branco e vai sendo desenhado conforme você avança.
+- **Tensão crescente com a metrópole:** impostos sobem, a liberdade cresce, e o jogo termina numa guerra pela independência.
+- **Partidas que cabem no dia:** turnos curtos, save automático e boa jogabilidade com uma mão.
+
+**Público:** fãs de estratégia por turnos (Civilization, Polytopia, Colonization) e jogadores casuais que gostam de construir e gerenciar.
+
+**Plataformas:** mobile primeiro (iOS e Android), com versão desktop (Steam) e web.
+
+## Inspiração e diferencial
+
+O jogo herda a estrutura do Sid Meier's Colonization (MicroProse, 1994) e se diferencia pelo escopo, pelas nações e pela apresentação.
+
+| Herda do original | Próprio deste jogo |
+| --- | --- |
+| Colônias com gestão de colonos e prédios | Portugal e Vikings como nações jogáveis |
+| Cadeia matéria-prima → manufatura → venda | Campanhas na África e na Oceania, além das Américas |
+| Mercado europeu com preços dinâmicos | Mapa como carta náutica que se desenha ao explorar |
+| Impostos, boicotes e Rei hostil | Interface feita de objetos da época (livro-razão, diário, selos) |
+| Sinos da liberdade e guerra de independência | Mobile primeiro, partidas curtas |
+
+**Propriedade intelectual:** mecânicas de jogo não têm proteção autoral; nome, textos, arte, música e ícones têm. Regra do projeto: nenhum nome, sprite, som ou texto copiado do original.
+
+## Campanhas e épocas
+
+Cada continente é uma campanha separada, com mapa, época e elenco próprios. O lançamento traz só as Américas; os demais chegam como expansões.
+
+| Campanha | Época | Premissa | Lançamento |
+| --- | --- | --- | --- |
+| Américas | 1492–1800 | A campanha principal, mais próxima do original | Versão 1.0 |
+| Vinland | por volta do ano 1000 | História alternativa: e se os nórdicos tivessem ficado? | Expansão 1 |
+| Oceania | 1770–1900 | Ilhas, navegação longa e isolamento | Expansão 2 |
+| África | 1450–1900 | Feitorias costeiras e interior difícil de penetrar | Expansão 3, depois de definido o tom (ver Temas sensíveis) |
+
+**Mapas:** gerados aleatoriamente a partir de regras do continente (clima, relevo, recursos), com opção de um mapa "histórico" aproximado em cada campanha.
+
+**Fim de partida:** independência vencida, derrota para a força expedicionária, ou limite de anos atingido (vitória por pontuação).
+
+## Nações colonizadoras
+
+Cada nação tem um bônus que muda o jeito de jogar. Os valores abaixo são propostas iniciais para testar e equilibrar.
+
+| Nação | Campanhas | Bônus proposto | Estilo |
+| --- | --- | --- | --- |
+| Portugal | Américas, África | Navios mais rápidos e feitorias costeiras baratas | Comércio marítimo |
+| Espanha | Américas, Oceania | Conquistadores fortes contra cidades nativas | Militar |
+| Inglaterra | Todas menos Vinland | Imigração mais rápida | Crescimento populacional |
+| França | Todas menos Vinland | Relações melhores com nativos | Diplomacia |
+| Holanda | Todas menos Vinland | Mercado europeu cai mais devagar | Mercantil |
+| Nórdicos (Vikings) | Vinland | Unidades resistentes ao frio e ataques costeiros | Exploração agressiva |
+| Suécia, Dinamarca, Brandemburgo | Nações menores (IA) | — | Rivais secundários |
+
+Na campanha das Américas, as cinco primeiras são jogáveis desde a versão 1.0.
+
+## Povos nativos
+
+Os povos nativos são sociedades com cultura e reação próprias, não obstáculos genéricos. Cada um tem um temperamento, uma especialidade que ensina aos colonos e uma atitude que muda com as ações do jogador.
+
+| Campanha | Exemplos de povos |
+| --- | --- |
+| Américas | Tupi, Guarani, Astecas, Incas, Iroqueses, Sioux |
+| Vinland | Povos do nordeste da América do Norte |
+| África | Kongo, Ashanti, Zulu, Iorubá |
+| Oceania | Aborígenes australianos, Māori |
+
+**Interações:** comércio, ensino de ofícios, presentes, tratados de terra, missões e conflito.
+
+**Atitude:** um medidor por povo, de amigável a hostil. Cai com ocupação de terras e ataques; sobe com comércio justo e presentes.
+
+**Pesquisa:** nomes, culturas e representação visual precisam de pesquisa e, idealmente, de revisão por alguém dessas comunidades antes da publicação.
+
+## Loop principal de jogo
+
+```mermaid
+flowchart LR
+    Explorar["Explorar<br/><small>revela costa e interior</small>"] --> Fundar["Fundar colônias<br/><small>colonos em terras e prédios</small>"]
+    Fundar --> Produzir["Produzir<br/><small>matéria-prima → manufatura</small>"]
+    Produzir --> Comerciar["Comerciar<br/><small>Europa, nativos e rivais</small>"]
+    Comerciar -- lucro reinvestido --> Explorar
+    Produzir --> Sinos["Sinos da liberdade<br/><small>rebeldia acima de 50%</small>"]
+    Sinos --> Independencia["Declarar independência<br/><small>o Rei manda suas tropas</small>"]
+    Independencia --> Guerra["Guerra final<br/><small>vencer = nova nação</small>"]
+```
+
+O ciclo econômico (explorar, fundar, produzir, comerciar) se repete a cada turno e financia a expansão. Em paralelo, a produção de sinos acumula liberdade até permitir a ruptura com o Rei, que leva à guerra final.
+
+## Mecânicas
+
+### Mapa
+
+- Grade de tiles quadrados vista de cima, com terrenos (campo, floresta, montanha, pântano, deserto, tundra), rios, costa e oceano.
+- Recursos especiais em alguns tiles (minas de prata, cardumes, caça abundante).
+- Névoa de guerra: o desconhecido aparece como pergaminho em branco.
+- Movimento por pontos; rios e estradas aceleram, florestas e montanhas atrasam.
+
+### Colônias
+
+- Fundadas por qualquer colono num tile livre.
+- Cada colono trabalha num tile em volta (produz matéria-prima) ou num prédio (transforma ou gera sinos, cruzes, ferramentas).
+- Prédios evoluem em níveis (casa → oficina → fábrica) e custam martelos e ferramentas.
+- Comida sustenta a população; excedente gera novos colonos.
+- Armazém com capacidade limitada; o excesso estraga.
+
+### Economia e cadeia produtiva
+
+| Matéria-prima | Manufatura | Prédio |
+| --- | --- | --- |
+| Cana-de-açúcar | Rum | Destilaria |
+| Tabaco | Charutos | Tabacaria |
+| Algodão | Tecido | Tecelagem |
+| Peles | Casacos | Peleteria |
+| Minério | Ferramentas → Mosquetes | Ferraria → Arsenal |
+| Madeira | Martelos (construção) | Carpintaria |
+| Pau-brasil | Corante | Tinturaria (exclusivo de Portugal) |
+
+### Mercado europeu
+
+- Compra e venda no porto da metrópole, levadas por navio.
+- Preços caem quando você vende muito e sobem quando compra; rivais também movem o mercado.
+- Imposto sobre cada venda, definido pelo Rei.
+- Comerciar direto com nativos ou rivais é uma alternativa ao porto europeu.
+
+### Unidades
+
+- **Colonos:** livres, servos contratados e especialistas (fazendeiro, pescador, lenhador, minerador, ferreiro, estadista, pregador).
+- **Especialização:** em escolas, com nativos, ou trabalhando muito tempo na mesma função.
+- **Militares:** soldados, dragões (cavalaria) e artilharia; um colono vira soldado ao receber mosquetes.
+- **Batedores e pioneiros:** exploram ruínas e constroem estradas, fazendas e desmatam.
+- **Transporte:** caravelas, galeões, fragatas (combate) e carroças.
+
+### Metrópole e o Rei
+
+- Imigração: cruzes (geradas por igrejas) trazem colonos da Europa.
+- O Rei aumenta impostos ao longo do tempo. Recusar um aumento boicota aquele produto até pagar uma multa.
+- O Rei reforça a força expedicionária conforme a colônia cresce.
+- Eventos: guerras na Europa arrastam a colônia, pedidos de ouro, favores.
+
+### Independência
+
+- Sinos da liberdade aumentam o percentual de rebeldes em cada colônia.
+- Com mais de 50% de apoio total, a independência pode ser declarada.
+- O Rei envia a força expedicionária; vence quem controlar as colônias ao fim da guerra.
+- Colônias com alto apoio dão bônus de combate aos defensores.
+
+### Personagens históricos
+
+- Os sinos também atraem personagens, que entram no "conselho" da colônia e dão bônus permanentes.
+- Cada campanha tem seu elenco, incluindo figuras locais (por exemplo, nas Américas portuguesas: um jesuíta, um bandeirante, um senhor de engenho).
+- Escolha entre dois ou três candidatos por vez, para criar decisões.
+
+## Temas sensíveis e tom
+
+O jogo trata a colonização como história com custo humano, sem celebrar nem caricaturar. O tom é de jogo de estratégia sério, com momentos de humor nos eventos e nas cartas do Rei.
+
+- **Escravidão e tráfico:** não vira mecânica de lucro jogável. A decisão de como reconhecê-la (texto histórico, eventos, consequências) precisa estar fechada antes da campanha da África.
+- **Nativos:** retratados com agenda própria, capazes de vencer, negociar e resistir; sem estereótipos visuais.
+- **Religião:** missões e cruzes funcionam como mecânica, sem julgamento de crenças.
+- **Classificação etária:** mirar 12+ nas lojas (violência leve e estilizada).
+
+## Direção de arte e UX
+
+O conceito visual é **"o mapa é uma carta náutica viva"**: pixel art retrô com acabamento de manuscrito de época, e nenhum elemento com cara de app genérico.
+
+### Primeiro contato
+
+- A partida abre com o navio atravessando a neblina; a costa surge desenhada a tinta, traço por traço.
+- O desconhecido é pergaminho em branco, com rosa dos ventos, monstros marinhos e anotações nas bordas.
+- O menu inicial é a mesa do capitão: carta aberta, bússola, livro-razão e lacre.
+
+### Interface como objetos de época
+
+| Tela | Objeto |
+| --- | --- |
+| Economia e mercado | Livro-razão com colunas à mão |
+| Eventos e histórico | Diário de bordo |
+| Tratados e diplomacia | Pergaminho com selo de cera |
+| Mensagens do Rei | Carta com caligrafia e brasão |
+| Conselho de personagens | Retratos em pixel art pendurados |
+
+### Estilo visual
+
+- Pixel art em baixa resolução (base 320×180, ampliada sem borrão), paleta limitada por campanha.
+- Toques modernos: mar animado, ciclo de dia e noite, clima e estações, luz suave nas vilas à noite.
+- Colônia como diorama: a vila em pixel art com os colonos trabalhando de verdade; tocar num colono abre suas opções.
+- Tipografia: uma fonte pixel para números e uma fonte de estilo manuscrito ou xilogravura para títulos.
+- Proibido: cartões arredondados, degradês, vidro fosco, ícones genéricos de biblioteca.
+
+### UX mobile-first
+
+- Jogável com uma mão: tocar seleciona, arrastar move, segurar abre detalhes.
+- Turno rápido: botão "próxima unidade" e fim de turno sempre no polegar.
+- Save automático a cada turno; retomar a partida em um toque.
+- No desktop, a mesma interface ganha atalhos de teclado, mouse e tela mais ampla.
+- Tutorial embutido na primeira partida, contado pelo diário de bordo, sem telas de texto longas.
+
+**Arte final:** a definição do estilo por um pixel artist humano fica para depois do protótipo jogável; até lá, assets provisórios.
+
+## Som e música
+
+- Trilha em estilo chiptune com instrumentos de época (alaúde, flauta, percussão), com um tema por campanha.
+- A música muda de humor conforme o momento: exploração, paz, guerra, independência.
+- Efeitos curtos e reconhecíveis: pena riscando papel, moedas, sino, canhão, ondas.
+- Ambiente sonoro no mapa: mar, floresta e vila, variando com o zoom.
+
+## IA
+
+A IA começa com regras simples e legíveis ("se acontece X, faz Y") e ganha camadas conforme os testes mostram onde está fraca. É a parte de maior risco do projeto.
+
+| Agente | O que decide | Versão inicial |
+| --- | --- | --- |
+| Potências rivais | Onde fundar colônias, o que produzir, quando comerciar e guerrear | Prioridades fixas por nação (ex.: Espanha expande e ataca, Holanda comercia) |
+| Povos nativos | Comerciar, ensinar, exigir, atacar | Medidor de atitude + gatilhos por evento |
+| O Rei | Impostos, eventos, tamanho da força expedicionária | Regras ligadas à riqueza e ao tamanho do jogador |
+
+**Níveis de dificuldade:** ajustam bônus da IA, impostos e força expedicionária, não a inteligência em si.
+
+**Teste automatizado:** partidas IA contra IA rodando sem gráficos, milhares de vezes, para medir equilíbrio da economia e das nações.
+
+## Tecnologia, plataformas e infraestrutura
+
+Um único código em TypeScript gera as versões web, mobile e desktop, e o jogo funciona inteiro offline, sem servidor próprio.
+
+| Camada | Escolha proposta |
+| --- | --- |
+| Linguagem | TypeScript com tipagem estrita |
+| Motor de regras | Módulo puro, sem gráficos: estado do jogo + regras + IA, testável isoladamente |
+| Renderização do mapa | PixiJS (ou Phaser), em WebGL |
+| Interface (painéis, menus) | React |
+| Mobile | Capacitor (iOS e Android) |
+| Desktop | Tauri (Steam: Windows, macOS, Linux) |
+| Save | Local, em JSON versionado |
+| Save na nuvem | Game Center, Google Play Games e Steam Cloud |
+| Testes | Unitários no motor de regras + simulações IA contra IA |
+
+**Servidor, banco de dados e login:** não são necessários no lançamento. Só entram se houver multiplayer, ranking global ou conta entre plataformas.
+
+**Alternativa:** o motor Godot exporta nativamente para todas as plataformas. Fica como plano B se o desempenho no celular com a pilha web não for suficiente.
+
+## Roteiro de desenvolvimento
+
+Cada fase termina com algo jogável. A arte fica provisória até a fase 7.
+
+1. **Fundação:** gerador de mapa, unidades andando, turnos, névoa de guerra.
+2. **Colônia:** fundar, alocar colonos, produzir, crescer, prédios.
+3. **Comércio:** navios, porto europeu, preços dinâmicos, impostos.
+4. **Nativos:** aldeias, atitude, comércio, ensino, conflito.
+5. **Rivais:** potências com IA, diplomacia básica, combate.
+6. **Independência:** sinos, personagens, declaração, guerra final. Aqui o jogo está completo de ponta a ponta.
+7. **Acabamento:** arte final, som, tutorial, equilíbrio, UX mobile.
+8. **Lançamento:** testes fechados, lojas, Steam, página do jogo.
+9. **Expansões:** Vinland, Oceania, África.
+
+## Publicação e monetização
+
+O objetivo é publicar; o modelo de negócio ainda está em aberto.
+
+| Modelo | Como funciona | Observação |
+| --- | --- | --- |
+| Pago (premium) | Compra única | Bem aceito na Steam e por fãs de estratégia |
+| Grátis + desbloqueio | Primeira campanha ou parte dela grátis; o resto pago | Comum no mobile; atrai mais downloads |
+| Expansões pagas | Cada continente novo vendido à parte | Combina com o plano de campanhas |
+
+**Canais:** App Store, Google Play, Steam e itch.io (para testes públicos).
+
+## Questões em aberto
+
+- [x] Nome do jogo: **Mare Tenebrosum** (nome medieval do Atlântico desconhecido). Falta confirmar disponibilidade nas lojas, na Steam e de domínio.
+- [ ] Idiomas do lançamento (português e inglês no mínimo?).
+- [ ] Modelo de monetização.
+- [ ] Tom e tratamento da escravidão, antes da campanha da África.
+- [ ] PixiJS ou Phaser para o mapa.
+- [ ] Contratação de pixel artist e de música, e em que fase.
+- [ ] Tamanho de mapa e duração-alvo de uma partida.

@@ -1,0 +1,34 @@
+# Dependências
+node_modules/
+
+# Builds
+dist/
+build/
+out/
+*.tsbuildinfo
+
+# Mobile (Capacitor)
+android/app/build/
+ios/App/Pods/
+
+# Desktop (Tauri)
+src-tauri/target/
+
+# Ambiente
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# Sistema e editores
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Testes
+coverage/
