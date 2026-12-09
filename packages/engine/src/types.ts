@@ -275,6 +275,7 @@ export type GameEvent =
   | { readonly kind: "colonistStarved"; readonly colonyId: string }
   | { readonly kind: "colonyWants"; readonly colonyId: string; readonly demand: number }
   | { readonly kind: "colonyContent"; readonly colonyId: string }
+  | { readonly kind: "weather"; readonly weather: "harshWinter" | "storms" }
   | { readonly kind: "buildingCompleted"; readonly colonyId: string; readonly building: BuildingKind; readonly level: number }
   | { readonly kind: "explorationDone"; readonly unitId: string }
   | { readonly kind: "rivalDemand"; readonly from: PlayerId; readonly gold: number }

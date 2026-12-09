@@ -1,4 +1,4 @@
-import { dailyChallenge, findColony, findPlayer, findSettlement, findUnit, score } from "@mare/engine";
+import { dailyChallenge, findColony, findPlayer, findSettlement, findUnit, score, seasonOf, weatherOf } from "@mare/engine";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { buzz } from "./audio/haptics.ts";
 import { isSoundEnabled, playCue, setSoundEnabled, startMusic } from "./audio/sound.ts";
@@ -231,6 +231,8 @@ export const App = () => {
         nation={player?.nation ?? "portugal"}
         year={game.year}
         turn={game.turn}
+        season={seasonOf(game.turn)}
+        weather={weatherOf(game)}
         lastTurn={game.mode.kind === "expedition" ? game.mode.turns : null}
         gold={player?.gold ?? 0}
         taxRate={player?.taxRate ?? 0}

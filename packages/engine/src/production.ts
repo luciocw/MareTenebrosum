@@ -25,6 +25,7 @@ import {
   type GoodAmounts
 } from "./economy.ts";
 import { terrainAt } from "./map.ts";
+import { isFrozen } from "./seasons.ts";
 import type { Colony, GameEvent, GameState, PlayerId, Unit } from "./types.ts";
 import { addUnit } from "./units.ts";
 
@@ -124,7 +125,9 @@ export const colonyProduction = (state: GameState, colony: Colony): ColonyProduc
     const trappers = job.good === "furs" && hasNationBonus(ownerPlayer?.nation, "furs") ? 1.5 : 1;
     const fishers = job.good === "food" && TERRAIN_INFO[terrain].isWater && hasNationBonus(ownerPlayer?.nation, "fishing") ? 1 : 0;
     const convert = worker.origin === "convert" && CONVERT_FIELD_GOODS.has(job.good) ? 1 : 0;
-    const base = tileYield(terrain, job.good) + plowBonus(state, job.position, terrain, job.good) + fishers + convert;
+    // Inverno rigoroso: a terra rende menos comida (o mar não congela).
+    const frost = job.good === "food" && !TERRAIN_INFO[terrain].isWater && isFrozen(state, job.position) ? 1 : 0;
+    const base = Math.max(0, tileYield(terrain, job.good) + plowBonus(state, job.position, terrain, job.good) + fishers + convert - frost);
     harvested = addAmounts(harvested, goodAmount(job.good, Math.floor(base * expertise * hudson * trappers)));
   }
 

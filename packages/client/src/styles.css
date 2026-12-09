@@ -2308,3 +2308,9 @@ kbd {
 .colony__needs--wanting {
   color: var(--wax);
 }
+
+/* Estação na barra do topo; em vermelho quando tem efeito no jogo */
+.topbar__season--harsh {
+  color: var(--wax);
+  cursor: help;
+}
