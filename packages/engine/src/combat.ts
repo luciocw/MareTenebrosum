@@ -16,7 +16,7 @@ export const ATTACK_STRENGTH: Readonly<Partial<Record<UnitKind, number>>> = { so
 /** Unidade fortificada defende 50% melhor. */
 export const FORTIFY_BONUS = 1.5;
 
-export const DEFENSE_STRENGTH: Readonly<Record<UnitKind, number>> = { soldier: 2, colonist: 1, scout: 1, caravel: 1 };
+export const DEFENSE_STRENGTH: Readonly<Record<UnitKind, number>> = { soldier: 2, colonist: 1, scout: 1, caravel: 1, wagon: 1 };
 
 export type CombatError = "unit-not-found" | "not-your-unit" | "cannot-attack" | "no-moves-left" | "not-adjacent" | "no-target" | "not-at-war";
 

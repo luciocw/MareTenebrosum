@@ -15,7 +15,7 @@ import { CAMPAIGN_COLONY_NAMES } from "./campaigns.ts";
 import { findPlayer, revealForPlayer } from "./fog.ts";
 import { chebyshevDistance, inBounds, isWaterAt, neighbors, samePosition, terrainAt } from "./map.ts";
 import { COLONY_SIGHT, UNIT_INFO } from "./rules.ts";
-import type { Colony, GameState, Job, Position, Unit } from "./types.ts";
+import type { Colony, GameState, Job, Position, Unit, ConstructionTarget } from "./types.ts";
 import { findUnit, replaceUnit } from "./units.ts";
 
 export type ColonyError =
@@ -244,12 +244,25 @@ export const armColonist = (state: GameState, unitId: string): ColonyResult => {
 };
 
 /** Escolhe a obra da colônia (ou null para nenhuma). */
-export const setConstruction = (state: GameState, colonyId: string, building: BuildingKind | null): ColonyResult => {
+export const setConstruction = (state: GameState, colonyId: string, building: ConstructionTarget | null): ColonyResult => {
   const colony = findColony(state, colonyId);
   if (colony === null) return fail("colony-not-found");
   if (colony.owner !== state.currentPlayerId) return fail("not-your-unit");
-  if (building !== null && nextLevelCost(colony.buildings, building) === null) return fail("max-level");
+  if (building === "wagon") {
+    if (!canBuildWagon(state, colony.owner)) return fail("max-level");
+  } else if (building !== null && nextLevelCost(colony.buildings, building) === null) return fail("max-level");
   return { ok: true, state: replaceColony(state, colonyId, (c) => ({ ...c, construction: building })) };
+};
+
+/** Martelos para montar uma carroça (sem ferramentas). */
+export const WAGON_HAMMERS = 40;
+
+/** Uma carroça por colônia, no máximo (contando as que estão sendo montadas). */
+export const canBuildWagon = (state: GameState, owner: string): boolean => {
+  const wagons = state.units.filter((u) => u.owner === owner && u.kind === "wagon").length;
+  const colonies = state.colonies.filter((c) => c.owner === owner);
+  const building = colonies.filter((c) => c.construction === "wagon").length;
+  return wagons + building < colonies.length;
 };
 
 /** Prédios que ainda podem ser construídos ou melhorados nesta colônia. */

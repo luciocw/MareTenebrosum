@@ -182,6 +182,8 @@ A partida é salva automaticamente no navegador a cada ação.
 ### Comércio (Fase 3)
 
 - Navios carregam bens: cada 100 unidades ocupam um espaço do porão, dividido com os passageiros.
+- **Carroça:** construída na colônia (40 martelos, no máximo uma por colônia). Leva até 200 unidades de bens por terra, entre colônias e até as aldeias do interior, onde dá para negociar como com um navio.
+- No campo, escolha o que cada colono produz (comida, madeira, peles…) pelos botões "Produzir" que aparecem ao selecioná-lo.
 - Do alto-mar a leste, o navio navega para a Europa (2 turnos) e volta ao ponto de onde saiu.
 - No porto europeu (Lisboa, Sevilha, Londres, La Rochelle, Amsterdã, Veneza ou Bergen) se vende e compra: vender muito derruba o preço, comprar muito sobe, e com o tempo os preços voltam ao normal.
 - O Rei cobra imposto sobre as vendas e, conforme o comércio cresce, manda uma carta pedindo aumento. Recusar boicota o bem até pagar a multa.

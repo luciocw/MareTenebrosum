@@ -306,7 +306,7 @@ export const sellToSettlement = (state: GameState, shipId: string, settlementId:
   const met = encounter(state, shipId, settlementId, false);
   if (typeof met === "string") return fail(met);
   const { unit, settlement } = met;
-  if (UNIT_INFO[unit.kind].domain !== "sea") return fail("wrong-unit");
+  if (UNIT_INFO[unit.kind].cargoSlots === 0) return fail("wrong-unit");
   const amount = amountOf(unit.goods, good);
   if (amount <= 0) return fail("no-goods");
   if (settlement.attitude < ATTITUDE_HOSTILE) return fail("refused");
@@ -337,7 +337,7 @@ export const buyFromSettlement = (state: GameState, shipId: string, settlementId
   const met = encounter(state, shipId, settlementId, false);
   if (typeof met === "string") return fail(met);
   const { unit, settlement } = met;
-  if (UNIT_INFO[unit.kind].domain !== "sea") return fail("wrong-unit");
+  if (UNIT_INFO[unit.kind].cargoSlots === 0) return fail("wrong-unit");
   if (settlement.attitude < ATTITUDE_HOSTILE) return fail("refused");
   const good = TRIBE_INFO[settlement.tribe].sells;
   const player = findPlayer(state, unit.owner);

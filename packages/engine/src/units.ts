@@ -30,7 +30,7 @@ export const transportWithSpaceAt = (state: GameState, owner: PlayerId, position
       unit.owner === owner &&
       unit.europe === null &&
       samePosition(unit.position, position) &&
-      UNIT_INFO[unit.kind].cargoSlots > 0 &&
+      UNIT_INFO[unit.kind].passengers &&
       freeSlots(state, unit) > 0
   ) ?? null;
 

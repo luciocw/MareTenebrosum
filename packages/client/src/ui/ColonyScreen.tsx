@@ -2,6 +2,9 @@ import {
   amountOf,
   BUILDING_INFO,
   buildableOptions,
+  canBuildWagon,
+  WAGON_HAMMERS,
+  type ConstructionTarget,
   buildingLevel,
   cargoOf,
   colonyProduction,
@@ -14,6 +17,7 @@ import {
   samePosition,
   storageCapacity,
   terrainAt,
+  tileGoods,
   tileYield,
   UNIT_INFO,
   visitorsOf,
@@ -58,6 +62,9 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
   const visitors = visitorsOf(game, colony);
   const ships = visitors.filter((unit) => UNIT_INFO[unit.kind].cargoSlots > 0);
   const picked = workers.concat(visitors).find((unit) => unit.id === pickId) ?? null;
+  const pickedJob = picked?.work?.job;
+  const pickedTerrain = pickedJob?.kind === "tile" ? terrainAt(game.map, pickedJob.position) : null;
+  const pickedTile = pickedJob?.kind === "tile" && pickedTerrain !== null ? { terrain: pickedTerrain, good: pickedJob.good } : null;
   const capacity = storageCapacity(colony.buildings);
 
   const unitButton = (unit: Unit) => (
@@ -107,6 +114,22 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
               </button>
             )}
           </p>
+        )}
+        {pickedTile !== null && (
+          <div className="tile-goods" role="group" aria-label={t("colony.produce")}>
+            <span>{t("colony.produce")}</span>
+            {tileGoods(pickedTile.terrain).map((good) => (
+              <button
+                key={good}
+                type="button"
+                className={`ink-button ink-button--small${pickedTile.good === good ? " ink-button--primary" : ""}`}
+                aria-pressed={pickedTile.good === good}
+                onClick={() => dispatch({ type: "setTileGood", good })}
+              >
+                <Icon src={goodIcon(good)} size={12} /> {t(GOOD_NAME_KEYS[good])} <span className="numeral">{tileYield(pickedTile.terrain, good)}</span>
+              </button>
+            ))}
+          </div>
         )}
 
         <div className="colony__columns">
@@ -258,7 +281,7 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
             {colony.construction === null ? (
               <p className="colony__hint">{t("colony.noConstruction")}</p>
             ) : (
-              <ConstructionProgress colony={colony} building={colony.construction} />
+              <ConstructionProgress colony={colony} target={colony.construction} />
             )}
             <div className="projects">
               {buildableOptions(colony).map((kind) => {
@@ -285,6 +308,18 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
                   </button>
                 );
               })}
+              {(colony.construction === "wagon" || canBuildWagon(game, colony.owner)) && (
+                <button
+                  type="button"
+                  className={`project${colony.construction === "wagon" ? " project--chosen" : ""}`}
+                  onClick={() => dispatch({ type: "setConstruction", building: colony.construction === "wagon" ? null : "wagon" })}
+                >
+                  <span>{t("colony.buildWagon")}</span>
+                  <span className="numeral project__cost">
+                    <Icon src={goodIcon("hammers")} size={12} /> {WAGON_HAMMERS}
+                  </span>
+                </button>
+              )}
             </div>
           </section>
 
@@ -368,8 +403,20 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
 
 const WORKSHOPS: readonly BuildingKind[] = ["townHall", "carpenter", "blacksmith", "armory", "distillery", "tobacconist", "weaver", "furTrader"];
 
-const ConstructionProgress = ({ colony, building }: { readonly colony: Colony; readonly building: BuildingKind }) => {
+const ConstructionProgress = ({ colony, target }: { readonly colony: Colony; readonly target: ConstructionTarget }) => {
   const t = useTranslate();
+  if (target === "wagon") {
+    return (
+      <div className="progress">
+        <span className="progress__name">{t("unit.wagon")}</span>
+        <span className="progress__bar" aria-hidden="true">
+          <span className="progress__fill" style={{ width: `${Math.round(Math.min(1, colony.hammers / WAGON_HAMMERS) * 100)}%` }} />
+        </span>
+        <span className="numeral">{t("colony.hammersProgress", { hammers: Math.min(colony.hammers, WAGON_HAMMERS), cost: WAGON_HAMMERS })}</span>
+      </div>
+    );
+  }
+  const building = target;
   const cost = nextLevelCost(colony.buildings, building);
   if (cost === null) return null;
   const level = buildingLevel(colony.buildings, building) + 1;

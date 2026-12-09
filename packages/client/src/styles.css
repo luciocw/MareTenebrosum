@@ -1461,3 +1461,12 @@ kbd {
     max-width: none;
   }
 }
+
+/* Escolha do que o colono produz no campo */
+.tile-goods {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0 0 0.6rem;
+}

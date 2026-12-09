@@ -1,5 +1,5 @@
 import { hasEffect } from "./fathers.ts";
-import { findColony, replaceColony, workersOf } from "./colony.ts";
+import { findColony, replaceColony, WAGON_HAMMERS, workersOf } from "./colony.ts";
 import {
   addAmounts,
   amountOf,
@@ -140,6 +140,13 @@ const advanceConstruction = (colony: Colony, hammers: number): { colony: Colony;
   if (colony.construction === null) {
     return { colony: { ...colony, hammers: Math.min(total, MAX_IDLE_HAMMERS) }, events: [] };
   }
+  if (colony.construction === "wagon") {
+    if (total < WAGON_HAMMERS) return { colony: { ...colony, hammers: total }, events: [] };
+    return {
+      colony: { ...colony, construction: null, hammers: total - WAGON_HAMMERS },
+      events: [{ kind: "unitBuilt", colonyId: colony.id, unit: "wagon" }]
+    };
+  }
   const building = colony.construction;
   const cost = nextLevelCost(colony.buildings, building);
   if (cost === null) return { colony: { ...colony, construction: null, hammers: total }, events: [] };
@@ -176,6 +183,10 @@ const runColony = (state: GameState, colonyId: string): ColonyTurn => {
   const built = advanceConstruction(stocked, production.hammers);
   events.push(...built.events);
   let current = replaceColony(state, colony.id, () => built.colony);
+  for (const event of built.events) {
+    if (event.kind !== "unitBuilt") continue;
+    current = addUnit(current, { kind: event.unit, owner: colony.owner, position: colony.position }).state;
+  }
 
   const food = amountOf(built.colony.storage, "food");
   if (food < 0) {

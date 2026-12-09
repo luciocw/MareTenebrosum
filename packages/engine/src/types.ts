@@ -129,6 +129,9 @@ export interface Settlement {
   readonly stock: number;
 }
 
+/** O que uma colônia pode construir com martelos. */
+export type ConstructionTarget = BuildingKind | "wagon";
+
 export interface Colony {
   readonly id: string;
   readonly name: string;
@@ -137,7 +140,8 @@ export interface Colony {
   readonly buildings: BuildingLevels;
   readonly storage: GoodAmounts;
   /** Prédio em construção, ou null. */
-  readonly construction: BuildingKind | null;
+  /** Obra em andamento: um prédio ou uma carroça. */
+  readonly construction: ConstructionTarget | null;
   readonly hammers: number;
   /** Sinos da liberdade acumulados: definem quantos colonos são rebeldes. */
   readonly liberty: number;
@@ -149,6 +153,7 @@ export type GameEvent =
   | { readonly kind: "colonyGrew"; readonly colonyId: string; readonly unitId: string }
   | { readonly kind: "colonistStarved"; readonly colonyId: string }
   | { readonly kind: "buildingCompleted"; readonly colonyId: string; readonly building: BuildingKind; readonly level: number }
+  | { readonly kind: "unitBuilt"; readonly colonyId: string; readonly unit: UnitKind }
   | { readonly kind: "constructionNeedsTools"; readonly colonyId: string; readonly building: BuildingKind; readonly tools: number }
   | { readonly kind: "goodsSpoiled"; readonly colonyId: string; readonly good: Good; readonly amount: number }
   | { readonly kind: "shipReachedEurope"; readonly unitId: string }

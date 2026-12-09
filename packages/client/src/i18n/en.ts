@@ -36,6 +36,11 @@ export const en: Readonly<Record<MessageKey, string>> = {
   "unit.soldier": "Soldier",
   "unit.scout": "Scout",
   "unit.caravel": "Caravel",
+  "unit.wagon": "Wagon train",
+  "colony.produce": "Produce:",
+  "colony.buildWagon": "Wagon train (max. 1 per colony)",
+  "journal.unitBuilt": "Wagon train ready in {colony}.",
+  "settlement.tradeHow": "To trade, bring a wagon train or a ship carrying goods here.",
 
   "terrain.ocean": "Open sea",
   "terrain.shallows": "Shallows",
@@ -214,7 +219,7 @@ export const en: Readonly<Record<MessageKey, string>> = {
   "king.accept": "Accept the tax",
   "king.refuse": "Refuse (boycott: {good})",
 
-  "colony.ships": "Ships in port",
+  "colony.ships": "Ships and wagons",
   "colony.load": "+100",
   "colony.unloadAll": "Unload",
 
