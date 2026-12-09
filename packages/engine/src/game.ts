@@ -35,7 +35,12 @@ export interface NewGameOptions {
   readonly height?: number;
   /** Partida completa (padrão) ou expedição curta. */
   readonly mode?: GameMode;
+  /** Nação do segundo jogador, no modo de dois jogadores no mesmo aparelho. */
+  readonly secondNation?: NationId;
 }
+
+/** Id do segundo jogador humano. */
+export const SECOND_PLAYER_ID = "p2";
 
 /** Turnos de uma expedição. */
 export const EXPEDITION_TURNS = 40;
@@ -71,10 +76,14 @@ export const createGame = (options: NewGameOptions): GameState => {
     climate: info.climate
   });
 
-  const rivals = pickRivals(options.seed, options.nation, campaign);
+  const second = options.secondNation ?? null;
+  // Com dois jogadores, uma rival a menos: o segundo jogador ocupa a vaga dela.
+  const rivals = pickRivals(options.seed, options.nation, campaign)
+    .filter((nation) => nation !== second)
+    .slice(0, second === null ? info.rivalCount : Math.max(1, info.rivalCount - 1));
   const rivalIds = rivals.map((_, i) => `ai${i + 1}`);
   const initial: GameState = {
-    version: 24,
+    version: 25,
     campaign,
     roads: [],
     plowed: [],
@@ -84,6 +93,7 @@ export const createGame = (options: NewGameOptions): GameState => {
     map,
     players: [
       newPlayer(HUMAN_PLAYER_ID, { nation: options.nation, explored: emptyExplored(map) }),
+      ...(second === null ? [] : [newPlayer(SECOND_PLAYER_ID, { nation: second, explored: emptyExplored(map) })]),
       ...rivals.map((nation, i) => newPlayer(rivalIds[i] ?? `ai${i + 1}`, { nation, explored: emptyExplored(map) }, true))
     ],
     currentPlayerId: HUMAN_PLAYER_ID,
@@ -92,7 +102,7 @@ export const createGame = (options: NewGameOptions): GameState => {
     colonies: [],
     nextColonyId: 1,
     settlements: generateSettlements(map, options.seed, startingSeaPosition(map), campaign),
-    diplomacy: initialDiplomacy([HUMAN_PLAYER_ID, ...rivalIds]),
+    diplomacy: initialDiplomacy([HUMAN_PLAYER_ID, ...(second === null ? [] : [SECOND_PLAYER_ID]), ...rivalIds]),
     outcome: null,
     reports: [],
     rumors: [],
@@ -114,9 +124,10 @@ export const createGame = (options: NewGameOptions): GameState => {
     carriedBy: ship.unitId
   });
 
-  // Rivais chegam mais ao norte e mais ao sul, com a mesma frota inicial.
+  // Rivais (e o segundo jogador, se houver) chegam mais ao norte e mais ao sul, com a mesma frota inicial.
   const rivalStarts = [Math.floor(map.height * 0.22), Math.floor(map.height * 0.78)];
-  const withRivals = rivalIds.reduce((acc, id, i) => {
+  const others = second === null ? rivalIds : [SECOND_PLAYER_ID, ...rivalIds];
+  const withRivals = others.reduce((acc, id, i) => {
     const position = { x: map.width - 2, y: rivalStarts[i] ?? start.y };
     const rivalShip = addUnit(acc, { kind: "caravel", owner: id, position });
     const rivalColonist = addUnit(rivalShip.state, { kind: "colonist", owner: id, position, carriedBy: rivalShip.unitId });

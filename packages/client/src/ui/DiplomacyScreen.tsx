@@ -78,7 +78,7 @@ export const DiplomacyScreen = ({ game, journal, dispatch }: DiplomacyScreenProp
                 <button type="button" className="ink-button" onClick={() => dispatch({ type: "sendGold", rivalId: rival.id, gold: GOLD_GIFT })}>
                   {t("diplomacy.gift", { gold: GOLD_GIFT })}
                 </button>
-                {!atWar && (
+                {!atWar && rival.ai && (
                   <button type="button" className="ink-button" aria-expanded={dealsWith === rival.id} onClick={() => setDealsWith(dealsWith === rival.id ? null : rival.id)}>
                     {t("deals.open")}
                   </button>

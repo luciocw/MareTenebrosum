@@ -246,6 +246,12 @@ A partida é salva automaticamente no navegador a cada ação.
   - O botão de venda mostra o preço por unidade.
   - No Mundo conhecido (gabinete de diplomacia), cada colônia rival mostra os dois bens que ela paga melhor.
 
+## Dois jogadores, gráfico e conquistas
+
+- **Dois no mesmo aparelho:** na tela inicial, escolha "Dois no mesmo aparelho" e a coroa do segundo jogador. Cada um joga a sua vez. Entre as vezes, uma tela cobre o mapa e pede para passar o celular. O mundo (rivais, aldeias, ano) anda depois que os dois jogam. Com dois jogadores há uma rival da IA a menos.
+- **Fim de partida:** gráfico de colonos e colônias ao longo dos turnos (um retrato a cada 5 turnos) e, no modo a dois, o placar dos dois jogadores.
+- **Conquistas:** dez metas guardadas no aparelho, de partida em partida (por exemplo: 5 colônias, metade do mapa, 10.000 de ouro, independência, terminar um desafio do dia). As novas aparecem no fim da partida, e a lista completa fica no menu.
+
 ## Funções dos personagens
 
 - **Quem funda colônias:** só colonos livres. Soldados guardam e conquistam; numa colônia podem dar baixa e virar colonos.

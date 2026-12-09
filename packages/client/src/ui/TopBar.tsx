@@ -37,7 +37,7 @@ export const TopBar = ({ nation, year, turn, lastTurn, gold, taxRate, onEurope, 
           <span className="year-long">{t("hud.year", { year })}</span>
           <span className="year-short">{year}</span>
         </span>
-        <span className="topbar__turn">{lastTurn === null ? t("hud.turn", { turn }) : t("hud.turnOf", { turn, last: lastTurn })}</span>
+        <span className="topbar__turn">{lastTurn === null ? t("hud.turn", { turn }) : t("hud.turnOf", { turn: Math.min(turn, lastTurn), last: lastTurn })}</span>
       </div>
       <div className="topbar__tools">
         <button type="button" className="ink-button ink-button--icon" onClick={() => onZoom(-1)} aria-label="−">

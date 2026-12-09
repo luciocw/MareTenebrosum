@@ -9,7 +9,7 @@ interface NewGameScreenProps {
   /** Partida salva no aparelho, se houver. */
   readonly saved: GameState | null;
   readonly onResume: () => void;
-  readonly onStart: (nation: NationId, campaign: CampaignId, mode: GameMode) => void;
+  readonly onStart: (nation: NationId, campaign: CampaignId, mode: GameMode, secondNation: NationId | null) => void;
   /** Começa o desafio do dia. */
   readonly onDaily: () => void;
   /** Dia de hoje e o recorde neste aparelho. */
@@ -26,6 +26,10 @@ export const NewGameScreen = ({ saved, onResume, onStart, onDaily, today, todayB
   const chosenNation = nations.includes(nation) ? nation : (nations[0] ?? "portugal");
   const [confirmNew, setConfirmNew] = useState(false);
   const [expedition, setExpedition] = useState(false);
+  const [twoPlayers, setTwoPlayers] = useState(false);
+  const [second, setSecond] = useState<NationId | null>(null);
+  const others = nations.filter((id) => id !== chosenNation);
+  const secondNation = second !== null && others.includes(second) ? second : (others[0] ?? null);
   const [confirmDaily, setConfirmDaily] = useState(false);
   const playDaily = (): void => {
     // O desafio também apaga a partida salva: o mesmo aviso de antes.
@@ -44,7 +48,12 @@ export const NewGameScreen = ({ saved, onResume, onStart, onDaily, today, todayB
       setConfirmNew(true);
       return;
     }
-    onStart(chosenNation, campaign, expedition ? { kind: "expedition", turns: EXPEDITION_TURNS, daily: null } : { kind: "campaign" });
+    onStart(
+      chosenNation,
+      campaign,
+      expedition ? { kind: "expedition", turns: EXPEDITION_TURNS, daily: null } : { kind: "campaign" },
+      twoPlayers ? secondNation : null
+    );
   };
 
   return (
@@ -139,6 +148,32 @@ export const NewGameScreen = ({ saved, onResume, onStart, onDaily, today, todayB
             </li>
           ))}
         </ul>
+
+        <h2 className="captain-table__prompt">{t("newGame.players")}</h2>
+        <div className="mode-picker" role="radiogroup" aria-label={t("newGame.players")}>
+          <button type="button" role="radio" aria-checked={!twoPlayers} className={`campaign${twoPlayers ? "" : " campaign--chosen"}`} onClick={() => setTwoPlayers(false)}>
+            <span className="campaign__name">{t("players.one")}</span>
+          </button>
+          <button type="button" role="radio" aria-checked={twoPlayers} className={`campaign${twoPlayers ? " campaign--chosen" : ""}`} onClick={() => setTwoPlayers(true)}>
+            <span className="campaign__name">{t("players.two")}</span>
+            <span className="campaign__text">{t("players.two.text")}</span>
+          </button>
+        </div>
+        {twoPlayers && (
+          <>
+            <h2 className="captain-table__prompt">{t("newGame.secondNation")}</h2>
+            <ul className="crowns crowns--compact">
+              {others.map((id) => (
+                <li key={id}>
+                  <button type="button" className={`crown${id === secondNation ? " crown--chosen" : ""}`} onClick={() => setSecond(id)} aria-pressed={id === secondNation}>
+                    <Flag nation={id} scale={3} />
+                    <span className="crown__name">{t(`nation.${id}`)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
 
         <div className="captain-table__actions">
           {confirmNew && (

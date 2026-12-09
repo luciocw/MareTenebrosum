@@ -33,8 +33,9 @@ import type { GameState } from "./types.ts";
  * v22: cartas de evento.
  * v23: modo Expedição e desafio do dia.
  * v24: escolta de navios.
+ * v25: dois jogadores no mesmo aparelho (caixa de entrada por jogador) e histórico para o gráfico final.
  */
-export const SAVE_VERSION = 24;
+export const SAVE_VERSION = 25;
 
 const positionSchema = z.object({ x: z.number().int(), y: z.number().int() });
 const amountsSchema = z.record(z.enum(GOODS), z.number().int());
@@ -163,6 +164,15 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
         })
         .nullable(),
       lastEventTurn: z.number().int(),
+      inbox: z.array(eventSchema),
+      history: z.array(
+        z.object({
+          turn: z.number().int(),
+          population: z.number().int().nonnegative(),
+          colonies: z.number().int().nonnegative(),
+          gold: z.number().int()
+        })
+      ),
       crown: z.boolean(),
       fathers: z.array(z.enum(FATHERS)),
       fatherCandidates: z.array(z.enum(FATHERS)),

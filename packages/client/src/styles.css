@@ -2110,3 +2110,122 @@ kbd {
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
   gap: 0.5rem;
 }
+
+/* Modo de dois jogadores: tela de passar o aparelho, opaca para esconder o mapa do outro. */
+.handoff {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  padding: 1rem;
+  overflow-y: auto;
+  background: var(--parchment-deep);
+}
+
+.handoff__card {
+  margin: auto;
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  max-width: 24rem;
+  text-align: center;
+}
+
+.crowns--compact .crown {
+  min-height: 44px;
+}
+
+/* Fim de partida: gráfico, placar a dois e conquistas */
+.history-chart {
+  margin: 0.75rem 0;
+}
+
+.history-chart svg {
+  width: 100%;
+  max-width: 22rem;
+  height: auto;
+}
+
+.history-chart__axis {
+  stroke: var(--ink-faint);
+  stroke-width: 1;
+}
+
+.history-chart__population,
+.history-chart__colonies {
+  fill: none;
+  stroke-width: 2;
+}
+
+.history-chart__population {
+  stroke: var(--wax);
+}
+
+.history-chart__colonies {
+  stroke: var(--ink);
+  stroke-dasharray: 4 3;
+}
+
+.history-chart__label {
+  font-size: 9px;
+  fill: var(--ink-soft);
+}
+
+.history-chart figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+}
+
+.history-chart__key--population::before,
+.history-chart__key--colonies::before {
+  content: "";
+  display: inline-block;
+  width: 1.2rem;
+  margin-right: 0.3rem;
+  vertical-align: middle;
+  border-top: 2px solid var(--wax);
+}
+
+.history-chart__key--colonies::before {
+  border-top: 2px dashed var(--ink);
+}
+
+.outcome__players,
+.outcome__achievements ul,
+.achievements {
+  list-style: none;
+  margin: 0.5rem 0;
+  padding: 0;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.outcome__achievements h2 {
+  font-size: 1rem;
+  margin: 0.5rem 0 0.25rem;
+}
+
+.achievements__item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 0.4rem;
+  color: var(--ink-soft);
+}
+
+.achievements__item--done {
+  color: var(--ink);
+}
+
+.achievements__text {
+  grid-column: 2;
+  font-size: 0.85rem;
+  font-style: italic;
+}
+
+.game-menu__achievements summary {
+  list-style: none;
+  text-align: center;
+  cursor: pointer;
+}

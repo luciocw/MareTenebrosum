@@ -137,7 +137,8 @@ export const declareIndependence = (state: GameState): IndependenceResult => {
       players: [...declared.players.filter((p) => p.id !== CROWN_ID), crown],
       units: declared.units.filter((u) => !seized.includes(u.id) && (u.carriedBy === null || !seized.includes(u.carriedBy))),
       diplomacy: [
-        ...declared.diplomacy.filter((r) => r.a !== CROWN_ID && r.b !== CROWN_ID),
+        // Só a relação deste jogador com a Coroa é refeita (no modo de dois jogadores, o outro pode já estar em guerra com ela).
+        ...declared.diplomacy.filter((r) => !((r.a === CROWN_ID && r.b === player.id) || (r.b === CROWN_ID && r.a === player.id))),
         { a: player.id, b: CROWN_ID, stance: "war", tension: 100, since: state.turn, treaty: null }
       ]
     }
