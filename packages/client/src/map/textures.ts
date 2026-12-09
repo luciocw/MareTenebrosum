@@ -162,6 +162,25 @@ export const parchmentTexture = (variant: number): Texture => {
  * Desenhos originais do projeto.
  */
 const UNIT_SPRITES: Readonly<Record<UnitKind, readonly string[]>> = {
+  // Fragata: três mastros, casco escuro com portinholas de canhão.
+  frigate: [
+    "..K..KCC..K.....",
+    "..K..K....K.....",
+    ".WWW.WWW.WWW....",
+    ".WWW.WWW.WWW....",
+    "..K..K....K.....",
+    "WWWWWWWWWWWWW...",
+    "WWWWWWWWWWWWW.W.",
+    "..K..K....K..WW.",
+    "DDDDDDDDDDDDDDDD",
+    ".DGDGDGDGDGDGDD.",
+    "..DDDDDDDDDDDD..",
+    "...KKKKKKKKKK...",
+    "................",
+    "................",
+    "................",
+    "................"
+  ],
   caravel: [
     "................",
     ".......KCC......",
@@ -311,7 +330,28 @@ const BRIG_SPRITE: readonly string[] = [
   "................"
 ];
 
+/** Drakkar: casco longo e baixo, cabeça de dragão, fileira de escudos. Desenho original. */
+const DRAKKAR_SPRITE: readonly string[] = [
+  "................",
+  "................",
+  ".......K........",
+  ".....CWCWCW.....",
+  ".....CWCWCW.....",
+  ".....CWCWCW.....",
+  ".......K........",
+  "KK.....K......B.",
+  "KBB....K.....BB.",
+  ".BACACACACACABB.",
+  "..BBBBBBBBBBBB..",
+  "...DDDDDDDDDD...",
+  "..G.G.G.G.G.G...",
+  "................",
+  "................",
+  "................"
+];
+
 const spriteRows = (kind: UnitKind, campaign: CampaignId): readonly string[] => {
+  if (kind === "frigate" && campaign === "vinland") return DRAKKAR_SPRITE;
   if (kind !== "caravel") return UNIT_SPRITES[kind];
   if (campaign === "vinland") return KNORR_SPRITE;
   if (campaign === "oceania") return BRIG_SPRITE;

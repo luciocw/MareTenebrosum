@@ -25,8 +25,9 @@ import type { GameState } from "./types.ts";
  * v14: navios que voltam sozinhos ao porto de origem.
  * v15: exploração automática.
  * v16: prática nos ofícios e tempo de serviço.
+ * v17: combate naval (navios avariados em reparo) e fragatas.
  */
-export const SAVE_VERSION = 16;
+export const SAVE_VERSION = 17;
 
 const positionSchema = z.object({ x: z.number().int(), y: z.number().int() });
 const amountsSchema = z.record(z.enum(GOODS), z.number().int());
@@ -70,6 +71,14 @@ const eventSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("peaceSigned"), with: z.string() }),
   z.object({ kind: z.literal("fatherJoined"), father: z.enum(FATHERS) }),
   z.object({ kind: z.literal("royalLanding"), count: z.number().int() }),
+  z.object({
+    kind: z.literal("navalBattle"),
+    attacker: z.string(),
+    defender: z.string(),
+    attackerWon: z.boolean(),
+    sunk: z.boolean(),
+    plunder: z.number().int().nonnegative()
+  }),
   z.object({
     kind: z.literal("attacked"),
     attacker: z.string(),
@@ -148,6 +157,7 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
       origin: z.enum(["free", "servant", "convict", "convert"]),
       sailHome: z.boolean(),
       exploring: z.boolean(),
+      repair: z.number().int().nonnegative(),
       practice: z.object({ good: z.enum(GOODS), turns: z.number().int().nonnegative() }).nullable(),
       service: z.number().int().nonnegative(),
       route: z

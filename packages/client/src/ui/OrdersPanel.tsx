@@ -141,6 +141,7 @@ export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, actionShe
                 {t("origin.practice", { turns: selected.practice.turns, good: t(GOOD_NAME_KEYS[selected.practice.good]) })}
               </p>
             )}
+            {selected.repair > 0 && <p className="ledger__note">{t("hud.repair", { turns: selected.repair })}</p>}
             {selected.fortified && <p className="ledger__note">{t("hud.fortified")}</p>}
             {selected.exploring && <p className="ledger__note">{t("hud.exploring")}</p>}
             {selected.sailHome && <p className="ledger__note">{t("hud.sailingHome")}</p>}

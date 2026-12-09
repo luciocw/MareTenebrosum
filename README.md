@@ -178,6 +178,13 @@ A partida é salva automaticamente no navegador a cada ação.
 - As potências rivais só aparecem no gabinete depois que você avista uma colônia delas (ou abre embaixada, ou entra em guerra).
 - **Mundo conhecido:** lista as aldeias e as colônias estrangeiras já avistadas, com o humor de cada aldeia, o que ela vende e o que quer. No topo, um resumo do que as aldeias mais procuram, para saber o que comprar na metrópole. Tocar numa linha mostra o lugar no mapa.
 
+## Guerra no mar
+
+- **Fragata** (drakkar em Vinland), à venda na metrópole por 4.000: navio de guerra com 2 espaços de porão. Caravelas e outros mercantes não atacam.
+- Com a fragata selecionada, toque num navio inimigo vizinho para atacar (só em guerra).
+- Quem perde afunda (35% de chance) ou volta avariado à colônia costeira mais próxima, onde fica 5 turnos no estaleiro e perde a carga. Sem colônia costeira, afunda. O vencedor fica com a carga que couber no porão.
+- Em guerra e com ouro sobrando, as potências rivais compram fragatas e caçam navios inimigos.
+
 ## Funções dos personagens
 
 - **Quem funda colônias:** só colonos livres. Soldados guardam e conquistam; numa colônia podem dar baixa e virar colonos.

@@ -1,3 +1,4 @@
+import { initialDiplomacy } from "./diplomacy.ts";
 import { newPlayer } from "./europe.ts";
 import { emptyExplored } from "./fog.ts";
 import type { Terrain } from "./rules.ts";
@@ -28,7 +29,7 @@ export const stateFromRows = (rows: readonly string[], fullyExplored = true): Ga
   const map = mapFromRows(rows);
   const explored = fullyExplored ? map.tiles.map(() => 1) : emptyExplored(map);
   return {
-    version: 16,
+    version: 17,
     campaign: "americas",
     roads: [],
     plowed: [],
@@ -48,3 +49,10 @@ export const stateFromRows = (rows: readonly string[], fullyExplored = true): Ga
     reports: []
   };
 };
+
+/** Acrescenta uma potência rival da IA (Espanha), em paz, que já viu o mesmo mapa. */
+export const withRival = (base: GameState, id = "ai1"): GameState => ({
+  ...base,
+  players: [...base.players, newPlayer(id, { nation: "spain", explored: base.players[0]?.explored ?? [] }, true)],
+  diplomacy: initialDiplomacy([...base.players.map((p) => p.id), id])
+});
