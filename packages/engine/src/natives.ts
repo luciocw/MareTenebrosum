@@ -130,6 +130,8 @@ export const generateSettlements = (map: GameMap, seed: number, start: Position,
       mission: null,
       landGranted: [],
       lastTribute: -100,
+      ally: null,
+      allyDue: 0,
       saturation: 0,
       stock: SETTLEMENT_STOCK_MAX
     });
@@ -172,7 +174,10 @@ export type NativeError =
   | "has-mission"
   | "already-granted"
   | "not-friendly-enough"
-  | "too-soon";
+  | "too-soon"
+  | "has-ally"
+  | "not-allied"
+  | "not-due";
 
 /** O que aconteceu numa interação, para o diário de bordo. */
 export type NativeOutcome =
@@ -190,7 +195,9 @@ export type NativeOutcome =
   | { readonly kind: "goodsGiven"; readonly good: Good; readonly amount: number; readonly wanted: boolean }
   | { readonly kind: "guideHired"; readonly gold: number }
   | { readonly kind: "tribute"; readonly gold: number }
-  | { readonly kind: "tributeRefused" };
+  | { readonly kind: "tributeRefused" }
+  | { readonly kind: "allianceFormed"; readonly gold: number }
+  | { readonly kind: "allyGifted"; readonly gold: number };
 
 export type NativeResult =
   | { readonly ok: true; readonly state: GameState; readonly outcome: NativeOutcome }
@@ -501,6 +508,83 @@ export const demandTribute = (state: GameState, unitId: string, settlementId: st
   };
 };
 
+/** Presente que sela a aliança. */
+export const ALLIANCE_GOLD = 300;
+/** Presente periódico que a aliada espera. */
+export const ALLY_UPKEEP = 100;
+/** De quantos em quantos turnos a aliada pede presente. */
+export const ALLY_GIFT_TURNS = 10;
+/** Turnos de tolerância depois do pedido antes de a aliança acabar. */
+export const ALLY_GRACE = 5;
+/** Distância em que os guerreiros aliados ajudam a defender as colônias. */
+export const ALLY_RANGE = 5;
+/** Chance por turno de a aliada atacar uma colônia de quem está em guerra com o aliado. */
+export const ALLY_RAID_CHANCE = 0.25;
+
+/** Aliança com uma aldeia amiga: um presente sela o acordo. */
+export const formAlliance = (state: GameState, unitId: string, settlementId: string): NativeResult => {
+  const met = encounter(state, unitId, settlementId);
+  if (typeof met === "string") return fail(met);
+  const { unit, settlement } = met;
+  if (settlement.ally !== null) return fail("has-ally");
+  if (settlement.attitude < ATTITUDE_FRIENDLY) return fail("not-friendly-enough");
+  const player = state.players.find((p) => p.id === unit.owner);
+  if (player === undefined || player.gold < ALLIANCE_GOLD) return fail("not-enough-gold");
+  const paid = updatePlayer(spendTurn(state, unit.id), unit.owner, (p) => ({ ...p, gold: p.gold - ALLIANCE_GOLD }));
+  return {
+    ok: true,
+    state: replaceSettlement(paid, settlement.id, (s) => ({ ...s, ally: unit.owner, allyDue: state.turn + ALLY_GIFT_TURNS })),
+    outcome: { kind: "allianceFormed", gold: ALLIANCE_GOLD }
+  };
+};
+
+/** Mandar o presente que a aliada pediu (vai por mensageiro, sem precisar de unidade ao lado). */
+export const giftAlly = (state: GameState, playerId: PlayerId, settlementId: string): NativeResult => {
+  const settlement = findSettlement(state, settlementId);
+  if (settlement === null) return fail("settlement-not-found");
+  if (settlement.ally !== playerId) return fail("not-allied");
+  if (state.turn < settlement.allyDue) return fail("not-due");
+  const player = state.players.find((p) => p.id === playerId);
+  if (player === undefined || player.gold < ALLY_UPKEEP) return fail("not-enough-gold");
+  const paid = updatePlayer(state, playerId, (p) => ({ ...p, gold: p.gold - ALLY_UPKEEP }));
+  return {
+    ok: true,
+    state: replaceSettlement(paid, settlementId, (s) => ({ ...s, allyDue: state.turn + ALLY_GIFT_TURNS, attitude: clampAttitude(s.attitude + 5) })),
+    outcome: { kind: "allyGifted", gold: ALLY_UPKEEP }
+  };
+};
+
+/** A colônia tem aldeia aliada por perto, cujos guerreiros ajudam na defesa? */
+export const hasAllyNear = (state: GameState, colony: Colony): boolean =>
+  state.settlements.some((s) => s.ally === colony.owner && chebyshevDistance(s.position, colony.position) <= ALLY_RANGE);
+
+/** A aliança no turno: presentes pedidos, paciência que acaba e ataques aos inimigos do aliado. */
+const runAlliance = (state: GameState, settlement: Settlement, events: GameEvent[]): GameState => {
+  const ally = settlement.ally;
+  if (ally === null) return state;
+  const end = (penalty: number): GameState => {
+    events.push({ kind: "allianceEnded", settlementId: settlement.id });
+    return replaceSettlement(state, settlement.id, (s) => ({ ...s, ally: null, attitude: clampAttitude(s.attitude - penalty) }));
+  };
+  if (settlement.attitude < ATTITUDE_WARY) return end(0);
+  if (state.turn > settlement.allyDue + ALLY_GRACE) return end(20);
+  if (state.turn === settlement.allyDue) events.push({ kind: "allyGiftDue", settlementId: settlement.id });
+
+  const enemy = state.colonies
+    .filter(
+      (c) =>
+        c.owner !== ally &&
+        state.diplomacy.some((r) => r.stance === "war" && ((r.a === ally && r.b === c.owner) || (r.b === ally && r.a === c.owner))) &&
+        chebyshevDistance(c.position, settlement.position) <= RAID_RANGE
+    )
+    .sort((a, b) => chebyshevDistance(a.position, settlement.position) - chebyshevDistance(b.position, settlement.position))[0];
+  if (enemy === undefined || roll(state, settlement, 21) >= ALLY_RAID_CHANCE) return state;
+  const raid = raidColony(state, settlement, enemy);
+  const looted = raid.event.kind === "colonyRaided" ? raid.event : null;
+  events.push({ kind: "allyRaid", settlementId: settlement.id, colonyId: enemy.id, good: looted?.good ?? null, amount: looted?.amount ?? 0 });
+  return raid.state;
+};
+
 /** Missões: um pouco mais de amizade a cada turno e, às vezes, um convertido vem à colônia. */
 const runMissions = (state: GameState, playerIds: readonly PlayerId[]): { state: GameState; events: GameEvent[] } => {
   let current = state;
@@ -539,10 +623,12 @@ export const runNatives = (state: GameState, playerIds: readonly PlayerId[]): { 
       stock: Math.min(SETTLEMENT_STOCK_MAX, s.stock + 10)
     }));
 
+    const allied = findSettlement(current, settlement.id);
+    if (allied !== null) current = runAlliance(current, allied, events);
     const updated = findSettlement(current, settlement.id);
     if (updated === null || updated.attitude >= ATTITUDE_HOSTILE) continue;
     const target = current.colonies
-      .filter((c) => playerIds.includes(c.owner) && chebyshevDistance(c.position, updated.position) <= RAID_RANGE)
+      .filter((c) => playerIds.includes(c.owner) && c.owner !== updated.ally && chebyshevDistance(c.position, updated.position) <= RAID_RANGE)
       .sort((a, b) => chebyshevDistance(a.position, updated.position) - chebyshevDistance(b.position, updated.position))[0];
     if (target === undefined || roll(current, updated, 7) > 0.35) continue;
     const raid = raidColony(current, updated, target);

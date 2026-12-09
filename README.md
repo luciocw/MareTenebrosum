@@ -207,6 +207,12 @@ A partida é salva automaticamente no navegador a cada ação.
 - **Trocar:** marque uma colônia sua e uma deles. A rival só aceita se o que recebe valer pelo menos 20% a mais.
 - Cada negócio fechado baixa um pouco a tensão.
 
+## Alianças com aldeias
+
+- Com uma aldeia **amigável**, a ordem **Propor aliança** custa 300 de ouro em presentes.
+- Os guerreiros aliados ajudam a defender as colônias a até 5 casas da aldeia (defesa ×1,5) e atacam colônias de quem estiver em guerra com você (25% de chance por turno).
+- A cada 10 turnos a aldeia pede um presente de 100. O botão aparece no diálogo da aldeia e no Mundo conhecido do gabinete de diplomacia. Sem o presente em 5 turnos, ou se a amizade cair, a aliança acaba.
+
 ## Funções dos personagens
 
 - **Quem funda colônias:** só colonos livres. Soldados guardam e conquistam; numa colônia podem dar baixa e virar colonos.

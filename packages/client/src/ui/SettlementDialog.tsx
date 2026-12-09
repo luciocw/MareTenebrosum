@@ -4,6 +4,8 @@ import {
   GUIDE_PRICE,
   GOODS_GIFT_AMOUNT,
   ATTITUDE_FRIENDLY,
+  ALLIANCE_GOLD,
+  ALLY_UPKEEP,
   amountOf,
   attitudeLevel,
   chebyshevDistance,
@@ -44,6 +46,7 @@ export const SettlementDialog = ({ game, settlement, unit, confirmAttack, journa
   // Navio ou carroça: quem carrega mercadorias pode negociar.
   const isShip = unit !== null && UNIT_INFO[unit.kind].cargoSlots > 0;
   const goodsAboard = unit === null ? [] : GOODS.filter((good) => amountOf(unit.goods, good) > 0);
+  const allyNation = settlement.ally === null ? null : (findPlayer(game, settlement.ally)?.nation ?? null);
   const missionNation = settlement.mission === null ? null : (findPlayer(game, settlement.mission)?.nation ?? null);
 
   return (
@@ -67,6 +70,14 @@ export const SettlementDialog = ({ game, settlement, unit, confirmAttack, journa
           <li>{t("settlement.wants", { goods: info.wants.map((good) => t(GOOD_NAME_KEYS[good]).toLowerCase()).join(", ") })}</li>
           {settlement.visited && <li>{t("settlement.visited")}</li>}
           {missionNation !== null && <li>{t("settlement.hasMission", { nation: t(NATION_NAME_KEYS[missionNation]) })}</li>}
+          {allyNation !== null && <li>{t("settlement.allyOf", { nation: t(NATION_NAME_KEYS[allyNation]) })}</li>}
+          {settlement.ally === game.currentPlayerId && game.turn >= settlement.allyDue && (
+            <li>
+              <button type="button" className="ink-button" onClick={() => dispatch({ type: "giftAlly", settlementId: settlement.id })}>
+                {t("settlement.allyGift", { gold: ALLY_UPKEEP })}
+              </button>
+            </li>
+          )}
           {unit !== null && settlement.landGranted.includes(unit.owner) && <li>{t("settlement.landGranted")}</li>}
         </ul>
 
@@ -120,6 +131,11 @@ export const SettlementDialog = ({ game, settlement, unit, confirmAttack, journa
             {settlement.attitude >= ATTITUDE_FRIENDLY && (
               <button type="button" className="ink-button" onClick={() => dispatch({ type: "hireGuide" })}>
                 {t("settlement.guide", { gold: GUIDE_PRICE })}
+              </button>
+            )}
+            {settlement.ally === null && settlement.attitude >= ATTITUDE_FRIENDLY && (
+              <button type="button" className="ink-button" onClick={() => dispatch({ type: "formAlliance" })}>
+                {t("settlement.alliance", { gold: ALLIANCE_GOLD })}
               </button>
             )}
             {unit.kind === "soldier" && (

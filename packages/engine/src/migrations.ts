@@ -71,7 +71,9 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     )
   }),
   // v19: tratados de fronteira. Nenhum assinado nas partidas antigas.
-  18: (save) => ({ ...save, diplomacy: mapObjects(save["diplomacy"], (relation) => ({ ...relation, treaty: null })) })
+  18: (save) => ({ ...save, diplomacy: mapObjects(save["diplomacy"], (relation) => ({ ...relation, treaty: null })) }),
+  // v20: alianças com aldeias. Nenhuma nas partidas antigas.
+  19: (save) => ({ ...save, settlements: mapObjects(save["settlements"], (s) => ({ ...s, ally: null, allyDue: 0 })) })
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {

@@ -1,4 +1,4 @@
-import { attitudeLevel, isExplored, TRIBE_INFO, type GameState, type Good } from "@mare/engine";
+import { ALLY_UPKEEP, attitudeLevel, isExplored, TRIBE_INFO, type GameState, type Good } from "@mare/engine";
 import type { Dispatch } from "react";
 import { goodIcon } from "../art/goods.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
@@ -50,13 +50,21 @@ export const KnownWorld = ({ game, dispatch }: KnownWorldProps) => {
                   <span className="known-world__name">
                     {t(info.cities ? "settlement.city" : "settlement.village")} {t(TRIBE_NAME_KEYS[village.tribe])}
                   </span>
-                  <span className={`attitude attitude--${level}`}>{t(ATTITUDE_KEYS[level])}</span>
+                  <span className={`attitude attitude--${level}`}>
+                    {village.ally === me ? `${t("known.ally")} · ` : ""}
+                    {t(ATTITUDE_KEYS[level])}
+                  </span>
                   <span className="known-world__trade">
                     <img className="pixel-icon" src={goodIcon(info.sells)} width={14} height={14} alt="" />{" "}
                     {t("known.sells", { good: t(GOOD_NAME_KEYS[info.sells]).toLowerCase() })} ·{" "}
                     {t("known.wants", { goods: info.wants.map((good) => t(GOOD_NAME_KEYS[good]).toLowerCase()).join(", ") })}
                   </span>
                 </button>
+                {village.ally === me && game.turn >= village.allyDue && (
+                  <button type="button" className="ink-button" onClick={() => dispatch({ type: "giftAlly", settlementId: village.id })}>
+                    {t("settlement.allyGift", { gold: ALLY_UPKEEP })}
+                  </button>
+                )}
               </li>
             );
           })}

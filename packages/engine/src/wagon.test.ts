@@ -51,7 +51,7 @@ describe("carroça", () => {
     const base: GameState = {
       ...stateFromRows(ROWS),
       settlements: [
-        { id: "n1", tribe: "tupi", position: { x: 1, y: 2 }, attitude: 70, taught: false, visited: false, saturation: 0, stock: 100, mission: null, landGranted: [], lastTribute: -100 }
+        { id: "n1", tribe: "tupi", position: { x: 1, y: 2 }, attitude: 70, taught: false, visited: false, saturation: 0, stock: 100, mission: null, landGranted: [], lastTribute: -100, ally: null, allyDue: 0 }
       ]
     };
     const wagon = addUnit(base, { kind: "wagon", owner: HUMAN_PLAYER_ID, position: { x: 2, y: 2 } });

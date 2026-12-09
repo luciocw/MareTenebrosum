@@ -1,4 +1,4 @@
-import { buyColony, sellColony, swapColonies, type DealError, proposeTreaty, renounceTreaty, TREATY_RADIUS, treatyPartnerAt } from "@mare/engine";
+import { ALLY_UPKEEP, formAlliance, giftAlly, buyColony, sellColony, swapColonies, type DealError, proposeTreaty, renounceTreaty, TREATY_RADIUS, treatyPartnerAt } from "@mare/engine";
 import {
   startExploring,
   type ExploreError,
@@ -107,6 +107,7 @@ import {
   FATHER_KEYS,
   RECRUIT_KEYS,
   GOOD_NAME_KEYS,
+  TRIBE_NAME_KEYS,
   NATION_NAME_KEYS,
   SKILL_KEYS,
   unitNameKey
@@ -245,6 +246,8 @@ export type UiAction =
   | { readonly type: "buyLand" }
   | { readonly type: "giveGoods"; readonly good: Good }
   | { readonly type: "hireGuide" }
+  | { readonly type: "formAlliance" }
+  | { readonly type: "giftAlly"; readonly settlementId: string }
   | { readonly type: "demandTribute" }
   | { readonly type: "openDiplomacy" }
   | { readonly type: "closeDiplomacy" }
@@ -326,6 +329,15 @@ const journalForEvent = (game: GameState, event: GameEvent): JournalEntry => {
   }
   if (event.kind === "rivalDemand") return { key: "journal.rivalDemand", params: { gold: event.gold }, keyParams: { nation: nationKeyOf(game, event.from) } };
   if (event.kind === "convertJoined") return { key: "journal.convertJoined" };
+  if (event.kind === "allyGiftDue" || event.kind === "allianceEnded" || event.kind === "allyRaid") {
+    const tribe = game.settlements.find((s) => s.id === event.settlementId)?.tribe ?? "tupi";
+    const keyParams = { tribe: TRIBE_NAME_KEYS[tribe] };
+    if (event.kind === "allyGiftDue") return { key: "journal.allyGiftDue", params: { gold: ALLY_UPKEEP }, keyParams };
+    if (event.kind === "allianceEnded") return { key: "journal.allianceEnded", keyParams };
+    const colony = findColony(game, event.colonyId)?.name ?? "";
+    if (event.good === null) return { key: "journal.allyRaidRepelled", params: { colony }, keyParams };
+    return { key: "journal.allyRaid", params: { colony, amount: event.amount }, keyParams: { ...keyParams, good: GOOD_NAME_KEYS[event.good] } };
+  }
   if (event.kind === "immigrantArrived") return { key: "journal.immigrantArrived", keyParams: { recruit: RECRUIT_KEYS[event.profile].name } };
   if (event.kind === "improvementDone") {
     if (event.lumber > 0) return { key: "journal.improvementDone.clearLumber", params: { lumber: event.lumber } };
@@ -458,6 +470,10 @@ const journalForOutcome = (result: Extract<NativeResult, { ok: true }>): Journal
       return { key: "journal.native.tribute", params: { gold: outcome.gold } };
     case "tributeRefused":
       return { key: "journal.native.tributeRefused" };
+    case "allianceFormed":
+      return { key: "journal.native.alliance", params: { gold: outcome.gold } };
+    case "allyGifted":
+      return { key: "journal.native.allyGifted", params: { gold: outcome.gold } };
   }
 };
 
@@ -954,6 +970,9 @@ const reduce = (state: UiState, action: UiAction): UiState => {
     case "closeSettlement":
       return { ...state, openSettlementId: null, confirmAttack: false };
 
+    case "giftAlly":
+      return nativeAction(state, giftAlly(game, game.currentPlayerId, action.settlementId));
+
     case "speakToChief":
     case "learnSkill":
     case "giveGift":
@@ -964,6 +983,7 @@ const reduce = (state: UiState, action: UiAction): UiState => {
     case "buyLand":
     case "giveGoods":
     case "hireGuide":
+    case "formAlliance":
     case "demandTribute": {
       if (state.selectedUnitId === null || state.openSettlementId === null) return state;
       const unitId = state.selectedUnitId;
@@ -978,6 +998,7 @@ const reduce = (state: UiState, action: UiAction): UiState => {
       if (action.type === "giveGoods") return nativeAction(state, giveGoods(game, unitId, settlementId, action.good));
       if (action.type === "hireGuide") return nativeAction(state, hireGuide(game, unitId, settlementId));
       if (action.type === "demandTribute") return nativeAction(state, demandTribute(game, unitId, settlementId));
+      if (action.type === "formAlliance") return nativeAction(state, formAlliance(game, unitId, settlementId));
       return nativeAction(state, buyFromSettlement(game, unitId, settlementId));
     }
 
