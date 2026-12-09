@@ -34,6 +34,11 @@ export const ptBR = {
   "unit.soldier": "Soldado",
   "unit.scout": "Batedor",
   "unit.caravel": "Caravela",
+  "unit.wagon": "Carroça",
+  "colony.produce": "Produzir:",
+  "colony.buildWagon": "Carroça (máx. 1 por colônia)",
+  "journal.unitBuilt": "Carroça montada em {colony}.",
+  "settlement.tradeHow": "Para negociar, traga uma carroça ou um navio com mercadorias até aqui.",
 
   "terrain.ocean": "Alto-mar",
   "terrain.shallows": "Águas rasas",
@@ -212,7 +217,7 @@ export const ptBR = {
   "king.accept": "Aceitar o imposto",
   "king.refuse": "Recusar (boicote: {good})",
 
-  "colony.ships": "Navios no porto",
+  "colony.ships": "Navios e carroças",
   "colony.load": "+100",
   "colony.unloadAll": "Descarregar",
 

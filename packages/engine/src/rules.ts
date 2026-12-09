@@ -40,7 +40,7 @@ export const TERRAIN_INFO: Readonly<Record<Terrain, TerrainInfo>> = {
   mountains: { isWater: false, moveCost: MOVE_STEP * 3 }
 };
 
-export const UNIT_KINDS = ["colonist", "soldier", "scout", "caravel"] as const;
+export const UNIT_KINDS = ["colonist", "soldier", "scout", "caravel", "wagon"] as const;
 
 export type UnitKind = (typeof UNIT_KINDS)[number];
 
@@ -52,15 +52,19 @@ export interface UnitInfo {
   readonly moves: number;
   /** Raio de visão em tiles. */
   readonly sight: number;
-  /** Quantas unidades consegue transportar. */
+  /** Espaços de carga (bens e, se `passengers`, também unidades). */
   readonly cargoSlots: number;
+  /** Leva passageiros? A carroça só leva mercadorias. */
+  readonly passengers: boolean;
 }
 
 export const UNIT_INFO: Readonly<Record<UnitKind, UnitInfo>> = {
-  colonist: { domain: "land", moves: MOVE_STEP, sight: 1, cargoSlots: 0 },
-  soldier: { domain: "land", moves: MOVE_STEP, sight: 1, cargoSlots: 0 },
-  scout: { domain: "land", moves: MOVE_STEP * 4, sight: 2, cargoSlots: 0 },
-  caravel: { domain: "sea", moves: MOVE_STEP * 4, sight: 2, cargoSlots: 2 }
+  colonist: { domain: "land", moves: MOVE_STEP, sight: 1, cargoSlots: 0, passengers: false },
+  soldier: { domain: "land", moves: MOVE_STEP, sight: 1, cargoSlots: 0, passengers: false },
+  scout: { domain: "land", moves: MOVE_STEP * 4, sight: 2, cargoSlots: 0, passengers: false },
+  caravel: { domain: "sea", moves: MOVE_STEP * 4, sight: 2, cargoSlots: 2, passengers: true },
+  // Carroça: leva mercadorias por terra, entre colônias e até as aldeias do interior.
+  wagon: { domain: "land", moves: MOVE_STEP * 2, sight: 1, cargoSlots: 2, passengers: false }
 };
 
 /** Nações jogáveis. Vikings (nórdicos) pensados para a campanha Vinland. */

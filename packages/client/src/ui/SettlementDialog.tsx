@@ -36,7 +36,8 @@ export const SettlementDialog = ({ game, settlement, unit, confirmAttack, journa
   const tribe = t(TRIBE_NAME_KEYS[settlement.tribe]);
   const level = attitudeLevel(settlement.attitude);
   const adjacent = unit !== null && unit.carriedBy === null && unit.europe === null && chebyshevDistance(unit.position, settlement.position) === 1;
-  const isShip = unit !== null && UNIT_INFO[unit.kind].domain === "sea";
+  // Navio ou carroça: quem carrega mercadorias pode negociar.
+  const isShip = unit !== null && UNIT_INFO[unit.kind].cargoSlots > 0;
   const goodsAboard = unit === null ? [] : GOODS.filter((good) => amountOf(unit.goods, good) > 0);
 
   return (
@@ -64,6 +65,8 @@ export const SettlementDialog = ({ game, settlement, unit, confirmAttack, journa
         <Journal entries={journal} className="colony__journal" />
 
         {!adjacent && <p className="letter__note">{t("settlement.approach")}</p>}
+
+        {adjacent && unit !== null && !isShip && <p className="letter__note">{t("settlement.tradeHow")}</p>}
 
         {adjacent && unit !== null && (
           <div className="settlement__actions">

@@ -91,6 +91,8 @@ export const moveUnit = (state: GameState, unitId: string, to: Position): MoveRe
   }
 
   if (toWater) {
+    // A carroça não embarca: é de terra e só leva mercadorias.
+    if (unit.kind === "wagon") return fail("impassable");
     const transport = transportWithSpaceAt(state, unit.owner, to);
     if (transport === null) return fail("no-transport");
     const boarded = replaceUnit(state, unit.id, (u) => ({ ...u, position: to, fortified: false, movesLeft: 0, carriedBy: transport.id }));

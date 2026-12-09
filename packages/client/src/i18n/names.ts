@@ -46,7 +46,8 @@ export const UNIT_NAME_KEYS: Readonly<Record<UnitKind, MessageKey>> = {
   colonist: "unit.colonist",
   soldier: "unit.soldier",
   scout: "unit.scout",
-  caravel: "unit.caravel"
+  caravel: "unit.caravel",
+  wagon: "unit.wagon"
 };
 
 export const TERRAIN_NAME_KEYS: Readonly<Record<Terrain, MessageKey>> = {

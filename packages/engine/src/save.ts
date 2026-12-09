@@ -32,6 +32,7 @@ const eventSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("colonyGrew"), colonyId: z.string(), unitId: z.string() }),
   z.object({ kind: z.literal("colonistStarved"), colonyId: z.string() }),
   z.object({ kind: z.literal("buildingCompleted"), colonyId: z.string(), building: z.enum(BUILDINGS), level: z.number().int() }),
+  z.object({ kind: z.literal("unitBuilt"), colonyId: z.string(), unit: z.enum(UNIT_KINDS) }),
   z.object({ kind: z.literal("constructionNeedsTools"), colonyId: z.string(), building: z.enum(BUILDINGS), tools: z.number().int() }),
   z.object({ kind: z.literal("goodsSpoiled"), colonyId: z.string(), good: z.enum(GOODS), amount: z.number().int() }),
   z.object({ kind: z.literal("shipReachedEurope"), unitId: z.string() }),
@@ -127,7 +128,7 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
       position: positionSchema,
       buildings: z.record(z.enum(BUILDINGS), z.number().int().min(0)),
       storage: amountsSchema,
-      construction: z.enum(BUILDINGS).nullable(),
+      construction: z.union([z.enum(BUILDINGS), z.literal("wagon")]).nullable(),
       hammers: z.number().int().min(0),
       liberty: z.number().int().min(0)
     })

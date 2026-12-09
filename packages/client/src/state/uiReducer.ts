@@ -72,6 +72,7 @@ import {
   type GameState,
   type MoveError,
   type NationId,
+  type ConstructionTarget,
   type CampaignId,
   type Position
 } from "@mare/engine";
@@ -139,6 +140,7 @@ export type UiAction =
   | { readonly type: "requestEndTurn" }
   | { readonly type: "cancelEndTurn" }
   | { readonly type: "toggleFortify" }
+  | { readonly type: "setTileGood"; readonly good: Good }
   | { readonly type: "openKeyboardHelp" }
   | { readonly type: "closeKeyboardHelp" }
   | { readonly type: "foundColony" }
@@ -152,7 +154,7 @@ export type UiAction =
   | { readonly type: "releaseWork"; readonly unitId: string }
   | { readonly type: "arm"; readonly unitId: string }
   | { readonly type: "disarm"; readonly unitId: string }
-  | { readonly type: "setConstruction"; readonly building: BuildingKind | null }
+  | { readonly type: "setConstruction"; readonly building: ConstructionTarget | null }
   | { readonly type: "loadGoods"; readonly shipId: string; readonly good: Good; readonly amount: number }
   | { readonly type: "unloadGoods"; readonly shipId: string; readonly good: Good; readonly amount: number }
   | { readonly type: "sailToEurope" }
@@ -225,6 +227,7 @@ const focusOn = (state: UiState, position: Position): CameraFocus => ({ position
 /** Traduz um evento do motor numa linha do diário de bordo. */
 const journalForEvent = (game: GameState, event: GameEvent): JournalEntry => {
   if (event.kind === "fatherJoined") return { key: "journal.fatherJoined", keyParams: { father: FATHER_KEYS[event.father].name } };
+  if (event.kind === "unitBuilt") return { key: "journal.unitBuilt", params: { colony: findColony(game, event.colonyId)?.name ?? "" } };
   if (event.kind === "royalLanding") return { key: "journal.royalLanding", params: { count: event.count } };
   if (event.kind === "warDeclared") {
     return { key: "journal.warDeclared", keyParams: { nation: nationKeyOf(game, event.by), target: nationKeyOf(game, event.against) } };
@@ -466,6 +469,18 @@ export const uiReducer = (state: UiState, action: UiAction): UiState => {
 
     case "cancelEndTurn":
       return { ...state, confirmEndTurn: false };
+
+    case "setTileGood": {
+      if (state.colonyPickId === null || state.openColonyId === null) return state;
+      const picked = findUnit(game, state.colonyPickId);
+      const job = picked?.work?.job;
+      if (job === undefined || job.kind !== "tile") return state;
+      return colonyAction(
+        state,
+        assignWork(game, state.colonyPickId, state.openColonyId, { kind: "tile", position: job.position, good: action.good }),
+        true
+      );
+    }
 
     case "toggleFortify": {
       if (state.selectedUnitId === null) return state;

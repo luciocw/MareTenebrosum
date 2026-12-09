@@ -233,6 +233,25 @@ const UNIT_SPRITES: Readonly<Record<UnitKind, readonly string[]>> = {
     "................",
     "................",
     "................"
+  ],
+  // Carroça coberta com lona e uma bandeirola da nação.
+  wagon: [
+    "................",
+    "..........C.....",
+    "..........CC....",
+    "....WWWWWWK.....",
+    "...WWWWWWWWW....",
+    "..WWWWWWWWWWW...",
+    "..WKWWWKWWWKW...",
+    "..WWWWWWWWWWW...",
+    "..DDDDDDDDDDDB..",
+    "..BBBBBBBBBBB.B.",
+    "...KDK...KDK..B.",
+    "..KDDDK.KDDDK...",
+    "...KDK...KDK....",
+    "................",
+    "................",
+    "................"
   ]
 };
 
