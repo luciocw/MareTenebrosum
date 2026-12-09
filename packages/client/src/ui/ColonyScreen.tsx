@@ -38,6 +38,7 @@ import {
 } from "@mare/engine";
 import { useState, type Dispatch } from "react";
 import { ScreenTabs } from "./ScreenTabs.tsx";
+import { buildingBenefit } from "./buildingBenefit.ts";
 import { goodIcon } from "../art/goods.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
 import { buildingNameKey, GOOD_NAME_KEYS, TERRAIN_NAME_KEYS, unitNameKey, unitTitleKey } from "../i18n/names.ts";
@@ -361,6 +362,7 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
                     onClick={() => dispatch({ type: "setConstruction", building: colony.construction === kind ? null : kind })}
                   >
                     <span>{t(buildingNameKey(kind, nextLevel))}</span>
+                    <span className="project__note">{buildingBenefit(t, kind, nextLevel)}</span>
                     <span className="numeral project__cost">
                       <Icon src={goodIcon("hammers")} size={12} /> {cost.hammers}
                       {cost.tools > 0 && (
@@ -380,6 +382,7 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
                   onClick={() => dispatch({ type: "setConstruction", building: colony.construction === "wagon" ? null : "wagon" })}
                 >
                   <span>{t("colony.buildWagon")}</span>
+                  <span className="project__note">{t("benefit.wagon")}</span>
                   <span className="numeral project__cost">
                     <Icon src={goodIcon("hammers")} size={12} /> {WAGON_HAMMERS}
                   </span>
@@ -392,6 +395,7 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
                   onClick={() => dispatch({ type: "setConstruction", building: colony.construction === "artillery" ? null : "artillery" })}
                 >
                   <span>{t("colony.buildArtillery")}</span>
+                  <span className="project__note">{t("benefit.artillery")}</span>
                   <span className="numeral project__cost">
                     <Icon src={goodIcon("hammers")} size={12} /> {ARTILLERY_HAMMERS} <Icon src={goodIcon("tools")} size={12} /> {ARTILLERY_TOOLS}
                   </span>

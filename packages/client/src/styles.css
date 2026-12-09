@@ -659,6 +659,11 @@ button {
   background: var(--parchment-deep);
 }
 
+.project__note {
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+
 .project__cost {
   font-size: 0.8rem;
   display: inline-flex;
