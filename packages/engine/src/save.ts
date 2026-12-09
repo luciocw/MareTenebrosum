@@ -21,8 +21,9 @@ import type { GameState } from "./types.ts";
  * v10: imigração (docas variadas, origem dos colonos, cruzes, igreja).
  * v11: rotas automáticas de navios e carroças.
  * v12: missões, terras compradas e tributos nas aldeias; convertidos.
+ * v13: embaixadas e pedidos de ouro das potências rivais.
  */
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 
 const positionSchema = z.object({ x: z.number().int(), y: z.number().int() });
 const amountsSchema = z.record(z.enum(GOODS), z.number().int());
@@ -37,6 +38,7 @@ const eventSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("colonyGrew"), colonyId: z.string(), unitId: z.string() }),
   z.object({ kind: z.literal("colonistStarved"), colonyId: z.string() }),
   z.object({ kind: z.literal("buildingCompleted"), colonyId: z.string(), building: z.enum(BUILDINGS), level: z.number().int() }),
+  z.object({ kind: z.literal("rivalDemand"), from: z.string(), gold: z.number().int() }),
   z.object({ kind: z.literal("convertJoined"), playerId: z.string(), settlementId: z.string(), unitId: z.string() }),
   z.object({ kind: z.literal("immigrantArrived"), playerId: z.string(), profile: z.enum(RECRUIT_PROFILES) }),
   z.object({
@@ -104,6 +106,8 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
       recruitPool: z.array(z.enum(RECRUIT_PROFILES)),
       crosses: z.number().min(0),
       immigrantsArrived: z.number().int().min(0),
+      embassies: z.array(z.string()),
+      rivalDemand: z.object({ from: z.string(), gold: z.number().int().min(0) }).nullable(),
       crown: z.boolean(),
       fathers: z.array(z.enum(FATHERS)),
       fatherCandidates: z.array(z.enum(FATHERS)),

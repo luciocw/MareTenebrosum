@@ -2,11 +2,27 @@ import { describe, expect, it } from "vitest";
 import { runAiTurn } from "./ai.ts";
 import { assignWork, foundColony } from "./colony.ts";
 import { attack } from "./combat.ts";
-import { atWar, declareWar, initialDiplomacy, MIN_WAR_TURNS, proposePeace, raiseTension, relationOf, runDiplomacy, WAR_TENSION } from "./diplomacy.ts";
+import {
+  atWar,
+  declareWar,
+  initialDiplomacy,
+  MIN_WAR_TURNS,
+  proposePeace,
+  raiseTension,
+  relationOf,
+  runDiplomacy,
+  WAR_TENSION,
+  openEmbassy,
+  sendGold,
+  answerRivalDemand,
+  sellToRivalColony,
+  EMBASSY_PRICE
+} from "./diplomacy.ts";
 import { newPlayer } from "./europe.ts";
 import { createGame, pickRivals } from "./game.ts";
 import { moveUnit } from "./movement.ts";
 import { deserializeGame, serializeGame } from "./save.ts";
+import { isExplored } from "./fog.ts";
 import { stateFromRows } from "./testing.ts";
 import { endTurn } from "./turn.ts";
 import type { GameState } from "./types.ts";
@@ -176,5 +192,60 @@ describe("IA com navio", () => {
     const result = runAiTurn(ship.state);
     expect(findUnit(result.state, waiting.unitId)?.carriedBy).toBe(ship.unitId);
     expect(findUnit(result.state, ship.unitId)?.position.x).toBeGreaterThan(3);
+  });
+});
+
+describe("diplomacia ampliada", () => {
+  it("embaixada custa ouro, revela as colônias do rival e não se repete", () => {
+    const founder = addUnit({ ...twoPlayers(), currentPlayerId: "ai1" }, { kind: "colonist", owner: "ai1", position: { x: 3, y: 2 } });
+    const founded = foundColony(founder.state, founder.unitId);
+    if (!founded.ok) throw new Error(founded.error);
+    const hidden: GameState = {
+      ...founded.state,
+      currentPlayerId: "p1",
+      players: founded.state.players.map((p) => (p.id === "p1" ? { ...p, explored: p.explored.map(() => 0) } : p))
+    };
+    const opened = openEmbassy(hidden, "p1", "ai1");
+    if (!opened.ok) throw new Error(opened.error);
+    const me = opened.state.players.find((p) => p.id === "p1");
+    expect(me?.embassies).toEqual(["ai1"]);
+    expect(me?.gold).toBe((hidden.players[0]?.gold ?? 0) - EMBASSY_PRICE);
+    expect(isExplored(opened.state, "p1", { x: 3, y: 2 })).toBe(true);
+    expect(openEmbassy(opened.state, "p1", "ai1")).toEqual({ ok: false, error: "has-embassy" });
+  });
+
+  it("presente em ouro baixa a tensão; pedido do rival: pagar acalma, recusar irrita", () => {
+    const tense = raiseTension(twoPlayers(), "p1", "ai1", 60);
+    const gifted = sendGold(tense, "p1", "ai1", 200);
+    if (!gifted.ok) throw new Error(gifted.error);
+    expect(relationOf(gifted.state, "p1", "ai1")?.tension).toBe((relationOf(tense, "p1", "ai1")?.tension ?? 0) - 10);
+
+    const demanded: GameState = {
+      ...tense,
+      players: tense.players.map((p) => (p.id === "p1" ? { ...p, rivalDemand: { from: "ai1", gold: 150 } } : p))
+    };
+    const refused = answerRivalDemand(demanded, "p1", false);
+    if (!refused.ok) throw new Error(refused.error);
+    expect(relationOf(refused.state, "p1", "ai1")?.tension).toBe((relationOf(tense, "p1", "ai1")?.tension ?? 0) + 15);
+    const paid = answerRivalDemand(demanded, "p1", true);
+    if (!paid.ok) throw new Error(paid.error);
+    expect(relationOf(paid.state, "p1", "ai1")?.tension ?? 100).toBeLessThan(relationOf(tense, "p1", "ai1")?.tension ?? 0);
+    expect(paid.state.players[0]?.rivalDemand).toBe(null);
+  });
+
+  it("em paz, vende bens à colônia rival vizinha", () => {
+    const founder = addUnit({ ...twoPlayers(), currentPlayerId: "ai1" }, { kind: "colonist", owner: "ai1", position: { x: 3, y: 2 } });
+    const founded = foundColony(founder.state, founder.unitId);
+    if (!founded.ok) throw new Error(founded.error);
+    const back: GameState = { ...founded.state, currentPlayerId: "p1" };
+    const wagon = addUnit(back, { kind: "wagon", owner: "p1", position: { x: 2, y: 2 } });
+    const loaded: GameState = { ...wagon.state, units: wagon.state.units.map((u) => (u.id === wagon.unitId ? { ...u, goods: { tools: 100 } } : u)) };
+    const colonyId = loaded.colonies[0]?.id ?? "";
+    const sold = sellToRivalColony(loaded, wagon.unitId, colonyId, "tools");
+    if (!sold.ok) throw new Error(sold.error);
+    expect(sold.state.players[0]?.gold ?? 0).toBeGreaterThan(loaded.players[0]?.gold ?? 0);
+    const atWar = declareWar(loaded, "p1", "ai1");
+    if (!atWar.ok) throw new Error(atWar.error);
+    expect(sellToRivalColony(atWar.state, wagon.unitId, colonyId, "tools")).toEqual({ ok: false, error: "not-at-peace" });
   });
 });

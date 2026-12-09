@@ -1,4 +1,4 @@
-import { relationOf, type GameState } from "@mare/engine";
+import { EMBASSY_PRICE, relationOf, type GameState } from "@mare/engine";
 import type { Dispatch } from "react";
 import { useTranslate } from "../i18n/i18n.tsx";
 import { NATION_NAME_KEYS } from "../i18n/names.ts";
@@ -13,9 +13,13 @@ interface DiplomacyScreenProps {
 }
 
 /** Gabinete de diplomacia: paz, guerra e tensão com cada potência rival. */
+/** Valor do presente em ouro oferecido pela tela de diplomacia. */
+const GOLD_GIFT = 200;
+
 export const DiplomacyScreen = ({ game, journal, dispatch }: DiplomacyScreenProps) => {
   const t = useTranslate();
   const rivals = game.players.filter((p) => p.id !== game.currentPlayerId);
+  const me = game.players.find((p) => p.id === game.currentPlayerId);
 
   return (
     <div className="letter-backdrop" role="dialog" aria-label={t("diplomacy.title")} onClick={() => dispatch({ type: "closeDiplomacy" })}>
@@ -38,7 +42,21 @@ export const DiplomacyScreen = ({ game, journal, dispatch }: DiplomacyScreenProp
                       <span className="progress__fill diplomacy__fill" style={{ width: `${relation.tension}%` }} />
                     </span>
                   </span>
+                  {me?.embassies.includes(rival.id) === true && (
+                    <span className="diplomacy__treasury">
+                      {t("diplomacy.treasury", { gold: rival.gold, colonies: game.colonies.filter((c) => c.owner === rival.id).length })}
+                    </span>
+                  )}
                 </div>
+                <div className="diplomacy__actions">
+                {me?.embassies.includes(rival.id) !== true && (
+                  <button type="button" className="ink-button" onClick={() => dispatch({ type: "openEmbassy", rivalId: rival.id })}>
+                    {t("diplomacy.embassy", { gold: EMBASSY_PRICE })}
+                  </button>
+                )}
+                <button type="button" className="ink-button" onClick={() => dispatch({ type: "sendGold", rivalId: rival.id, gold: GOLD_GIFT })}>
+                  {t("diplomacy.gift", { gold: GOLD_GIFT })}
+                </button>
                 {atWar ? (
                   <button type="button" className="ink-button" onClick={() => dispatch({ type: "proposePeace", rivalId: rival.id })}>
                     {t("diplomacy.proposePeace")}
@@ -48,6 +66,7 @@ export const DiplomacyScreen = ({ game, journal, dispatch }: DiplomacyScreenProp
                     {t("diplomacy.declareWar")}
                   </button>
                 )}
+                </div>
               </li>
             );
           })}

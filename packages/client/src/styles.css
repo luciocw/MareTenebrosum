@@ -1527,3 +1527,15 @@ kbd {
   align-items: center;
   margin-bottom: 0.3rem;
 }
+
+.diplomacy__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  justify-content: flex-end;
+}
+
+.diplomacy__treasury {
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+}

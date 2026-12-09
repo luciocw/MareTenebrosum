@@ -2,9 +2,14 @@
  * Relações entre as potências europeias: paz ou guerra, e a tensão que
  * leva de uma à outra.
  */
+import { addAmounts, amountOf, goodAmount, type Good } from "./economy.ts";
 import { hasEffect } from "./fathers.ts";
+import { revealForPlayer } from "./fog.ts";
 import { chebyshevDistance } from "./map.ts";
+import { bidPrice } from "./market.ts";
+import { hashToUnit } from "./rng.ts";
 import type { GameEvent, GameState, PlayerId, Relation } from "./types.ts";
+import { findUnit, replaceUnit } from "./units.ts";
 
 /** Tensão a partir da qual a IA declara guerra. */
 export const WAR_TENSION = 70;
@@ -33,7 +38,18 @@ const updateRelation = (state: GameState, a: PlayerId, b: PlayerId, update: (rel
 export const initialDiplomacy = (players: readonly PlayerId[]): Relation[] =>
   players.flatMap((a, i) => players.slice(i + 1).map((b) => ({ a, b, stance: "peace" as const, tension: 10, since: 1 })));
 
-export type DiplomacyError = "no-relation" | "already-at-war" | "already-at-peace" | "refused";
+export type DiplomacyError =
+  | "no-relation"
+  | "already-at-war"
+  | "already-at-peace"
+  | "refused"
+  | "not-enough-gold"
+  | "has-embassy"
+  | "no-demand"
+  | "not-adjacent"
+  | "not-at-peace"
+  | "no-goods"
+  | "no-buyer";
 
 export type DiplomacyResult =
   | { readonly ok: true; readonly state: GameState }
@@ -56,6 +72,90 @@ export const proposePeace = (state: GameState, by: PlayerId, to: PlayerId): Dipl
   if (relation.stance === "peace") return { ok: false, error: "already-at-peace" };
   if (relation.tension >= PEACE_TENSION || state.turn - relation.since < MIN_WAR_TURNS) return { ok: false, error: "refused" };
   return { ok: true, state: updateRelation(state, by, to, (r) => ({ ...r, stance: "peace", since: state.turn, tension: 20 })) };
+};
+
+/** Custo de abrir uma embaixada. */
+export const EMBASSY_PRICE = 500;
+/** Cada 20 de ouro dado de presente baixa 1 ponto de tensão. */
+export const GOLD_PER_TENSION = 20;
+/** Preço pago por colônias rivais, em relação ao lance da Europa (sem imposto). */
+export const RIVAL_TRADE_RATE = 0.8;
+/** Bens vendidos de uma vez a uma colônia rival. */
+export const RIVAL_TRADE_AMOUNT = 100;
+/** Chance por turno de um rival tenso pedir ouro. */
+export const DEMAND_CHANCE = 0.08;
+
+/** Embaixada: revela as colônias do rival e mostra o tesouro dele. */
+export const openEmbassy = (state: GameState, by: PlayerId, rivalId: PlayerId): DiplomacyResult => {
+  if (relationOf(state, by, rivalId) === null) return { ok: false, error: "no-relation" };
+  const player = state.players.find((p) => p.id === by);
+  if (player === undefined) return { ok: false, error: "no-relation" };
+  if (player.embassies.includes(rivalId)) return { ok: false, error: "has-embassy" };
+  if (player.gold < EMBASSY_PRICE) return { ok: false, error: "not-enough-gold" };
+  let current: GameState = {
+    ...state,
+    players: state.players.map((p) => (p.id === by ? { ...p, gold: p.gold - EMBASSY_PRICE, embassies: [...p.embassies, rivalId] } : p))
+  };
+  for (const colony of state.colonies.filter((c) => c.owner === rivalId)) current = revealForPlayer(current, by, colony.position, 2);
+  return { ok: true, state: current };
+};
+
+/** Presente em ouro a um rival: a tensão baixa na proporção do valor. */
+export const sendGold = (state: GameState, by: PlayerId, rivalId: PlayerId, gold: number): DiplomacyResult => {
+  if (relationOf(state, by, rivalId) === null) return { ok: false, error: "no-relation" };
+  const player = state.players.find((p) => p.id === by);
+  if (player === undefined || player.gold < gold || gold <= 0) return { ok: false, error: "not-enough-gold" };
+  const paid: GameState = {
+    ...state,
+    players: state.players.map((p) => {
+      if (p.id === by) return { ...p, gold: p.gold - gold };
+      if (p.id === rivalId) return { ...p, gold: p.gold + gold };
+      return p;
+    })
+  };
+  return { ok: true, state: raiseTension(paid, by, rivalId, -Math.floor(gold / GOLD_PER_TENSION)) };
+};
+
+/** Responde ao pedido de ouro de um rival: pagar acalma; recusar irrita. */
+export const answerRivalDemand = (state: GameState, playerId: PlayerId, accept: boolean): DiplomacyResult => {
+  const player = state.players.find((p) => p.id === playerId);
+  const demand = player?.rivalDemand ?? null;
+  if (player === undefined || demand === null) return { ok: false, error: "no-demand" };
+  const cleared: GameState = { ...state, players: state.players.map((p) => (p.id === playerId ? { ...p, rivalDemand: null } : p)) };
+  if (!accept || player.gold < demand.gold) return { ok: true, state: raiseTension(cleared, playerId, demand.from, 15) };
+  const paid = sendGold(cleared, playerId, demand.from, demand.gold);
+  if (!paid.ok) return paid;
+  return { ok: true, state: raiseTension(paid.state, playerId, demand.from, -10) };
+};
+
+/** Vende bens a uma colônia rival vizinha, em tempo de paz: sem imposto, a 80% do preço europeu. */
+export const sellToRivalColony = (state: GameState, unitId: string, colonyId: string, good: Good): DiplomacyResult => {
+  const unit = findUnit(state, unitId);
+  const colony = state.colonies.find((c) => c.id === colonyId);
+  if (unit === null || colony === undefined || unit.owner !== state.currentPlayerId) return { ok: false, error: "no-relation" };
+  if (unit.europe !== null || chebyshevDistance(unit.position, colony.position) > 1) return { ok: false, error: "not-adjacent" };
+  const relation = relationOf(state, unit.owner, colony.owner);
+  if (relation === null) return { ok: false, error: "no-relation" };
+  if (relation.stance !== "peace") return { ok: false, error: "not-at-peace" };
+  const seller = state.players.find((p) => p.id === unit.owner);
+  const buyer = state.players.find((p) => p.id === colony.owner);
+  if (seller === undefined || buyer === undefined) return { ok: false, error: "no-relation" };
+  const price = Math.max(1, Math.floor(bidPrice(seller.market, good) * RIVAL_TRADE_RATE));
+  const affordable = Math.floor(buyer.gold / price);
+  const amount = Math.min(RIVAL_TRADE_AMOUNT, amountOf(unit.goods, good), affordable);
+  if (amountOf(unit.goods, good) <= 0) return { ok: false, error: "no-goods" };
+  if (amount <= 0) return { ok: false, error: "no-buyer" };
+  const gold = amount * price;
+  const traded: GameState = {
+    ...replaceUnit(state, unit.id, (u) => ({ ...u, goods: addAmounts(u.goods, goodAmount(good, -amount)) })),
+    players: state.players.map((p) => {
+      if (p.id === seller.id) return { ...p, gold: p.gold + gold };
+      if (p.id === buyer.id) return { ...p, gold: p.gold - gold };
+      return p;
+    }),
+    colonies: state.colonies.map((c) => (c.id === colony.id ? { ...c, storage: addAmounts(c.storage, goodAmount(good, amount)) } : c))
+  };
+  return { ok: true, state: raiseTension(traded, seller.id, buyer.id, -2) };
 };
 
 /** Soma atrito: colônias de um perto das colônias do outro. */
@@ -88,6 +188,20 @@ export const runDiplomacy = (state: GameState): { state: GameState; events: Game
     current = raiseTension(current, human.id, rival.id, friction * 2 - calm);
     const updated = relationOf(current, human.id, rival.id);
     if (updated === null) continue;
+
+    // Rival tenso, mas ainda em paz, às vezes pede ouro para esquecer as rusgas.
+    const pending = current.players.find((p) => p.id === human.id)?.rivalDemand ?? null;
+    if (
+      updated.stance === "peace" &&
+      updated.tension >= PEACE_TENSION &&
+      updated.tension < WAR_TENSION &&
+      pending === null &&
+      hashToUnit(current.seed, current.turn, rival.id.length, 61) < DEMAND_CHANCE
+    ) {
+      const gold = 100 + Math.floor(hashToUnit(current.seed, current.turn, 62) * 4) * 50;
+      current = { ...current, players: current.players.map((p) => (p.id === human.id ? { ...p, rivalDemand: { from: rival.id, gold } } : p)) };
+      events.push({ kind: "rivalDemand", from: rival.id, gold });
+    }
 
     if (updated.stance === "peace" && updated.tension >= WAR_TENSION) {
       const war = declareWar(current, rival.id, human.id);

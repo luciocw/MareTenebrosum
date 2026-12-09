@@ -16,6 +16,7 @@ import { DiplomacyScreen } from "./ui/DiplomacyScreen.tsx";
 import { OutcomeScreen } from "./ui/OutcomeScreen.tsx";
 import { EuropeScreen } from "./ui/EuropeScreen.tsx";
 import { KingLetter } from "./ui/KingLetter.tsx";
+import { RivalLetter } from "./ui/RivalLetter.tsx";
 import { SettlementDialog } from "./ui/SettlementDialog.tsx";
 import { NewGameScreen } from "./ui/NewGameScreen.tsx";
 import { OrdersPanel } from "./ui/OrdersPanel.tsx";
@@ -172,6 +173,7 @@ export const App = () => {
     ui.routeEditor !== null ||
     menuOpen ||
     player?.taxDemand != null ||
+    player?.rivalDemand != null ||
     (game.outcome !== null && !ui.outcomeDismissed);
   const hint = screenOpen ? null : nextHint(game, seenHints);
 
@@ -250,6 +252,7 @@ export const App = () => {
       {ui.diplomacyOpen && <DiplomacyScreen game={game} journal={ui.journal} dispatch={dispatch} />}
       {ui.europeOpen && <EuropeScreen game={game} shipId={ui.europeShipId} journal={ui.journal} dispatch={dispatch} />}
       {player?.taxDemand != null && <KingLetter demand={player.taxDemand} currentRate={player.taxRate} dispatch={dispatch} />}
+      {player?.taxDemand == null && player?.rivalDemand != null && <RivalLetter game={game} demand={player.rivalDemand} dispatch={dispatch} />}
     </div>
   );
 };
