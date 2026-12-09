@@ -1,3 +1,4 @@
+import { Hotkey } from "./Hotkey.tsx";
 import { useTranslate } from "../i18n/i18n.tsx";
 import { useSafeBackdrop } from "./useSafeBackdrop.ts";
 import type { MessageKey } from "../i18n/ptBR.ts";
@@ -45,6 +46,7 @@ export const ActionSheet = ({ title, actions, onClose }: ActionSheetProps) => {
                     }}
                   >
                     {action.label}
+                    <Hotkey letter={action.hotkey} />
                   </button>
                 ))}
               </div>

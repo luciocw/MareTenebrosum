@@ -882,6 +882,8 @@ export const en: Readonly<Record<MessageKey, string>> = {
   "keys.next": "Next unit without orders",
   "keys.fortify": "Fortify / leave fortification",
   "keys.found": "Found colony",
+  "keys.openColony": "Open the colony the unit is in",
+  "keys.more": "More orders (the sheet shows each one's letter)",
   "keys.europe": "Home port (market and docks)",
   "keys.council": "Council",
   "keys.diplomacy": "Diplomacy",

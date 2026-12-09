@@ -21,6 +21,8 @@ export const SHORTCUTS: readonly { readonly keys: readonly string[]; readonly la
   { keys: ["O"], label: "keys.sailHome" },
   { keys: ["X"], label: "keys.explore" },
   { keys: ["B"], label: "keys.found" },
+  { keys: ["V"], label: "keys.openColony" },
+  { keys: ["M"], label: "keys.more" },
   { keys: ["E"], label: "keys.europe" },
   { keys: ["C"], label: "keys.council" },
   { keys: ["D"], label: "keys.diplomacy" },

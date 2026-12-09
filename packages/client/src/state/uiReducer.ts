@@ -240,6 +240,7 @@ export type UiAction =
   | { readonly type: "unload"; readonly unitId: string }
   | { readonly type: "board"; readonly unitId: string; readonly shipId: string }
   | { readonly type: "openColony"; readonly colonyId: string; readonly tab?: ColonyTab }
+  | { readonly type: "openSelectedColony" }
   | { readonly type: "closeColony" }
   | { readonly type: "pickColonist"; readonly unitId: string | null }
   | { readonly type: "workTile"; readonly position: Position }
@@ -959,6 +960,13 @@ const reduce = (state: UiState, action: UiAction): UiState => {
 
     case "openColony":
       return { ...state, openColonyId: action.colonyId, colonyPickId: null, colonyTab: action.tab ?? "lands", journal: [] };
+
+    case "openSelectedColony": {
+      const unit = state.selectedUnitId === null ? null : findUnit(game, state.selectedUnitId);
+      const colony = unit === null ? null : colonyAt(game, unit.position);
+      if (colony === null || colony.owner !== game.currentPlayerId) return state;
+      return { ...state, openColonyId: colony.id, colonyPickId: null, colonyTab: "lands", journal: [] };
+    }
 
     case "closeColony":
       return { ...state, openColonyId: null, colonyPickId: null };

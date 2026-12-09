@@ -880,6 +880,8 @@ export const ptBR = {
   "keys.next": "Próxima unidade sem ordens",
   "keys.fortify": "Fortificar / sair da fortificação",
   "keys.found": "Fundar colônia",
+  "keys.openColony": "Abrir a colônia onde está a unidade",
+  "keys.more": "Mais ordens (a folha mostra a letra de cada uma)",
   "keys.europe": "Porto de origem (mercado e docas)",
   "keys.council": "Conselho",
   "keys.diplomacy": "Diplomacia",
