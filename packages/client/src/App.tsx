@@ -47,6 +47,7 @@ const LETTER_ACTIONS: Readonly<Partial<Record<string, UiAction>>> = {
   KeyL: { type: "pioneerWork", work: "clear" },
   KeyT: { type: "equipPioneer" },
   KeyA: { type: "openRouteEditor" },
+  KeyZ: { type: "undoMove" },
   KeyB: { type: "foundColony" },
   KeyE: { type: "openEurope" },
   KeyC: { type: "openCouncil" },
@@ -184,9 +185,11 @@ export const App = () => {
       <MapView
         game={game}
         selectedUnitId={ui.selectedUnitId}
+        preview={ui.pendingMove}
         focus={ui.focus}
         zoomRequest={zoomRequest}
         onTileTap={onTileTap}
+        onUnitDrag={(position) => dispatch({ type: "dragMove", position })}
       />
       <TopBar
         nation={player?.nation ?? "portugal"}
@@ -206,6 +209,7 @@ export const App = () => {
         journal={ui.journal}
         confirmEndTurn={ui.confirmEndTurn}
         actionSheetOpen={ui.actionSheetOpen}
+        canUndo={ui.undo !== null}
         dispatch={dispatch}
       />
       {openColony !== null && <ColonyScreen game={game} colony={openColony} pickId={ui.colonyPickId} journal={ui.journal} dispatch={dispatch} />}

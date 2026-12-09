@@ -34,6 +34,7 @@ interface OrderContext {
   readonly canFortify: boolean;
   readonly inPort: boolean;
   readonly cargo: readonly Unit[];
+  readonly canUndo: boolean;
 }
 
 const PIONEER_WORKS: readonly PioneerWork[] = ["road", "plow", "clear"];
@@ -61,6 +62,7 @@ export const orderActions = (c: OrderContext): OrderAction[] => {
       add({ key: `work-${work}`, group: "work", label: t(`action.${work}`), run: () => dispatch({ type: "pioneerWork", work }) });
     }
   }
+  if (c.canUndo) add({ key: "undo", group: "move", label: t("action.undoMove"), run: () => dispatch({ type: "undoMove" }) });
   if (selected?.destination != null) add({ key: "cancel", group: "move", label: t("action.cancelOrder"), run: () => dispatch({ type: "cancelOrder" }) });
 
   add({ key: "skip", group: "move", label: t("action.skip"), disabled: selected === null, run: () => dispatch({ type: "skipUnit" }) });

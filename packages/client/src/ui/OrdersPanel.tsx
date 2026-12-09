@@ -33,6 +33,7 @@ interface OrdersPanelProps {
   readonly journal: readonly JournalEntry[];
   readonly confirmEndTurn: boolean;
   readonly actionSheetOpen: boolean;
+  readonly canUndo: boolean;
   readonly dispatch: Dispatch<UiAction>;
 }
 
@@ -48,7 +49,7 @@ const steps = (points: number): number => Math.ceil(points / MOVE_STEP);
  * selecionada e as ordens. O botão de fim de turno é um selo de cera,
  * sempre ao alcance do polegar.
  */
-export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, actionSheetOpen, dispatch }: OrdersPanelProps) => {
+export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, actionSheetOpen, canUndo, dispatch }: OrdersPanelProps) => {
   const t = useTranslate();
   const terrain = selected === null ? null : terrainAt(game.map, selected.position);
   const cargo = selected === null ? [] : cargoOf(game, selected.id);
@@ -97,7 +98,8 @@ export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, actionShe
     goodsAboard,
     canFortify,
     inPort,
-    cargo
+    cargo,
+    canUndo
   });
 
   return (

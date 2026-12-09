@@ -6,7 +6,7 @@ import { settlementAt } from "./natives.ts";
 import { chebyshevDistance, inBounds, isAdjacent, isWaterAt, neighbors, samePosition, terrainAt, tileIndex } from "./map.ts";
 import { MOVE_STEP, TERRAIN_INFO, UNIT_INFO } from "./rules.ts";
 import type { GameState, Position, Unit } from "./types.ts";
-import { cargoOf, findUnit, freeSlots, replaceUnit, transportWithSpaceAt } from "./units.ts";
+import { cargoOf, findUnit, freeSlots, maxMoves, replaceUnit, transportWithSpaceAt } from "./units.ts";
 
 export type MoveError =
   | "unit-not-found"
@@ -218,6 +218,23 @@ export const findPath = (state: GameState, unitId: string, to: Position): Positi
  * Dá uma ordem de ir até um destino: anda o quanto der neste turno e,
  * se não chegar, guarda o destino para continuar nos próximos turnos.
  */
+/** Quantos turnos a unidade leva até o destino, contando o movimento que ainda tem hoje. */
+export const pathTurns = (state: GameState, unitId: string, to: Position): number | null => {
+  const unit = findUnit(state, unitId);
+  if (unit === null) return null;
+  const path = findPath(state, unitId, to);
+  if (path === null) return null;
+  let from = unit.position;
+  let cost = 0;
+  for (const step of path) {
+    cost += stepCost(state, unit, step, from) ?? MOVE_STEP;
+    from = step;
+  }
+  const perTurn = Math.max(1, maxMoves(state, unit));
+  const beyondToday = Math.max(0, cost - unit.movesLeft);
+  return 1 + Math.ceil(beyondToday / perTurn);
+};
+
 export const moveAlongPath = (state: GameState, unitId: string, to: Position): MoveResult => {
   // Aldeia nativa: a unidade vai até um tile vizinho e para ali.
   const settlement = settlementAt(state, to);

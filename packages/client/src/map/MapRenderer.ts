@@ -1,4 +1,5 @@
 import {
+  samePosition,
   attitudeLevel,
   isExplored,
   type AttitudeLevel,
@@ -16,13 +17,20 @@ import { Application, Container, Graphics, Sprite, Text } from "pixi.js";
 import { PALETTE, toPixiColor } from "./palette.ts";
 import { colonyTexture, hash, parchmentTexture, settlementTexture, terrainTexture, TERRAIN_VARIANTS, TILE, unitTexture } from "./textures.ts";
 
+/** Vermelho-lacre: caminho proposto e destino a confirmar. */
+const WAX = 0x8e2a1f;
+
 export interface RenderInput {
   readonly game: GameState;
   readonly selectedUnitId: string | null;
+  /** Destino marcado esperando confirmação (caminho em vermelho-lacre). */
+  readonly preview: Position | null;
 }
 
 export interface MapRendererOptions {
   readonly onTileTap: (position: Position) => void;
+  /** Arrastou a unidade selecionada até um tile. */
+  readonly onUnitDrag: (position: Position) => void;
 }
 
 /** Escalas inteiras deixam os pixels nítidos. */
@@ -408,7 +416,7 @@ export class MapRenderer {
     }
   }
 
-  private drawSelection({ game, selectedUnitId }: RenderInput): void {
+  private drawSelection({ game, selectedUnitId, preview }: RenderInput): void {
     this.selection.clear();
     this.pathLayer.clear();
     if (selectedUnitId === null) return;
@@ -425,6 +433,18 @@ export class MapRenderer {
     s.rect(x - 1, y + TILE, corner, 1).rect(x - 1, y + TILE + 1 - corner, 1, corner);
     s.rect(x + TILE + 1 - corner, y + TILE, corner, 1).rect(x + TILE, y + TILE + 1 - corner, 1, corner);
     s.fill({ color: INK });
+
+    // Caminho proposto (arrastando a unidade ou esperando o segundo toque).
+    const proposed = this.dragTarget ?? preview;
+    if (proposed !== null && !samePosition(proposed, unit.position)) {
+      const route = findPath(game, unit.id, proposed) ?? [];
+      route.forEach((step) => {
+        this.pathLayer.rect(step.x * TILE + TILE / 2 - 1.5, step.y * TILE + TILE / 2 - 1.5, 3, 3);
+      });
+      if (route.length > 0) this.pathLayer.fill({ color: WAX });
+      this.pathLayer.rect(proposed.x * TILE + 1, proposed.y * TILE + 1, TILE - 2, TILE - 2).stroke({ color: WAX, width: 1.5 });
+      return;
+    }
 
     if (unit.destination === null) return;
     const path = findPath(game, unit.id, unit.destination) ?? [];
@@ -470,10 +490,28 @@ export class MapRenderer {
     return { x: Math.floor(localX / TILE), y: Math.floor(localY / TILE) };
   }
 
+  /** O dedo começou sobre a unidade selecionada: arrastar move a unidade, não o mapa. */
+  private draggingUnit = false;
+  private dragTarget: Position | null = null;
+
+  private selectedUnitAt(tile: Position): boolean {
+    const input = this.input;
+    if (input === null || input.selectedUnitId === null) return false;
+    const unit = findUnit(input.game, input.selectedUnitId);
+    return unit !== null && unit.carriedBy === null && samePosition(unit.position, tile);
+  }
+
   private readonly onPointerDown = (event: PointerEvent): void => {
     this.app.canvas.setPointerCapture(event.pointerId);
     this.pointers.set(event.pointerId, { startX: event.clientX, startY: event.clientY, x: event.clientX, y: event.clientY });
-    if (this.pointers.size === 1) this.dragging = false;
+    if (this.pointers.size === 1) {
+      this.dragging = false;
+      this.draggingUnit = this.selectedUnitAt(this.screenToTile(event.clientX, event.clientY));
+      this.dragTarget = null;
+    } else {
+      this.draggingUnit = false;
+      this.dragTarget = null;
+    }
     if (this.pointers.size === 2) {
       this.dragging = true;
       this.pinchDistance = this.currentPinchDistance();
@@ -504,13 +542,29 @@ export class MapRenderer {
     const moved = Math.hypot(event.clientX - pointer.startX, event.clientY - pointer.startY);
     if (moved > DRAG_THRESHOLD) this.dragging = true;
     if (!this.dragging) return;
+    if (this.draggingUnit && this.input !== null) {
+      const tile = this.screenToTile(event.clientX, event.clientY);
+      if (this.dragTarget === null || !samePosition(this.dragTarget, tile)) {
+        this.dragTarget = tile;
+        this.drawSelection(this.input);
+      }
+      return;
+    }
     this.world.x += dx;
     this.world.y += dy;
   };
 
   private readonly onPointerUp = (event: PointerEvent): void => {
     const wasTap = this.pointers.size === 1 && !this.dragging;
+    const dropped = this.pointers.size === 1 && this.dragging && this.draggingUnit ? this.dragTarget : null;
     this.pointers.delete(event.pointerId);
+    this.draggingUnit = false;
+    this.dragTarget = null;
+    if (dropped !== null) {
+      if (this.input !== null) this.drawSelection(this.input);
+      this.options.onUnitDrag(dropped);
+      return;
+    }
     if (!wasTap || this.input === null) return;
     const tile = this.screenToTile(event.clientX, event.clientY);
     const { map } = this.input.game;

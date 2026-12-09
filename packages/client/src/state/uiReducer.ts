@@ -1,4 +1,5 @@
 import {
+  pathTurns,
   answerRivalDemand,
   openEmbassy,
   sendGold,
@@ -142,6 +143,10 @@ export interface UiState {
   readonly keyboardHelpOpen: boolean;
   /** Folha "Mais ações" aberta (celular). */
   readonly actionSheetOpen: boolean;
+  /** Destino mostrado no mapa, esperando o segundo toque para confirmar. */
+  readonly pendingMove: Position | null;
+  /** Estado antes do último movimento, para desfazer (só se nada novo foi revelado). */
+  readonly undo: { readonly game: GameState; readonly unitId: string } | null;
   /** Rota sendo montada para um navio ou carroça. */
   readonly routeEditor: { readonly unitId: string; readonly stops: readonly RouteStop[] } | null;
   readonly confirmDeclare: boolean;
@@ -164,6 +169,8 @@ export type UiAction =
   | { readonly type: "cancelEndTurn" }
   | { readonly type: "toggleFortify" }
   | { readonly type: "openActions" }
+  | { readonly type: "dragMove"; readonly position: Position }
+  | { readonly type: "undoMove" }
   | { readonly type: "closeActions" }
   | { readonly type: "openEmbassy"; readonly rivalId: string }
   | { readonly type: "sendGold"; readonly rivalId: string; readonly gold: number }
@@ -248,6 +255,8 @@ export const initialUiState: UiState = {
   confirmEndTurn: false,
   keyboardHelpOpen: false,
   actionSheetOpen: false,
+  pendingMove: null,
+  undo: null,
   routeEditor: null,
   confirmDeclare: false,
   outcomeDismissed: false
@@ -453,11 +462,26 @@ const tapTile = (state: UiState, game: GameState, position: Position): UiState =
   }
 
   if (selected === null) return state;
+  // Destino distante: o primeiro toque mostra o caminho; o segundo confirma.
+  const confirmed = state.pendingMove !== null && samePosition(state.pendingMove, position);
+  if (!isAdjacent(selected.position, position) && !confirmed) {
+    const turns = pathTurns(game, selected.id, position);
+    if (turns === null) return { ...state, pendingMove: null, journal: journalForError("no-path") };
+    return { ...state, pendingMove: position, journal: [{ key: "journal.confirmMove", params: { turns } }] };
+  }
   // Ordem manual tira a unidade da rota automática.
   const result = moveAlongPath(clearRoute(game, selected.id), selected.id, position);
-  if (!result.ok) return { ...state, journal: journalForError(result.error) };
-  return afterAction(state, result.state, selected.id);
+  if (!result.ok) return { ...state, pendingMove: null, journal: journalForError(result.error) };
+  return withUndo({ ...afterAction(state, result.state, selected.id), pendingMove: null }, game, result.state, selected.id);
 };
+
+/** Quantas casas o jogador já explorou: se mudar, o movimento revelou algo e não pode ser desfeito. */
+const exploredCount = (game: GameState): number =>
+  game.players.find((p) => p.id === game.currentPlayerId)?.explored.reduce((sum, seen) => sum + seen, 0) ?? 0;
+
+/** Guarda o estado anterior para "desfazer", se o movimento não revelou nada novo. */
+const withUndo = (state: UiState, before: GameState, after: GameState, unitId: string): UiState =>
+  exploredCount(before) === exploredCount(after) ? { ...state, undo: { game: before, unitId } } : { ...state, undo: null };
 
 /** Aplica uma ação da tela da colônia; erro vira linha no diário. */
 const colonyAction = (
@@ -470,9 +494,20 @@ const colonyAction = (
 };
 
 export const uiReducer = (state: UiState, action: UiAction): UiState => {
+  const next = reduce(state, action);
+  // O destino pendente só vale para o próximo toque.
+  const pending = action.type === "tapTile" ? next.pendingMove : null;
+  // "Desfazer" vale só logo depois de um movimento; qualquer outra mudança no jogo o descarta.
+  const moving = action.type === "tapTile" || action.type === "step" || action.type === "dragMove";
+  const undo = moving || next.game === state.game ? next.undo : null;
+  if (pending === next.pendingMove && undo === next.undo) return next;
+  return { ...next, pendingMove: pending, undo };
+};
+
+const reduce = (state: UiState, action: UiAction): UiState => {
   // Qualquer outra ação desfaz o aviso de fim de turno: a confirmação vale só logo em seguida.
   if (state.confirmEndTurn && action.type !== "requestEndTurn" && action.type !== "endTurn") {
-    return uiReducer({ ...state, confirmEndTurn: false }, action);
+    return reduce({ ...state, confirmEndTurn: false }, action);
   }
   if (action.type === "newGame") {
     const game = createGame({ seed: action.seed, nation: action.nation, campaign: action.campaign });
@@ -512,7 +547,7 @@ export const uiReducer = (state: UiState, action: UiAction): UiState => {
       const target = { x: unit.position.x + action.dx, y: unit.position.y + action.dy };
       const result = moveUnit(clearRoute(game, unit.id), unit.id, target);
       if (!result.ok) return { ...state, journal: journalForError(result.error) };
-      return afterAction({ ...state, focus: focusOn(state, target) }, result.state, unit.id);
+      return withUndo(afterAction({ ...state, focus: focusOn(state, target) }, result.state, unit.id), game, result.state, unit.id);
     }
 
     case "nextUnit":
@@ -611,6 +646,24 @@ export const uiReducer = (state: UiState, action: UiAction): UiState => {
     case "stopRoute": {
       if (state.selectedUnitId === null) return state;
       return { ...state, game: clearRoute(game, state.selectedUnitId), routeEditor: null, journal: [{ key: "journal.routeStopped" }] };
+    }
+
+    case "dragMove":
+      // Arrastar a unidade até o destino é deliberado: move sem pedir o segundo toque.
+      return tapTile({ ...state, pendingMove: action.position }, game, action.position);
+
+    case "undoMove": {
+      if (state.undo === null) return state;
+      const restored = state.undo.game;
+      const unit = findUnit(restored, state.undo.unitId);
+      return {
+        ...state,
+        game: restored,
+        undo: null,
+        selectedUnitId: state.undo.unitId,
+        focus: unit === null ? state.focus : focusOn(state, unit.position),
+        journal: [{ key: "journal.moveUndone" }]
+      };
     }
 
     case "openActions":
