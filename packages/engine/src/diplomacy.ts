@@ -8,7 +8,7 @@ import { revealForPlayer } from "./fog.ts";
 import { chebyshevDistance } from "./map.ts";
 import { bidPrice } from "./market.ts";
 import { hashToUnit } from "./rng.ts";
-import type { GameEvent, GameState, PlayerId, Relation } from "./types.ts";
+import type { GameEvent, GameState, PlayerId, Position, Relation } from "./types.ts";
 import { findUnit, replaceUnit } from "./units.ts";
 
 /** Tensão a partir da qual a IA declara guerra. */
@@ -36,7 +36,7 @@ const updateRelation = (state: GameState, a: PlayerId, b: PlayerId, update: (rel
 
 /** Todas as relações começam em paz. */
 export const initialDiplomacy = (players: readonly PlayerId[]): Relation[] =>
-  players.flatMap((a, i) => players.slice(i + 1).map((b) => ({ a, b, stance: "peace" as const, tension: 10, since: 1 })));
+  players.flatMap((a, i) => players.slice(i + 1).map((b) => ({ a, b, stance: "peace" as const, tension: 10, since: 1, treaty: null })));
 
 export type DiplomacyError =
   | "no-relation"
@@ -49,7 +49,9 @@ export type DiplomacyError =
   | "not-adjacent"
   | "not-at-peace"
   | "no-goods"
-  | "no-buyer";
+  | "no-buyer"
+  | "has-treaty"
+  | "no-treaty";
 
 export type DiplomacyResult =
   | { readonly ok: true; readonly state: GameState }
@@ -61,7 +63,13 @@ export const declareWar = (state: GameState, by: PlayerId, against: PlayerId): D
   if (relation.stance === "war") return { ok: false, error: "already-at-war" };
   return {
     ok: true,
-    state: updateRelation(state, by, against, (r) => ({ ...r, stance: "war", since: state.turn, tension: Math.max(r.tension, WAR_TENSION) }))
+    state: updateRelation(state, by, against, (r) => ({
+      ...r,
+      stance: "war",
+      since: state.turn,
+      tension: Math.max(r.tension, WAR_TENSION),
+      treaty: null
+    }))
   };
 };
 
@@ -73,6 +81,51 @@ export const proposePeace = (state: GameState, by: PlayerId, to: PlayerId): Dipl
   if (relation.tension >= PEACE_TENSION || state.turn - relation.since < MIN_WAR_TURNS) return { ok: false, error: "refused" };
   return { ok: true, state: updateRelation(state, by, to, (r) => ({ ...r, stance: "peace", since: state.turn, tension: 20 })) };
 };
+
+/** Raio em volta das colônias de cada signatário onde o outro não funda colônias. */
+export const TREATY_RADIUS = 3;
+/** Quanto a tensão cai ao assinar o tratado. */
+export const TREATY_RELIEF = 15;
+/** Quanto a tensão sobe quando alguém quebra o tratado (fundando na zona do outro). */
+export const TREATY_BREACH = 40;
+/** Romper o tratado formalmente também irrita, mas menos. */
+export const TREATY_RENOUNCE = 10;
+
+/** Tratado de fronteira: aceito em paz, com a tensão abaixo do limite da paz. */
+export const proposeTreaty = (state: GameState, by: PlayerId, to: PlayerId): DiplomacyResult => {
+  const relation = relationOf(state, by, to);
+  if (relation === null) return { ok: false, error: "no-relation" };
+  if (relation.stance === "war") return { ok: false, error: "not-at-peace" };
+  if (relation.treaty !== null) return { ok: false, error: "has-treaty" };
+  if (relation.tension >= PEACE_TENSION) return { ok: false, error: "refused" };
+  return {
+    ok: true,
+    state: updateRelation(state, by, to, (r) => ({ ...r, treaty: state.turn, tension: Math.max(0, r.tension - TREATY_RELIEF) }))
+  };
+};
+
+/** Romper o tratado formalmente. */
+export const renounceTreaty = (state: GameState, by: PlayerId, to: PlayerId): DiplomacyResult => {
+  const relation = relationOf(state, by, to);
+  if (relation === null) return { ok: false, error: "no-relation" };
+  if (relation.treaty === null) return { ok: false, error: "no-treaty" };
+  return { ok: true, state: raiseTension(updateRelation(state, by, to, (r) => ({ ...r, treaty: null })), by, to, TREATY_RENOUNCE) };
+};
+
+/** Potência com quem há tratado e cuja zona inclui esta posição (fundar aqui quebra o tratado). */
+export const treatyPartnerAt = (state: GameState, owner: PlayerId, position: Position): PlayerId | null => {
+  const partner = state.colonies.find(
+    (c) =>
+      c.owner !== owner &&
+      chebyshevDistance(c.position, position) <= TREATY_RADIUS &&
+      (relationOf(state, owner, c.owner)?.treaty ?? null) !== null
+  );
+  return partner?.owner ?? null;
+};
+
+/** Fundar na zona do outro quebra o tratado: ele acaba e a tensão dispara. */
+export const breakTreaty = (state: GameState, by: PlayerId, against: PlayerId): GameState =>
+  raiseTension(updateRelation(state, by, against, (r) => ({ ...r, treaty: null })), by, against, TREATY_BREACH);
 
 /** Custo de abrir uma embaixada. */
 export const EMBASSY_PRICE = 500;
@@ -182,7 +235,8 @@ export const runDiplomacy = (state: GameState): { state: GameState; events: Game
   for (const rival of state.players.filter((p) => p.ai && !p.crown)) {
     const relation = relationOf(current, human.id, rival.id);
     if (relation === null) continue;
-    const friction = borderFriction(current, human.id, rival.id);
+    // Com tratado, a fronteira está acertada: o atrito cai pela metade.
+    const friction = Math.floor(borderFriction(current, human.id, rival.id) / (relation.treaty === null ? 1 : 2));
     // Franklin no conselho: a diplomacia acalma os ânimos mais depressa.
     const calm = hasEffect(human, "diplomacy") ? 2 : 1;
     current = raiseTension(current, human.id, rival.id, friction * 2 - calm);

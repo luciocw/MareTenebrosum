@@ -1,3 +1,4 @@
+import { proposeTreaty, renounceTreaty, TREATY_RADIUS, treatyPartnerAt } from "@mare/engine";
 import {
   startExploring,
   type ExploreError,
@@ -144,6 +145,8 @@ export interface UiState {
   readonly councilOpen: boolean;
   /** Pediu fim de turno com unidades ainda sem ordens: aguardando confirmação. */
   readonly confirmEndTurn: boolean;
+  /** Fundar aqui quebra um tratado de fronteira: espera a confirmação. */
+  readonly confirmBreach: boolean;
   readonly keyboardHelpOpen: boolean;
   /** Folha "Mais ações" aberta (celular). */
   readonly actionSheetOpen: boolean;
@@ -183,6 +186,8 @@ export type UiAction =
   | { readonly type: "undoMove" }
   | { readonly type: "closeActions" }
   | { readonly type: "openEmbassy"; readonly rivalId: string }
+  | { readonly type: "proposeTreaty"; readonly rivalId: string }
+  | { readonly type: "renounceTreaty"; readonly rivalId: string }
   | { readonly type: "sendGold"; readonly rivalId: string; readonly gold: number }
   | { readonly type: "answerRivalDemand"; readonly accept: boolean }
   | { readonly type: "sellToRival"; readonly colonyId: string; readonly good: Good }
@@ -264,6 +269,7 @@ export const initialUiState: UiState = {
   diplomacyOpen: false,
   councilOpen: false,
   confirmEndTurn: false,
+  confirmBreach: false,
   keyboardHelpOpen: false,
   actionSheetOpen: false,
   pendingMove: null,
@@ -565,6 +571,7 @@ export const uiReducer = (state: UiState, action: UiAction): UiState => {
 
 const reduce = (state: UiState, action: UiAction): UiState => {
   // Qualquer outra ação desfaz o aviso de fim de turno: a confirmação vale só logo em seguida.
+  if (state.confirmBreach && action.type !== "foundColony") return reduce({ ...state, confirmBreach: false }, action);
   if (state.confirmEndTurn && action.type !== "requestEndTurn" && action.type !== "endTurn") {
     return reduce({ ...state, confirmEndTurn: false }, action);
   }
@@ -795,13 +802,23 @@ const reduce = (state: UiState, action: UiAction): UiState => {
     case "foundColony": {
       if (state.selectedUnitId === null) return state;
       const unitId = state.selectedUnitId;
+      const founder = findUnit(game, unitId);
+      const partner = founder === null ? null : treatyPartnerAt(game, founder.owner, founder.position);
+      // Na zona de um tratado: o primeiro toque avisa, o segundo funda (e quebra o tratado).
+      if (partner !== null && !state.confirmBreach) {
+        return { ...state, confirmBreach: true, journal: [{ key: "journal.treatyWarning", keyParams: { nation: nationKeyOf(game, partner) } }] };
+      }
       const result = foundColony(game, unitId);
       if (!result.ok) return { ...state, journal: journalForError(result.error) };
       const colony = colonyAt(result.state, findUnit(result.state, unitId)?.position ?? { x: -1, y: -1 });
       const advanced = afterAction(state, result.state, unitId);
       return {
         ...advanced,
-        journal: colony === null ? [] : [{ key: "journal.colonyFounded", params: { colony: colony.name } }],
+        confirmBreach: false,
+        journal: [
+          ...(colony === null ? [] : [{ key: "journal.colonyFounded" as const, params: { colony: colony.name } }]),
+          ...(partner === null ? [] : [{ key: "journal.treatyBroken" as const, keyParams: { nation: nationKeyOf(game, partner) } }])
+        ],
         openColonyId: colony?.id ?? null,
         colonyPickId: null
       };
@@ -1001,6 +1018,21 @@ const reduce = (state: UiState, action: UiAction): UiState => {
         game: result.state,
         journal: [{ key: "journal.warDeclared", keyParams: { nation: nationKeyOf(game, game.currentPlayerId), target: nationKeyOf(game, action.rivalId) } }]
       };
+    }
+
+    case "proposeTreaty": {
+      const result = proposeTreaty(game, game.currentPlayerId, action.rivalId);
+      const keyParams = { nation: nationKeyOf(game, action.rivalId) };
+      if (!result.ok) {
+        return { ...state, journal: result.error === "refused" ? [{ key: "journal.treatyRefused", keyParams }] : journalForError(result.error) };
+      }
+      return { ...state, game: result.state, journal: [{ key: "journal.treatySigned", params: { radius: TREATY_RADIUS }, keyParams }] };
+    }
+
+    case "renounceTreaty": {
+      const result = renounceTreaty(game, game.currentPlayerId, action.rivalId);
+      if (!result.ok) return { ...state, journal: journalForError(result.error === "refused" ? "no-treaty" : result.error) };
+      return { ...state, game: result.state, journal: [{ key: "journal.treatyRenounced", keyParams: { nation: nationKeyOf(game, action.rivalId) } }] };
     }
 
     case "openEmbassy": {

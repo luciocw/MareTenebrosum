@@ -192,6 +192,13 @@ A partida é salva automaticamente no navegador a cada ação.
 - Qualquer navio de guerra pode atacar um corsário, mesmo sem guerra.
 - As rivais também põem corsários no mar a partir do turno 30 (mais cedo as nações corsárias). No mapa, o corsário aparece sem as cores da nação.
 
+## Tratados de fronteira
+
+- No gabinete de diplomacia, **Propor tratado de fronteira** com uma rival em paz. Ela aceita se a tensão estiver abaixo de 50; ao assinar, a tensão cai 15.
+- Com o tratado, nenhum dos dois funda colônia a menos de 3 casas das colônias do outro, e o atrito de fronteira cai pela metade. A IA respeita o tratado.
+- Fundar dentro da zona do outro quebra o tratado: o jogo avisa antes, e confirmando, a tensão sobe 40. O cartão do toque longo mostra quando uma casa está na zona.
+- O tratado também pode ser rompido formalmente (a tensão sobe 10). Uma guerra encerra o tratado.
+
 ## Funções dos personagens
 
 - **Quem funda colônias:** só colonos livres. Soldados guardam e conquistam; numa colônia podem dar baixa e virar colonos.

@@ -14,7 +14,7 @@ import {
   visitorsOf,
   workersOf
 } from "./colony.ts";
-import { atWar } from "./diplomacy.ts";
+import { atWar, treatyPartnerAt } from "./diplomacy.ts";
 import { addAmounts, amountOf, defaultTileGood, GOODS, goodAmount, tileYield, type BuildingKind } from "./economy.ts";
 import { FIXED_PRICES, updatePlayer, RECRUIT_PRICE_STEP } from "./europe.ts";
 import { chebyshevDistance, inBounds, isAdjacent, isWaterAt, neighbors, positionOf, samePosition, terrainAt, tileIndex } from "./map.ts";
@@ -212,7 +212,9 @@ const pickUpWaiting = (state: GameState, ship: Unit): GameState => {
 const runSettler = (state: GameState, unit: Unit): GameState => {
   // Sem nenhuma colônia depois de alguns turnos, a primeira serve em qualquer terreno que não seja montanha.
   const desperate = !state.colonies.some((c) => c.owner === unit.owner) && state.turn >= AI_FIRST_COLONY_DEADLINE;
-  const acceptable = goodSite(state, unit.position) || (desperate && terrainAt(state.map, unit.position) !== "mountains");
+  const acceptable =
+    treatyPartnerAt(state, unit.owner, unit.position) === null &&
+    (goodSite(state, unit.position) || (desperate && terrainAt(state.map, unit.position) !== "mountains"));
   if (foundColonyBlocker(state, unit.id) === null && acceptable) {
     const founded = foundColony(state, unit.id);
     if (founded.ok) return founded.state;
