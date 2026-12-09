@@ -52,7 +52,9 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   11: (save) => ({
     ...save,
     settlements: mapObjects(save["settlements"], (settlement) => ({ ...settlement, mission: null, landGranted: [], lastTribute: -100 }))
-  })
+  }),
+  // v13: diplomacia com rivais. Nenhuma embaixada nem pedido pendente.
+  12: (save) => ({ ...save, players: mapObjects(save["players"], (player) => ({ ...player, embassies: [], rivalDemand: null })) })
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {

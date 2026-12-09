@@ -198,6 +198,11 @@ A partida é salva automaticamente no navegador a cada ação.
   - **presente em bens**, que vale bem mais quando é o que a aldeia procura;
   - **guia:** a aldeia amiga cede um batedor por 400 de ouro;
   - **tributo:** um soldado exige ouro, a aldeia guarda rancor e não paga de novo tão cedo.
+- **Diplomacia com rivais:**
+  - **embaixada** (500 de ouro): mostra o tesouro do rival e revela as colônias dele;
+  - **presente em ouro:** cada 20 de ouro baixa 1 ponto de tensão;
+  - **pedidos dos governadores rivais:** quando a tensão sobe, um governador pode pedir ouro; pagar acalma, recusar irrita;
+  - **comércio:** em tempo de paz, navios e carroças vendem bens a colônias rivais vizinhas, a 80% do preço europeu e sem imposto.
 - **Pioneiros:** um colono pega ferramentas no armazém (`T`) e melhora a terra, gastando 20 ferramentas por trabalho:
   - **estrada** (`R`, 2 turnos): andar entre tiles com estrada custa um terço; colônias contam como estrada;
   - **arar** (`P`, 4 turnos): +1 de comida e da lavoura no tile;

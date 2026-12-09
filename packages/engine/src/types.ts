@@ -37,6 +37,10 @@ export interface Player {
   readonly crosses: number;
   /** Quantos imigrantes gratuitos já vieram (o próximo custa mais cruzes). */
   readonly immigrantsArrived: number;
+  /** Potências com quem há embaixada (revela as colônias delas). */
+  readonly embassies: readonly PlayerId[];
+  /** Pedido de ouro de uma potência rival, aguardando resposta. */
+  readonly rivalDemand: { readonly from: PlayerId; readonly gold: number } | null;
   readonly nation: NationId;
   /** Nação controlada pela IA. */
   readonly ai: boolean;
@@ -193,6 +197,7 @@ export type GameEvent =
   | { readonly kind: "colonyGrew"; readonly colonyId: string; readonly unitId: string }
   | { readonly kind: "colonistStarved"; readonly colonyId: string }
   | { readonly kind: "buildingCompleted"; readonly colonyId: string; readonly building: BuildingKind; readonly level: number }
+  | { readonly kind: "rivalDemand"; readonly from: PlayerId; readonly gold: number }
   | { readonly kind: "convertJoined"; readonly playerId: PlayerId; readonly settlementId: string; readonly unitId: string }
   | { readonly kind: "immigrantArrived"; readonly playerId: PlayerId; readonly profile: RecruitProfile }
   | { readonly kind: "improvementDone"; readonly unitId: string; readonly work: PioneerWork; readonly lumber: number }
@@ -223,7 +228,7 @@ export type GameEvent =
     };
 
 export interface GameState {
-  readonly version: 12;
+  readonly version: 13;
   /** Continente e época da partida. */
   readonly campaign: CampaignId;
   /** Tiles com estrada (índices do mapa). */

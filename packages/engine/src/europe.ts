@@ -66,6 +66,8 @@ export const newPlayer = (id: PlayerId, player: Pick<Player, "nation" | "explore
   recruitPool: STARTING_POOL,
   crosses: 0,
   immigrantsArrived: 0,
+  embassies: [],
+  rivalDemand: null,
   crown: false,
   fathers: [],
   fatherCandidates: [],

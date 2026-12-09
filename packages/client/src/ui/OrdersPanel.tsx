@@ -4,6 +4,8 @@ import {
   colonyAt,
   foundColonyBlocker,
   GOODS,
+  chebyshevDistance,
+  relationOf,
   pioneerBlocker,
   toolsCarried,
   idleUnits,
@@ -21,7 +23,7 @@ import {
 import type { Dispatch } from "react";
 import { goodIcon } from "../art/goods.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
-import { SKILL_KEYS, TERRAIN_NAME_KEYS, UNIT_NAME_KEYS } from "../i18n/names.ts";
+import { GOOD_NAME_KEYS, SKILL_KEYS, TERRAIN_NAME_KEYS, UNIT_NAME_KEYS } from "../i18n/names.ts";
 import type { JournalEntry, UiAction } from "../state/uiReducer.ts";
 import { Journal } from "./Journal.tsx";
 
@@ -53,6 +55,16 @@ export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, dispatch 
   const inPort = selected !== null && !isWaterAt(game.map, selected.position);
   const canSailToEurope = selected !== null && UNIT_INFO[selected.kind].domain === "sea" && isHighSeas(game, selected);
   const idle = idleUnits(game);
+  // Colônias rivais vizinhas, em paz: dá para vender a elas.
+  const rivalColonies =
+    selected === null
+      ? []
+      : game.colonies.filter(
+          (c) =>
+            c.owner !== selected.owner &&
+            chebyshevDistance(c.position, selected.position) <= 1 &&
+            relationOf(game, selected.owner, c.owner)?.stance === "peace"
+        );
   const isColonist = selected !== null && selected.kind === "colonist" && selected.carriedBy === null && selected.work === null;
   const tools = selected === null ? 0 : toolsCarried(selected);
   const ownColonyHere = colonyHere !== null && selected !== null && colonyHere.owner === selected.owner;
@@ -189,6 +201,21 @@ export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, dispatch 
               {t(selected.route === null ? "action.route" : "action.stopRoute")}
             </button>
           )}
+          {selected !== null &&
+            slots > 0 &&
+            selected.carriedBy === null &&
+            rivalColonies.flatMap((colony) =>
+              goodsAboard.map((good) => (
+                <button
+                  key={`${colony.id}-${good}`}
+                  type="button"
+                  className="ink-button"
+                  onClick={() => dispatch({ type: "sellToRival", colonyId: colony.id, good })}
+                >
+                  {t("orders.sellToRival", { good: t(GOOD_NAME_KEYS[good]).toLowerCase(), colony: colony.name })}
+                </button>
+              ))
+            )}
           {canFortify && (
             <button type="button" className="ink-button" onClick={() => dispatch({ type: "toggleFortify" })}>
               {t(selected.fortified ? "action.unfortify" : "action.fortify")}

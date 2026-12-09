@@ -61,7 +61,7 @@ Um colono com 20 ferramentas vira **pioneiro** e trabalha alguns turnos num tile
 - **Tributo e ataques:** o caminho agressivo, com consequências (as aldeias vizinhas ficam hostis).
 - **Festas e presentes temáticos:** dar bens que a aldeia quer melhora mais a atitude do que dar ouro.
 
-## 6. Interação com potências rivais
+## 6. Interação com potências rivais ✅ (comércio, embaixada, presentes e pedidos; tratados de fronteira, troca de colônias e corsários ficam para depois)
 
 - **Comércio entre colônias rivais** em tempo de paz (vender excedente por ouro).
 - **Embaixada:** revela as colônias e as relações do rival.

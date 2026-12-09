@@ -1,4 +1,8 @@
 import {
+  answerRivalDemand,
+  openEmbassy,
+  sendGold,
+  sellToRivalColony,
   buyLand,
   demandTribute,
   foundMission,
@@ -157,6 +161,10 @@ export type UiAction =
   | { readonly type: "requestEndTurn" }
   | { readonly type: "cancelEndTurn" }
   | { readonly type: "toggleFortify" }
+  | { readonly type: "openEmbassy"; readonly rivalId: string }
+  | { readonly type: "sendGold"; readonly rivalId: string; readonly gold: number }
+  | { readonly type: "answerRivalDemand"; readonly accept: boolean }
+  | { readonly type: "sellToRival"; readonly colonyId: string; readonly good: Good }
   | { readonly type: "openRouteEditor" }
   | { readonly type: "closeRouteEditor" }
   | { readonly type: "addRouteStop"; readonly target: string }
@@ -262,6 +270,7 @@ const focusOn = (state: UiState, position: Position): CameraFocus => ({ position
 /** Traduz um evento do motor numa linha do diário de bordo. */
 const journalForEvent = (game: GameState, event: GameEvent): JournalEntry => {
   if (event.kind === "fatherJoined") return { key: "journal.fatherJoined", keyParams: { father: FATHER_KEYS[event.father].name } };
+  if (event.kind === "rivalDemand") return { key: "journal.rivalDemand", params: { gold: event.gold }, keyParams: { nation: nationKeyOf(game, event.from) } };
   if (event.kind === "convertJoined") return { key: "journal.convertJoined" };
   if (event.kind === "immigrantArrived") return { key: "journal.immigrantArrived", keyParams: { recruit: RECRUIT_KEYS[event.profile].name } };
   if (event.kind === "improvementDone") {
@@ -836,6 +845,40 @@ export const uiReducer = (state: UiState, action: UiAction): UiState => {
         ...state,
         game: result.state,
         journal: [{ key: "journal.warDeclared", keyParams: { nation: nationKeyOf(game, game.currentPlayerId), target: nationKeyOf(game, action.rivalId) } }]
+      };
+    }
+
+    case "openEmbassy": {
+      const result = openEmbassy(game, game.currentPlayerId, action.rivalId);
+      if (!result.ok) return { ...state, journal: journalForError(result.error) };
+      return { ...state, game: result.state, journal: [{ key: "journal.embassyOpened", keyParams: { nation: nationKeyOf(game, action.rivalId) } }] };
+    }
+
+    case "sendGold": {
+      const result = sendGold(game, game.currentPlayerId, action.rivalId, action.gold);
+      if (!result.ok) return { ...state, journal: journalForError(result.error) };
+      return {
+        ...state,
+        game: result.state,
+        journal: [{ key: "journal.goldSent", params: { gold: action.gold }, keyParams: { nation: nationKeyOf(game, action.rivalId) } }]
+      };
+    }
+
+    case "answerRivalDemand": {
+      const result = answerRivalDemand(game, game.currentPlayerId, action.accept);
+      if (!result.ok) return { ...state, journal: journalForError(result.error) };
+      return { ...state, game: result.state, journal: [{ key: action.accept ? "journal.demandPaid" : "journal.demandRefused" }] };
+    }
+
+    case "sellToRival": {
+      if (state.selectedUnitId === null) return state;
+      const result = sellToRivalColony(game, state.selectedUnitId, action.colonyId, action.good);
+      if (!result.ok) return { ...state, journal: journalForError(result.error) };
+      const gold = (result.state.players.find((p) => p.id === game.currentPlayerId)?.gold ?? 0) - (game.players.find((p) => p.id === game.currentPlayerId)?.gold ?? 0);
+      return {
+        ...state,
+        game: result.state,
+        journal: [{ key: "journal.soldToRival", params: { gold, colony: game.colonies.find((c) => c.id === action.colonyId)?.name ?? "" } }]
       };
     }
 
