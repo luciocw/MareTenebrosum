@@ -183,6 +183,10 @@ A partida é salva automaticamente no navegador a cada ação.
 
 - Navios carregam bens: cada 100 unidades ocupam um espaço do porão, dividido com os passageiros.
 - **Carroça:** construída na colônia (40 martelos, no máximo uma por colônia). Leva até 200 unidades de bens por terra, entre colônias e até as aldeias do interior, onde dá para negociar como com um navio.
+- **Pioneiros:** um colono pega ferramentas no armazém (`T`) e melhora a terra, gastando 20 ferramentas por trabalho:
+  - **estrada** (`R`, 2 turnos): andar entre tiles com estrada custa um terço; colônias contam como estrada;
+  - **arar** (`P`, 4 turnos): +1 de comida e da lavoura no tile;
+  - **derrubar mata** (`L`, 4 turnos): a floresta vira planície e rende 40 de madeira para a colônia vizinha.
 - No campo, escolha o que cada colono produz (comida, madeira, peles…) pelos botões "Produzir" que aparecem ao selecioná-lo.
 - Do alto-mar a leste, o navio navega para a Europa (2 turnos) e volta ao ponto de onde saiu.
 - No porto europeu (Lisboa, Sevilha, Londres, La Rochelle, Amsterdã, Veneza ou Bergen) se vende e compra: vender muito derruba o preço, comprar muito sobe, e com o tempo os preços voltam ao normal.

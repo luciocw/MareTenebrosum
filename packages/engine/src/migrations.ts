@@ -21,6 +21,15 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     units: Array.isArray(save["units"])
       ? save["units"].map((unit: unknown) => (typeof unit === "object" && unit !== null ? { ...unit, fortified: false } : unit))
       : save["units"]
+  }),
+  // v9: pioneiros. Nenhuma estrada, campo arado ou tarefa nas partidas antigas.
+  8: (save) => ({
+    ...save,
+    roads: [],
+    plowed: [],
+    units: Array.isArray(save["units"])
+      ? save["units"].map((unit: unknown) => (typeof unit === "object" && unit !== null ? { ...unit, task: null } : unit))
+      : save["units"]
   })
 };
 

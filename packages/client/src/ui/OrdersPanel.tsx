@@ -4,6 +4,8 @@ import {
   colonyAt,
   foundColonyBlocker,
   GOODS,
+  pioneerBlocker,
+  toolsCarried,
   idleUnits,
   isHighSeas,
   maxMoves,
@@ -13,6 +15,7 @@ import {
   UNIT_INFO,
   unitsAt,
   type GameState,
+  type PioneerWork,
   type Unit
 } from "@mare/engine";
 import type { Dispatch } from "react";
@@ -29,6 +32,8 @@ interface OrdersPanelProps {
   readonly confirmEndTurn: boolean;
   readonly dispatch: Dispatch<UiAction>;
 }
+
+const PIONEER_ACTIONS: readonly PioneerWork[] = ["road", "plow", "clear"];
 
 /** Movimento em passos inteiros (3 pontos = 1 passo). */
 const steps = (points: number): number => Math.ceil(points / MOVE_STEP);
@@ -48,6 +53,9 @@ export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, dispatch 
   const inPort = selected !== null && !isWaterAt(game.map, selected.position);
   const canSailToEurope = selected !== null && UNIT_INFO[selected.kind].domain === "sea" && isHighSeas(game, selected);
   const idle = idleUnits(game);
+  const isColonist = selected !== null && selected.kind === "colonist" && selected.carriedBy === null && selected.work === null;
+  const tools = selected === null ? 0 : toolsCarried(selected);
+  const ownColonyHere = colonyHere !== null && selected !== null && colonyHere.owner === selected.owner;
   const canFortify = selected !== null && UNIT_INFO[selected.kind].domain === "land" && selected.carriedBy === null && selected.work === null;
   const goodsAboard = selected === null ? [] : GOODS.filter((good) => amountOf(selected.goods, good) > 0);
   const shipsHere =
@@ -81,6 +89,14 @@ export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, dispatch 
             </dl>
             {selected.destination !== null && <p className="ledger__note">{t("hud.onOrders")}</p>}
             {selected.fortified && <p className="ledger__note">{t("hud.fortified")}</p>}
+            {selected.task !== null && (
+              <p className="ledger__note">{t(`hud.task.${selected.task.kind}`, { turns: selected.task.turnsLeft })}</p>
+            )}
+            {selected.kind === "colonist" && tools > 0 && (
+              <p className="ledger__note">
+                <img className="pixel-icon" src={goodIcon("tools")} width={12} height={12} alt="" /> {t("hud.tools")}: {tools}
+              </p>
+            )}
 
             {slots > 0 && (
               <div className="ledger__cargo">
@@ -140,6 +156,19 @@ export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, dispatch 
               {t("action.cancelOrder")}
             </button>
           )}
+          {isColonist && ownColonyHere && tools < 100 && (
+            <button type="button" className="ink-button" onClick={() => dispatch({ type: "equipPioneer" })}>
+              {t("action.equip")}
+            </button>
+          )}
+          {isColonist &&
+            tools > 0 &&
+            selected.task === null &&
+            PIONEER_ACTIONS.filter((work) => pioneerBlocker(game, selected, work) === null).map((work) => (
+              <button key={work} type="button" className="ink-button" onClick={() => dispatch({ type: "pioneerWork", work })}>
+                {t(`action.${work}`)}
+              </button>
+            ))}
           {canFortify && (
             <button type="button" className="ink-button" onClick={() => dispatch({ type: "toggleFortify" })}>
               {t(selected.fortified ? "action.unfortify" : "action.fortify")}

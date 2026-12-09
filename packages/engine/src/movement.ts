@@ -1,3 +1,4 @@
+import { hasRoad, ROAD_COST } from "./pioneer.ts";
 import { playerHasEffect } from "./fathers.ts";
 import { colonyAt, isCoastal } from "./colony.ts";
 import { isExplored, revealForPlayer } from "./fog.ts";
@@ -40,13 +41,15 @@ export const isFriendlyPort = (state: GameState, owner: string, position: Positi
 };
 
 /** Custo para uma unidade entrar num tile vizinho, ou null se não pode. */
-const stepCost = (state: GameState, unit: Unit, to: Position): number | null => {
+const stepCost = (state: GameState, unit: Unit, to: Position, from: Position = unit.position): number | null => {
   const terrain = terrainAt(state.map, to);
   if (terrain === null || settlementAt(state, to) !== null || isForeignOccupied(state, unit.owner, to)) return null;
   const toWater = TERRAIN_INFO[terrain].isWater;
   const domain = UNIT_INFO[unit.kind].domain;
 
   if (domain === "sea") return toWater || isFriendlyPort(state, unit.owner, to) ? MOVE_STEP : null;
+  // Estrada nos dois tiles (colônias contam como estrada): um terço do passo.
+  if (!toWater && hasRoad(state, from) && hasRoad(state, to)) return ROAD_COST;
   if (!toWater) return TERRAIN_INFO[terrain].moveCost;
   // Unidade de terra só entra na água embarcando num navio.
   return transportWithSpaceAt(state, unit.owner, to) === null ? null : MOVE_STEP;
@@ -82,7 +85,7 @@ export const moveUnit = (state: GameState, unitId: string, to: Position): MoveRe
 
   if (domain === "sea") {
     if (!toWater && !isFriendlyPort(state, unit.owner, to)) return fail("impassable");
-    const moved = replaceUnit(state, unit.id, (u) => ({ ...u, position: to, fortified: false, movesLeft: Math.max(0, u.movesLeft - MOVE_STEP) }));
+    const moved = replaceUnit(state, unit.id, (u) => ({ ...u, position: to, fortified: false, task: null, movesLeft: Math.max(0, u.movesLeft - MOVE_STEP) }));
     const withCargo = cargoOf(moved, unit.id).reduce(
       (acc, cargo) => replaceUnit(acc, cargo.id, (c) => ({ ...c, position: to })),
       moved
@@ -95,7 +98,7 @@ export const moveUnit = (state: GameState, unitId: string, to: Position): MoveRe
     if (unit.kind === "wagon") return fail("impassable");
     const transport = transportWithSpaceAt(state, unit.owner, to);
     if (transport === null) return fail("no-transport");
-    const boarded = replaceUnit(state, unit.id, (u) => ({ ...u, position: to, fortified: false, movesLeft: 0, carriedBy: transport.id }));
+    const boarded = replaceUnit(state, unit.id, (u) => ({ ...u, position: to, fortified: false, task: null, movesLeft: 0, carriedBy: transport.id }));
     return { ok: true, state: boarded };
   }
 
@@ -105,7 +108,7 @@ export const moveUnit = (state: GameState, unitId: string, to: Position): MoveRe
   }
 
   const cost = stepCost(state, unit, to) ?? MOVE_STEP;
-  const walked = replaceUnit(state, unit.id, (u) => ({ ...u, position: to, fortified: false, movesLeft: Math.max(0, u.movesLeft - cost) }));
+  const walked = replaceUnit(state, unit.id, (u) => ({ ...u, position: to, fortified: false, task: null, movesLeft: Math.max(0, u.movesLeft - cost) }));
   return { ok: true, state: revealFor(walked, unit, to) };
 };
 
@@ -192,7 +195,7 @@ export const findPath = (state: GameState, unitId: string, to: Position): Positi
       const nextIndex = tileIndex(map, next);
       // Unidade de terra só pisa na água como passo final (embarcar).
       if (isLandUnit && isWaterAt(map, next) && nextIndex !== goalIndex) continue;
-      const step = stepCost(state, unit, next);
+      const step = stepCost(state, unit, next, position);
       if (step === null) continue;
       const newCost = costSoFar + step;
       if (newCost >= (cost.get(nextIndex) ?? Number.POSITIVE_INFINITY)) continue;
