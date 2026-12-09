@@ -987,7 +987,18 @@ export const ptBR = {
   "battle.role.militia": "milícia",
   "battle.role.rider": "cavaleiro",
   "battle.role.artillery": "artilharia",
-  "battle.role.warrior": "guerreiro"
+  "battle.role.warrior": "guerreiro",
+  "assault.title": "Ataque a {colony}",
+  "assault.blind": "Sem batedor por perto, não dá para ver como a vila se defende.",
+  "assault.scouted": "Seu batedor mostra onde estão os defensores.",
+  "assault.fieldLabel": "Campo de batalha: suas tropas entram por cima; a colônia fica embaixo.",
+  "assault.entry": "Entrada",
+  "assault.veteran": "veterano",
+  "assault.wave.0": "1ª onda",
+  "assault.wave.1": "2ª onda",
+  "assault.wave.2": "3ª onda",
+  "assault.cancel": "Cancelar",
+  "assault.go": "Atacar!"
 } as const;
 
 export type MessageKey = keyof typeof ptBR;

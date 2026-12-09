@@ -1,4 +1,4 @@
-import { dailyChallenge, findColony, findPlayer, findSettlement, findUnit, score, seasonOf, weatherOf } from "@mare/engine";
+import { assaultPreview, dailyChallenge, findColony, findPlayer, findSettlement, findUnit, score, seasonOf, weatherOf } from "@mare/engine";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { buzz } from "./audio/haptics.ts";
 import { isSoundEnabled, playCue, setSoundEnabled, startMusic } from "./audio/sound.ts";
@@ -29,6 +29,7 @@ import { OrdersPanel } from "./ui/OrdersPanel.tsx";
 import { TopBar } from "./ui/TopBar.tsx";
 import { BattleScreen } from "./ui/battle/BattleScreen.tsx";
 import { DefensePrep } from "./ui/battle/DefensePrep.tsx";
+import { AttackPrep } from "./ui/battle/AttackPrep.tsx";
 
 /** Teclas de direção (setas e teclado numérico) → passo no mapa. */
 const KEY_STEPS: Readonly<Record<string, { readonly dx: number; readonly dy: number }>> = {
@@ -126,6 +127,7 @@ export const App = () => {
         dispatch({ type: "closeRouteEditor" });
         dispatch({ type: "cancelEndTurn" });
         dispatch({ type: "closeBattle" });
+        dispatch({ type: "cancelAssault" });
         setMenuOpen(false);
         return;
       }
@@ -221,7 +223,8 @@ export const App = () => {
     (game.outcome !== null && !ui.outcomeDismissed);
   // Ataque a uma colônia nossa esperando a defesa ser posicionada.
   const defense = ui.handoff || ui.battle !== null ? null : (game.pendingBattles.find((b) => b.setup.defender === game.currentPlayerId) ?? null);
-  const hint = screenOpen || defense !== null ? null : nextHint(game, seenHints);
+  const assault = ui.assault === null ? null : assaultPreview(game, ui.assault.attackerId, ui.assault.target);
+  const hint = screenOpen || defense !== null || assault !== null ? null : nextHint(game, seenHints);
 
   return (
     <div className="game">
@@ -336,6 +339,7 @@ export const App = () => {
           onClose={() => dispatch({ type: "closeBattle" })}
         />
       )}
+      {assault !== null && <AttackPrep key={assault.colonyId} game={game} preview={assault} dispatch={dispatch} />}
       {defense !== null && <DefensePrep key={defense.setup.colonyId} game={game} battle={defense} dispatch={dispatch} />}
       {!screenOpen && defense === null && hint === null && <FirstSteps game={game} resetToken={stepsReset} />}
       {player?.taxDemand == null && player?.rivalDemand == null && player?.pendingEvent != null && (
