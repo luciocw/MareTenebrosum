@@ -21,7 +21,7 @@ import { deserializeGame, serializeGame } from "./save.ts";
 import { stateFromRows } from "./testing.ts";
 import { endTurn, nextUnitToMove } from "./turn.ts";
 import type { GameState, Job } from "./types.ts";
-import { addUnit, findUnit } from "./units.ts";
+import { addUnit, findUnit, replaceUnit } from "./units.ts";
 
 // Colônia em (2,1): planícies e florestas em volta, uma baía em (1,2), mar a leste.
 const ROWS = [
@@ -63,6 +63,12 @@ describe("fundar colônia", () => {
   it("soldado não funda colônia: quem funda é colono livre", () => {
     const soldier = addUnit(stateFromRows(ROWS), { kind: "soldier", owner: "p1", position: { x: 2, y: 1 } });
     expect(foundColonyBlocker(soldier.state, soldier.unitId)).toBe("soldier-cannot-found");
+  });
+
+  it("funda mesmo depois de gastar o movimento explorando", () => {
+    const tired = addUnit(stateFromRows(ROWS), { kind: "colonist", owner: "p1", position: { x: 2, y: 1 } });
+    const spent = replaceUnit(tired.state, tired.unitId, (u) => ({ ...u, movesLeft: 0 }));
+    expect(foundColony(spent, tired.unitId).ok).toBe(true);
   });
 
   it("não deixa fundar colado em outra colônia, na água ou com batedor", () => {
