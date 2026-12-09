@@ -46,10 +46,49 @@ export const setRoute = (state: GameState, unitId: string, stops: readonly Route
 };
 
 export const clearRoute = (state: GameState, unitId: string): GameState =>
-  replaceUnit(state, unitId, (u) => ({ ...u, route: null, destination: null }));
+  replaceUnit(state, unitId, (u) => ({ ...u, route: null, destination: null, sailHome: false }));
+
+export type SailHomeError = "no-unit" | "not-your-unit" | "not-a-ship" | "in-europe" | "no-path" | "independent";
+export type SailHomeResult = { readonly ok: true; readonly state: GameState } | { readonly ok: false; readonly error: SailHomeError };
+
+/**
+ * Manda o navio de volta ao porto de origem de qualquer lugar do mapa:
+ * ele vai até o alto-mar mais próximo e zarpa sozinho ao chegar.
+ */
+export const sailHome = (state: GameState, shipId: string): SailHomeResult => {
+  const ship = findUnit(state, shipId);
+  if (ship === null) return { ok: false, error: "no-unit" };
+  if (ship.owner !== state.currentPlayerId) return { ok: false, error: "not-your-unit" };
+  if (UNIT_INFO[ship.kind].domain !== "sea") return { ok: false, error: "not-a-ship" };
+  if (ship.europe !== null) return { ok: false, error: "in-europe" };
+  if (state.players.find((p) => p.id === ship.owner)?.independence === "declared") return { ok: false, error: "independent" };
+  const cleared = replaceUnit(state, shipId, (u) => ({ ...u, route: null, sailHome: true }));
+  const live = findUnit(cleared, shipId);
+  if (live === null) return { ok: false, error: "no-unit" };
+  return { ok: true, state: continueSailHome(cleared, live) };
+};
+
+/** Avança um navio que volta para casa: anda até o alto-mar e zarpa quando chega. */
+export const continueSailHome = (state: GameState, ship: Unit): GameState => {
+  if (isHighSeas(state, ship)) {
+    if (ship.movesLeft <= 0) return state;
+    const sailed = sailToEurope(state, ship.id);
+    return sailed.ok ? replaceUnit(sailed.state, ship.id, (u) => ({ ...u, sailHome: false })) : state;
+  }
+  const sea = nearestHighSeas(state, ship);
+  if (sea === null) return replaceUnit(state, ship.id, (u) => ({ ...u, sailHome: false }));
+  const moved = moveAlongPath(state, ship.id, sea);
+  if (!moved.ok) return replaceUnit(state, ship.id, (u) => ({ ...u, sailHome: false }));
+  const after = findUnit(moved.state, ship.id);
+  if (after !== null && isHighSeas(moved.state, after) && after.movesLeft > 0) {
+    const sailed = sailToEurope(moved.state, ship.id);
+    if (sailed.ok) return replaceUnit(sailed.state, ship.id, (u) => ({ ...u, sailHome: false }));
+  }
+  return moved.state;
+};
 
 /** Água do alto-mar mais próxima, de onde se parte para a Europa. */
-const nearestHighSeas = (state: GameState, unit: Unit): Position | null => {
+export const nearestHighSeas = (state: GameState, unit: Unit): Position | null => {
   let best: { position: Position; distance: number } | null = null;
   for (let index = 0; index < state.map.tiles.length; index++) {
     const position = positionOf(state.map, index);

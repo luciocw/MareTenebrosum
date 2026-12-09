@@ -1,8 +1,8 @@
-import { GOODS, UNIT_INFO, findUnit, type GameState } from "@mare/engine";
+import { GOODS, UNIT_INFO, findPlayer, findUnit, type GameState } from "@mare/engine";
 import type { Dispatch } from "react";
 import { goodIcon } from "../art/goods.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
-import { GOOD_NAME_KEYS, UNIT_NAME_KEYS } from "../i18n/names.ts";
+import { EUROPE_PORT_KEYS, GOOD_NAME_KEYS, UNIT_NAME_KEYS } from "../i18n/names.ts";
 import type { JournalEntry, UiAction, UiState } from "../state/uiReducer.ts";
 import { Journal } from "./Journal.tsx";
 
@@ -19,9 +19,10 @@ export const RouteEditor = ({ game, editor, journal, dispatch }: RouteEditorProp
   const unit = findUnit(game, editor.unitId);
   if (unit === null) return null;
   const sea = UNIT_INFO[unit.kind].domain === "sea";
+  const homePort = t(EUROPE_PORT_KEYS[findPlayer(game, unit.owner)?.nation ?? "portugal"]);
   const colonies = game.colonies.filter((c) => c.owner === unit.owner);
   const stopName = (target: string): string =>
-    target === "europe" ? t("route.europe") : (colonies.find((c) => c.id === target)?.name ?? "?");
+    target === "europe" ? t("route.europe", { port: homePort }) : (colonies.find((c) => c.id === target)?.name ?? "?");
 
   return (
     <div className="letter-backdrop" role="dialog" aria-label={t("route.title")} onClick={() => dispatch({ type: "closeRouteEditor" })}>
@@ -71,7 +72,7 @@ export const RouteEditor = ({ game, editor, journal, dispatch }: RouteEditorProp
           ))}
           {sea && (
             <button type="button" className="ink-button ink-button--small" onClick={() => dispatch({ type: "addRouteStop", target: "europe" })}>
-              + {t("route.europe")}
+              + {t("route.europe", { port: homePort })}
             </button>
           )}
         </div>

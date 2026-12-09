@@ -4,6 +4,7 @@ import {
   colonyAt,
   foundColonyBlocker,
   GOODS,
+  findPlayer,
   chebyshevDistance,
   relationOf,
   toolsCarried,
@@ -21,7 +22,7 @@ import {
 import type { Dispatch } from "react";
 import { goodIcon } from "../art/goods.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
-import { SKILL_KEYS, TERRAIN_NAME_KEYS, UNIT_NAME_KEYS } from "../i18n/names.ts";
+import { EUROPE_PORT_KEYS, SKILL_KEYS, TERRAIN_NAME_KEYS, UNIT_NAME_KEYS } from "../i18n/names.ts";
 import type { JournalEntry, UiAction } from "../state/uiReducer.ts";
 import { Journal } from "./Journal.tsx";
 import { ActionSheet } from "./ActionSheet.tsx";
@@ -59,6 +60,7 @@ export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, actionShe
   const inPort = selected !== null && !isWaterAt(game.map, selected.position);
   const canSailToEurope = selected !== null && UNIT_INFO[selected.kind].domain === "sea" && isHighSeas(game, selected);
   const idle = idleUnits(game);
+  const homePort = t(EUROPE_PORT_KEYS[findPlayer(game, game.currentPlayerId)?.nation ?? "portugal"]);
   // Colônias rivais vizinhas, em paz: dá para vender a elas.
   const rivalColonies =
     selected === null
@@ -99,7 +101,8 @@ export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, actionShe
     canFortify,
     inPort,
     cargo,
-    canUndo
+    canUndo,
+    homePort
   });
 
   return (
@@ -131,7 +134,7 @@ export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, actionShe
                 {t("hud.onRoute", {
                   stop: (() => {
                     const target = selected.route.stops[selected.route.next]?.target;
-                    if (target === "europe") return t("route.europe");
+                    if (target === "europe") return t("route.europe", { port: homePort });
                     return game.colonies.find((c) => c.id === target)?.name ?? "?";
                   })()
                 })}

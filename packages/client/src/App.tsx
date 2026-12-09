@@ -49,6 +49,7 @@ const LETTER_ACTIONS: Readonly<Partial<Record<string, UiAction>>> = {
   KeyT: { type: "equipPioneer" },
   KeyA: { type: "openRouteEditor" },
   KeyZ: { type: "undoMove" },
+  KeyO: { type: "sailHome" },
   KeyB: { type: "foundColony" },
   KeyE: { type: "openEurope" },
   KeyC: { type: "openCouncil" },
@@ -248,6 +249,12 @@ export const App = () => {
             setMenuOpen(false);
           }}
           onNewGame={() => {
+            setMenuOpen(false);
+            setSavedGame(game);
+            dispatch({ type: "abandonGame" });
+          }}
+          onExit={() => {
+            // A partida fica salva: na tela inicial, "Retomar viagem" volta a ela.
             setMenuOpen(false);
             setSavedGame(game);
             dispatch({ type: "abandonGame" });

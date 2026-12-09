@@ -22,8 +22,9 @@ import type { GameState } from "./types.ts";
  * v11: rotas automáticas de navios e carroças.
  * v12: missões, terras compradas e tributos nas aldeias; convertidos.
  * v13: embaixadas e pedidos de ouro das potências rivais.
+ * v14: navios que voltam sozinhos ao porto de origem.
  */
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 
 const positionSchema = z.object({ x: z.number().int(), y: z.number().int() });
 const amountsSchema = z.record(z.enum(GOODS), z.number().int());
@@ -140,6 +141,7 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
       skill: z.enum(GOODS).nullable(),
       fortified: z.boolean(),
       origin: z.enum(["free", "servant", "convict", "convert"]),
+      sailHome: z.boolean(),
       route: z
         .object({
           stops: z.array(z.object({ target: z.string(), load: z.array(z.enum(GOODS)) })),

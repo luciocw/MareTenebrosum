@@ -7,11 +7,12 @@ interface GameMenuProps {
   readonly onResetHints: () => void;
   readonly onKeyboardHelp: () => void;
   readonly onNewGame: () => void;
+  readonly onExit: () => void;
   readonly onClose: () => void;
 }
 
 /** Menu do jogo: som, dicas e nova partida. */
-export const GameMenu = ({ soundOn, onToggleSound, onResetHints, onKeyboardHelp, onNewGame, onClose }: GameMenuProps) => {
+export const GameMenu = ({ soundOn, onToggleSound, onResetHints, onKeyboardHelp, onNewGame, onExit, onClose }: GameMenuProps) => {
   const t = useTranslate();
   return (
     <div className="letter-backdrop" role="dialog" aria-label={t("menu.title")} onClick={onClose}>
@@ -29,6 +30,9 @@ export const GameMenu = ({ soundOn, onToggleSound, onResetHints, onKeyboardHelp,
         </button>
         <button type="button" className="ink-button" onClick={onNewGame}>
           {t("action.newGame")}
+        </button>
+        <button type="button" className="ink-button" onClick={onExit}>
+          {t("menu.exit")}
         </button>
         <button type="button" className="wax-seal wax-seal--wide" onClick={onClose}>
           {t("menu.close")}

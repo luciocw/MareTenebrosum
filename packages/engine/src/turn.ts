@@ -1,6 +1,6 @@
 import { runAiTurn } from "./ai.ts";
 import { runPioneers } from "./pioneer.ts";
-import { runRoutes } from "./routes.ts";
+import { continueSailHome, runRoutes } from "./routes.ts";
 import { runDiplomacy } from "./diplomacy.ts";
 import { advanceVoyages, progressImmigration } from "./europe.ts";
 import { checkOutcome, progressFathers, runRoyalForces } from "./independence.ts";
@@ -14,7 +14,13 @@ import { findUnit, maxMoves, replaceUnit } from "./units.ts";
 
 /** A unidade ainda pode agir neste turno e não está seguindo uma ordem. */
 export const isAwaitingOrders = (unit: Unit): boolean =>
-  unit.movesLeft > 0 && unit.destination === null && unit.work === null && !unit.fortified && unit.task === null && unit.route === null;
+  unit.movesLeft > 0 &&
+  unit.destination === null &&
+  unit.work === null &&
+  !unit.fortified &&
+  unit.task === null &&
+  unit.route === null &&
+  !unit.sailHome;
 
 export type FortifyError = "no-unit" | "not-your-unit" | "is-ship" | "carried" | "working" | "in-europe";
 export type FortifyResult = { readonly ok: true; readonly state: GameState } | { readonly ok: false; readonly error: FortifyError };
@@ -144,12 +150,19 @@ export const endTurn = (state: GameState): GameState => {
   current = { ...current, reports: events.filter((event) => concerns(current, event, human)) };
   current = { ...current, outcome: current.outcome ?? checkOutcome(current, human) };
 
-  return current.units
-    .filter((unit) => unit.owner === human && unit.destination !== null && unit.europe === null)
+  const continued = current.units
+    .filter((unit) => unit.owner === human && unit.destination !== null && unit.europe === null && !unit.sailHome)
     .reduce((acc, unit) => {
       if (unit.destination === null) return acc;
       const result = moveAlongPath(acc, unit.id, unit.destination);
       if (result.ok) return result.state;
       return replaceUnit(acc, unit.id, (u) => ({ ...u, destination: null }));
     }, current);
+  // Navios voltando para casa seguem até o alto-mar e zarpam sozinhos.
+  return continued.units
+    .filter((unit) => unit.owner === human && unit.sailHome && unit.europe === null)
+    .reduce((acc, unit) => {
+      const live = findUnit(acc, unit.id);
+      return live === null ? acc : continueSailHome(acc, live);
+    }, continued);
 };

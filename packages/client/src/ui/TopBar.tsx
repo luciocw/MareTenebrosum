@@ -1,6 +1,7 @@
 import type { NationId } from "@mare/engine";
 import { goldIcon } from "../art/goods.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
+import { EUROPE_PORT_KEYS } from "../i18n/names.ts";
 import { Flag } from "./Flag.tsx";
 
 interface TopBarProps {
@@ -18,6 +19,7 @@ interface TopBarProps {
 
 export const TopBar = ({ nation, year, turn, gold, taxRate, onEurope, onDiplomacy, onCouncil, onMenu, onZoom }: TopBarProps) => {
   const t = useTranslate();
+  const port = t(EUROPE_PORT_KEYS[nation]);
   return (
     <header className="topbar">
       <div className="topbar__crown">
@@ -39,8 +41,8 @@ export const TopBar = ({ nation, year, turn, gold, taxRate, onEurope, onDiplomac
         <button type="button" className="ink-button ink-button--icon" onClick={() => onZoom(1)} aria-label="+">
           +
         </button>
-        <button type="button" className="ink-button" onClick={onEurope} aria-label={t("hud.europe")}>
-          <span className="label-long">{t("hud.europe")}</span>
+        <button type="button" className="ink-button" onClick={onEurope} aria-label={t("hud.europe", { port })}>
+          <span className="label-long">{t("hud.europe", { port })}</span>
           <span className="label-short">⚓</span>
         </button>
         <button type="button" className="ink-button" onClick={onCouncil} aria-label={t("hud.council")}>
