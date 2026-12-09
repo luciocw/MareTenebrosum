@@ -50,6 +50,7 @@ const LETTER_ACTIONS: Readonly<Partial<Record<string, UiAction>>> = {
   KeyA: { type: "openRouteEditor" },
   KeyZ: { type: "undoMove" },
   KeyO: { type: "sailHome" },
+  KeyX: { type: "explore" },
   KeyB: { type: "foundColony" },
   KeyE: { type: "openEurope" },
   KeyC: { type: "openCouncil" },

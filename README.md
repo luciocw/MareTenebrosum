@@ -151,6 +151,7 @@ npm run build      # gera a versão final em packages/client/dist
 | --- | --- | --- |
 | Selecionar unidade | Tocar na unidade | Clicar, ou `N`/`Tab` para a próxima |
 | Mover | Tocar no destino: o caminho aparece em vermelho com os turnos; tocar de novo confirma. Ou arrastar a unidade até o destino | Igual, ou setas e teclado numérico (diagonais) |
+| Explorar sozinha | Ordem "Explorar": a unidade (de terra ou navio) segue para o desconhecido a cada turno, até não haver mais nada ao alcance | `X` |
 | Ver o que há num lugar | Segurar o dedo sobre o lugar (sobre uma unidade: todas as ordens dela) | Clique direito |
 | Desfazer movimento | Botão "Desfazer movimento" (se nada novo foi revelado) | `Z` |
 | Desembarcar | Selecionar a carga no painel e tocar na terra vizinha | Igual, ou setas |

@@ -1,4 +1,5 @@
 import { runAiTurn } from "./ai.ts";
+import { exploreStep } from "./explore.ts";
 import { runPioneers } from "./pioneer.ts";
 import { continueSailHome, runRoutes } from "./routes.ts";
 import { runDiplomacy } from "./diplomacy.ts";
@@ -20,7 +21,8 @@ export const isAwaitingOrders = (unit: Unit): boolean =>
   !unit.fortified &&
   unit.task === null &&
   unit.route === null &&
-  !unit.sailHome;
+  !unit.sailHome &&
+  !unit.exploring;
 
 export type FortifyError = "no-unit" | "not-your-unit" | "is-ship" | "carried" | "working" | "in-europe";
 export type FortifyResult = { readonly ok: true; readonly state: GameState } | { readonly ok: false; readonly error: FortifyError };
@@ -159,10 +161,17 @@ export const endTurn = (state: GameState): GameState => {
       return replaceUnit(acc, unit.id, (u) => ({ ...u, destination: null }));
     }, current);
   // Navios voltando para casa seguem até o alto-mar e zarpam sozinhos.
-  return continued.units
+  const homeward = continued.units
     .filter((unit) => unit.owner === human && unit.sailHome && unit.europe === null)
     .reduce((acc, unit) => {
       const live = findUnit(acc, unit.id);
       return live === null ? acc : continueSailHome(acc, live);
     }, continued);
+  // Exploradores seguem para a borda do desconhecido.
+  return homeward.units
+    .filter((unit) => unit.owner === human && unit.exploring)
+    .reduce((acc, unit) => {
+      const step = exploreStep(acc, unit.id);
+      return step.events.length === 0 ? step.state : { ...step.state, reports: [...step.state.reports, ...step.events] };
+    }, homeward);
 };

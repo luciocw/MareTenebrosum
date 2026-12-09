@@ -23,8 +23,9 @@ import type { GameState } from "./types.ts";
  * v12: missões, terras compradas e tributos nas aldeias; convertidos.
  * v13: embaixadas e pedidos de ouro das potências rivais.
  * v14: navios que voltam sozinhos ao porto de origem.
+ * v15: exploração automática.
  */
-export const SAVE_VERSION = 14;
+export const SAVE_VERSION = 15;
 
 const positionSchema = z.object({ x: z.number().int(), y: z.number().int() });
 const amountsSchema = z.record(z.enum(GOODS), z.number().int());
@@ -39,6 +40,7 @@ const eventSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("colonyGrew"), colonyId: z.string(), unitId: z.string() }),
   z.object({ kind: z.literal("colonistStarved"), colonyId: z.string() }),
   z.object({ kind: z.literal("buildingCompleted"), colonyId: z.string(), building: z.enum(BUILDINGS), level: z.number().int() }),
+  z.object({ kind: z.literal("explorationDone"), unitId: z.string() }),
   z.object({ kind: z.literal("rivalDemand"), from: z.string(), gold: z.number().int() }),
   z.object({ kind: z.literal("convertJoined"), playerId: z.string(), settlementId: z.string(), unitId: z.string() }),
   z.object({ kind: z.literal("immigrantArrived"), playerId: z.string(), profile: z.enum(RECRUIT_PROFILES) }),
@@ -142,6 +144,7 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
       fortified: z.boolean(),
       origin: z.enum(["free", "servant", "convict", "convert"]),
       sailHome: z.boolean(),
+      exploring: z.boolean(),
       route: z
         .object({
           stops: z.array(z.object({ target: z.string(), load: z.array(z.enum(GOODS)) })),

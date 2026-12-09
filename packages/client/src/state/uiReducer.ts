@@ -1,4 +1,6 @@
 import {
+  startExploring,
+  type ExploreError,
   sailHome,
   type SailHomeError,
   pathTurns,
@@ -173,6 +175,7 @@ export type UiAction =
   | { readonly type: "cancelEndTurn" }
   | { readonly type: "toggleFortify" }
   | { readonly type: "openActions" }
+  | { readonly type: "explore" }
   | { readonly type: "sailHome" }
   | { readonly type: "holdTile"; readonly position: Position }
   | { readonly type: "closeInspect" }
@@ -282,6 +285,7 @@ type ActionError =
   | PioneerError
   | RouteError
   | SailHomeError
+  | ExploreError
   | Exclude<DiplomacyError, "refused">;
 
 const nationKeyOf = (game: GameState, playerId: string) => NATION_NAME_KEYS[findPlayer(game, playerId)?.nation ?? "portugal"];
@@ -293,6 +297,10 @@ const focusOn = (state: UiState, position: Position): CameraFocus => ({ position
 /** Traduz um evento do motor numa linha do diário de bordo. */
 const journalForEvent = (game: GameState, event: GameEvent): JournalEntry => {
   if (event.kind === "fatherJoined") return { key: "journal.fatherJoined", keyParams: { father: FATHER_KEYS[event.father].name } };
+  if (event.kind === "explorationDone") {
+    const unit = findUnit(game, event.unitId);
+    return { key: "journal.explorationDone", keyParams: { unit: UNIT_NAME_KEYS[unit?.kind ?? "scout"] } };
+  }
   if (event.kind === "rivalDemand") return { key: "journal.rivalDemand", params: { gold: event.gold }, keyParams: { nation: nationKeyOf(game, event.from) } };
   if (event.kind === "convertJoined") return { key: "journal.convertJoined" };
   if (event.kind === "immigrantArrived") return { key: "journal.immigrantArrived", keyParams: { recruit: RECRUIT_KEYS[event.profile].name } };
@@ -686,6 +694,14 @@ const reduce = (state: UiState, action: UiAction): UiState => {
 
     case "closeInspect":
       return { ...state, inspect: null };
+
+    case "explore": {
+      if (state.selectedUnitId === null) return state;
+      const unitId = state.selectedUnitId;
+      const result = startExploring(game, unitId);
+      if (!result.ok) return { ...state, journal: journalForError(result.error) };
+      return { ...selectNext({ ...state, journal: [] }, result.state, unitId), journal: [{ key: "journal.exploring" }] };
+    }
 
     case "sailHome": {
       if (state.selectedUnitId === null) return state;

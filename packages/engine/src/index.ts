@@ -6,6 +6,7 @@ export * from "./combat.ts";
 export * from "./diplomacy.ts";
 export * from "./economy.ts";
 export * from "./europe.ts";
+export * from "./explore.ts";
 export * from "./fathers.ts";
 export * from "./fog.ts";
 export * from "./game.ts";
