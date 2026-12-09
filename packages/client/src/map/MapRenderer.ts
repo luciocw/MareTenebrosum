@@ -187,12 +187,38 @@ export class MapRenderer {
     this.drawSelection(input);
   }
 
-  /** Centraliza a câmera num tile. */
+  /** Centraliza a câmera num tile, no pedaço do mapa que a barra e o painel não cobrem. */
   centerOn(position: Position): void {
-    const screen = this.app.screen;
-    this.world.x = screen.width / 2 - (position.x * TILE + TILE / 2) * this.zoom;
-    this.world.y = screen.height / 2 - (position.y * TILE + TILE / 2) * this.zoom;
+    const center = this.visibleCenter();
+    this.world.x = center.x - (position.x * TILE + TILE / 2) * this.zoom;
+    this.world.y = center.y - (position.y * TILE + TILE / 2) * this.zoom;
     this.clampCamera();
+  }
+
+  /** Centro da área livre do mapa. */
+  private visibleCenter(): { x: number; y: number } {
+    const area = this.freeArea();
+    return { x: area.right / 2, y: (area.top + area.bottom) / 2 };
+  }
+
+  /** Área do mapa que a barra do topo e o painel não cobrem (painel embaixo no celular em pé, à direita deitado). */
+  private freeArea(): { top: number; right: number; bottom: number } {
+    const screen = this.app.screen;
+    const whole = { top: 0, right: screen.width, bottom: screen.height };
+    if (typeof document === "undefined") return whole;
+    const canvas = this.app.canvas.getBoundingClientRect();
+    let top = 0;
+    let right = screen.width;
+    let bottom = screen.height;
+    const bar = document.querySelector(".topbar")?.getBoundingClientRect();
+    if (bar !== undefined) top = Math.max(0, bar.bottom - canvas.top);
+    const panel = document.querySelector(".ledger")?.getBoundingClientRect();
+    if (panel !== undefined) {
+      if (panel.width > canvas.width * 0.6) bottom = Math.min(bottom, panel.top - canvas.top);
+      else right = Math.min(right, panel.left - canvas.left);
+    }
+    if (right < 120 || bottom - top < 120) return whole;
+    return { top, right, bottom };
   }
 
   zoomBy(step: number): void {
@@ -477,17 +503,18 @@ export class MapRenderer {
   private clampCamera(): void {
     const input = this.input;
     if (input === null) return;
-    const screen = this.app.screen;
     const mapWidth = input.game.map.width * TILE * this.zoom;
     const mapHeight = input.game.map.height * TILE * this.zoom;
     const margin = TILE * this.zoom * 2;
 
-    const clampAxis = (value: number, mapSize: number, screenSize: number): number => {
-      if (mapSize + margin * 2 <= screenSize) return (screenSize - mapSize) / 2;
-      return Math.min(margin, Math.max(screenSize - mapSize - margin, value));
+    // O mapa pode ir até a borda da área livre, para nada ficar escondido atrás da barra ou do painel.
+    const area = this.freeArea();
+    const clampAxis = (value: number, mapSize: number, start: number, end: number): number => {
+      if (mapSize + margin * 2 <= end - start) return start + (end - start - mapSize) / 2;
+      return Math.min(start + margin, Math.max(end - mapSize - margin, value));
     };
-    this.world.x = clampAxis(this.world.x, mapWidth, screen.width);
-    this.world.y = clampAxis(this.world.y, mapHeight, screen.height);
+    this.world.x = clampAxis(this.world.x, mapWidth, 0, area.right);
+    this.world.y = clampAxis(this.world.y, mapHeight, area.top, area.bottom);
   }
 
   private screenToTile(screenX: number, screenY: number): Position {

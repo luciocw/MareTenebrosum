@@ -1821,7 +1821,7 @@ kbd {
   display: none;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 640px), (orientation: landscape) and (max-height: 520px) {
   .screen-tabs {
     position: sticky;
     top: 0;
@@ -1917,4 +1917,161 @@ kbd {
   border: 2px solid var(--wax);
   background: rgba(142, 42, 31, 0.08);
   font-weight: bold;
+}
+
+/* ---------- Polimento de toque ---------- */
+
+.pilot__actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.pilot-badge {
+  position: absolute;
+  top: calc(var(--safe-top) + 78px);
+  left: 12px;
+  z-index: 15;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  background: var(--parchment);
+  border: 1px solid var(--ink);
+  box-shadow: 3px 3px 0 rgba(43, 33, 24, 0.35);
+}
+
+@media (max-width: 640px) {
+  .pilot-badge {
+    top: calc(var(--safe-top) + 64px);
+    left: 8px;
+  }
+}
+
+/* Em telas de toque, todo botão tem pelo menos 44 px de altura. */
+@media (pointer: coarse) {
+  .ink-button,
+  .ink-button--small,
+  .language-picker__option,
+  .deals__pick,
+  .screen-tabs__tab {
+    min-height: 44px;
+  }
+
+  .ink-button--small {
+    min-width: 44px;
+  }
+
+  .topbar__tools .ink-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* Ano curto nas telas bem estreitas (iPhone SE), para caber o menu. */
+.year-short {
+  display: none;
+}
+
+@media (max-width: 400px) {
+  .year-long {
+    display: none;
+  }
+
+  .year-short {
+    display: inline;
+  }
+
+  .topbar__tools {
+    gap: 0.2rem;
+  }
+}
+
+/* Celular deitado: o painel vira uma coluna à direita e o mapa fica com o resto da tela. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .topbar__nation,
+  .topbar__tax,
+  .topbar__crown .flag,
+  .topbar__tools .ink-button--icon,
+  .label-long {
+    display: none;
+  }
+
+  .label-short {
+    display: inline;
+  }
+
+  .ledger {
+    left: auto;
+    right: calc(env(safe-area-inset-right, 0px) + 8px);
+    top: calc(var(--safe-top) + 64px);
+    width: min(330px, 44vw);
+    overflow-y: auto;
+  }
+
+  .ledger__body {
+    flex-wrap: wrap;
+  }
+
+  .ledger__journal {
+    max-height: 2.9rem;
+  }
+
+  .ledger__unit {
+    flex-basis: calc(100% - 110px);
+  }
+
+  .ledger__seal {
+    order: 2;
+  }
+
+  .ledger__actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .ledger__actions .ink-button {
+    min-width: 0;
+    padding-inline: 0.3rem;
+    white-space: normal;
+  }
+
+  .ledger .wax-seal {
+    width: 76px;
+    height: 76px;
+    font-size: 0.85rem;
+  }
+
+  .action--overflow-mobile {
+    display: none;
+  }
+
+  .ledger__more--mobile {
+    display: inline-flex;
+  }
+
+  .pilot {
+    right: calc(min(330px, 44vw) + 16px);
+    max-width: none;
+  }
+}
+
+/* O ano não quebra em duas linhas (a barra ficava alta e cobria o bilhete do piloto). */
+.topbar__year {
+  white-space: nowrap;
+}
+
+/* Tablets em pé: botões do topo só com ícones, para caber o menu. */
+@media (max-width: 900px) {
+  .topbar__tools .label-long {
+    display: none;
+  }
+
+  .topbar__tools .label-short {
+    display: inline;
+  }
 }

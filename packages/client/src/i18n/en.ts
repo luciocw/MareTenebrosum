@@ -641,6 +641,8 @@ export const en: Readonly<Record<MessageKey, string>> = {
   "journal.no-unit": "No unit selected.",
 
   "hint.pilot": "The pilot",
+  "hint.fold": "Fold",
+  "hint.reopen": "Open the pilot's note",
   "hint.ok": "Understood",
   "hint.welcome": "Captain, the ship carries a colonist and a soldier. Tap the sea to the west to sail to the coast; once beside land, tap it to go ashore.",
   "hint.landfall": "Dry land! Look for a good spot — by the sea, with fields and forests — and use \"Found colony\" in the colonist's orders.",

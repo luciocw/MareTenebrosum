@@ -639,6 +639,8 @@ export const ptBR = {
   "journal.no-unit": "Nenhuma unidade selecionada.",
 
   "hint.pilot": "O piloto",
+  "hint.fold": "Recolher",
+  "hint.reopen": "Abrir o bilhete do piloto",
   "hint.ok": "Entendido",
   "hint.welcome": "Capitão, o navio leva um colono e um soldado. Toque no mar a oeste para navegar até a costa; ao encostar na terra, toque nela para desembarcar.",
   "hint.landfall": "Terra firme! Procure um bom lugar — perto do mar, com campos e florestas — e use \"Fundar colônia\" nas ordens do colono.",

@@ -1,5 +1,6 @@
 import { findColony, findPlayer, findSettlement, findUnit } from "@mare/engine";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { buzz } from "./audio/haptics.ts";
 import { isSoundEnabled, playCue, setSoundEnabled, startMusic } from "./audio/sound.ts";
 import { cueFor } from "./state/cues.ts";
 import { loadSeenHints, nextHint, saveSeenHints, type HintId } from "./state/tutorial.ts";
@@ -70,7 +71,10 @@ export const App = () => {
   useEffect(() => {
     const cue = cueFor(previousUi.current, ui);
     previousUi.current = ui;
-    if (cue !== null) playCue(cue);
+    if (cue !== null) {
+      playCue(cue);
+      if (isSoundEnabled()) buzz(cue);
+    }
   }, [ui]);
 
   // O navegador só libera áudio depois do primeiro toque: a música começa aí.
