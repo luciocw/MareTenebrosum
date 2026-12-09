@@ -1,5 +1,6 @@
 import { runAiTurn } from "./ai.ts";
 import { runPioneers } from "./pioneer.ts";
+import { runRoutes } from "./routes.ts";
 import { runDiplomacy } from "./diplomacy.ts";
 import { advanceVoyages, progressImmigration } from "./europe.ts";
 import { checkOutcome, progressFathers, runRoyalForces } from "./independence.ts";
@@ -13,7 +14,7 @@ import { findUnit, maxMoves, replaceUnit } from "./units.ts";
 
 /** A unidade ainda pode agir neste turno e não está seguindo uma ordem. */
 export const isAwaitingOrders = (unit: Unit): boolean =>
-  unit.movesLeft > 0 && unit.destination === null && unit.work === null && !unit.fortified && unit.task === null;
+  unit.movesLeft > 0 && unit.destination === null && unit.work === null && !unit.fortified && unit.task === null && unit.route === null;
 
 export type FortifyError = "no-unit" | "not-your-unit" | "is-ship" | "carried" | "working" | "in-europe";
 export type FortifyResult = { readonly ok: true; readonly state: GameState } | { readonly ok: false; readonly error: FortifyError };
@@ -103,7 +104,9 @@ const concerns = (state: GameState, event: GameEvent, human: PlayerId): boolean 
 export const endTurn = (state: GameState): GameState => {
   const human = state.currentPlayerId;
   // Pioneiros terminam antes da colheita: a madeira da derrubada já entra no armazém.
-  const pioneers = runPioneers(state, human);
+  // Rotas automáticas usam o movimento que sobrou neste turno.
+  const routes = runRoutes(state, human);
+  const pioneers = runPioneers(routes.state, human);
   const humanColonies = runColonies(pioneers.state, human);
   let current = humanColonies.state;
   const immigration = progressImmigration(humanColonies.state, human, humanColonies.crosses);

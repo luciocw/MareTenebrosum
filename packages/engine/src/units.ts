@@ -76,7 +76,8 @@ export const addUnit = (state: GameState, spec: NewUnit): { state: GameState; un
     skill: null,
     fortified: false,
     task: null,
-    origin: spec.origin ?? "free"
+    origin: spec.origin ?? "free",
+    route: null
   };
   const withMoves: Unit = { ...unit, movesLeft: maxMoves(state, unit) };
   return {

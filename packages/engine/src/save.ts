@@ -19,8 +19,9 @@ import type { GameState } from "./types.ts";
  * v8: unidades fortificadas.
  * v9: pioneiros (estradas, campos arados, tarefas).
  * v10: imigração (docas variadas, origem dos colonos, cruzes, igreja).
+ * v11: rotas automáticas de navios e carroças.
  */
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 
 const positionSchema = z.object({ x: z.number().int(), y: z.number().int() });
 const amountsSchema = z.record(z.enum(GOODS), z.number().int());
@@ -133,6 +134,12 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
       skill: z.enum(GOODS).nullable(),
       fortified: z.boolean(),
       origin: z.enum(["free", "servant", "convict"]),
+      route: z
+        .object({
+          stops: z.array(z.object({ target: z.string(), load: z.array(z.enum(GOODS)) })),
+          next: z.number().int().min(0)
+        })
+        .nullable(),
       task: z.object({ kind: z.enum(["road", "plow", "clear"]), turnsLeft: z.number().int().min(0) }).nullable()
     })
   ),

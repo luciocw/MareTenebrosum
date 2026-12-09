@@ -1501,3 +1501,29 @@ kbd {
   grid-row: 1 / span 2;
   align-self: center;
 }
+
+/* Editor de rota automática */
+.route-editor {
+  max-width: min(40rem, 94vw);
+  max-height: 88vh;
+  overflow-y: auto;
+}
+
+.route-editor__stops {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 0.6rem;
+  padding-left: 1.2rem;
+}
+
+.route-stop {
+  padding: 0.4rem 0.5rem;
+  border: 1px dashed var(--ink-faint);
+}
+
+.route-stop__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.3rem;
+}

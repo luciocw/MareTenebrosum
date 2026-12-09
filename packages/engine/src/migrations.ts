@@ -45,7 +45,9 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       ...colony,
       buildings: { ...(isRecord(colony["buildings"]) ? colony["buildings"] : {}), church: 1 }
     }))
-  })
+  }),
+  // v11: rotas automáticas. Nenhuma unidade antiga tinha rota.
+  10: (save) => ({ ...save, units: mapObjects(save["units"], (unit) => ({ ...unit, route: null })) })
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {

@@ -1,4 +1,8 @@
 import {
+  clearRoute,
+  setRoute,
+  type RouteError,
+  type RouteStop,
   purchaseRecruit,
   equipPioneer,
   startPioneerWork,
@@ -127,6 +131,8 @@ export interface UiState {
   /** Pediu fim de turno com unidades ainda sem ordens: aguardando confirmação. */
   readonly confirmEndTurn: boolean;
   readonly keyboardHelpOpen: boolean;
+  /** Rota sendo montada para um navio ou carroça. */
+  readonly routeEditor: { readonly unitId: string; readonly stops: readonly RouteStop[] } | null;
   readonly confirmDeclare: boolean;
   /** O jogador já viu a tela de fim de partida e quis continuar no mapa. */
   readonly outcomeDismissed: boolean;
@@ -146,6 +152,13 @@ export type UiAction =
   | { readonly type: "requestEndTurn" }
   | { readonly type: "cancelEndTurn" }
   | { readonly type: "toggleFortify" }
+  | { readonly type: "openRouteEditor" }
+  | { readonly type: "closeRouteEditor" }
+  | { readonly type: "addRouteStop"; readonly target: string }
+  | { readonly type: "removeRouteStop"; readonly index: number }
+  | { readonly type: "toggleRouteLoad"; readonly index: number; readonly good: Good }
+  | { readonly type: "startRoute" }
+  | { readonly type: "stopRoute" }
   | { readonly type: "hireRecruit"; readonly slot: number }
   | { readonly type: "equipPioneer" }
   | { readonly type: "pioneerWork"; readonly work: PioneerWork }
@@ -212,6 +225,7 @@ export const initialUiState: UiState = {
   councilOpen: false,
   confirmEndTurn: false,
   keyboardHelpOpen: false,
+  routeEditor: null,
   confirmDeclare: false,
   outcomeDismissed: false
 };
@@ -226,6 +240,7 @@ type ActionError =
   | IndependenceError
   | FortifyError
   | PioneerError
+  | RouteError
   | Exclude<DiplomacyError, "refused">;
 
 const nationKeyOf = (game: GameState, playerId: string) => NATION_NAME_KEYS[findPlayer(game, playerId)?.nation ?? "portugal"];
@@ -356,7 +371,8 @@ const tapTile = (state: UiState, game: GameState, position: Position): UiState =
   if (settlement !== null) {
     const open = { ...state, openSettlementId: settlement.id, confirmAttack: false, journal: [] };
     if (selected === null || selected.carriedBy !== null || isAdjacent(selected.position, position)) return open;
-    const result = moveAlongPath(game, selected.id, position);
+    // Ordem manual tira a unidade da rota automática.
+  const result = moveAlongPath(clearRoute(game, selected.id), selected.id, position);
     if (!result.ok) return { ...open, journal: journalForError(result.error) };
     return { ...open, game: result.state };
   }
@@ -396,7 +412,8 @@ const tapTile = (state: UiState, game: GameState, position: Position): UiState =
   }
 
   if (selected === null) return state;
-  const result = moveAlongPath(game, selected.id, position);
+  // Ordem manual tira a unidade da rota automática.
+  const result = moveAlongPath(clearRoute(game, selected.id), selected.id, position);
   if (!result.ok) return { ...state, journal: journalForError(result.error) };
   return afterAction(state, result.state, selected.id);
 };
@@ -452,7 +469,7 @@ export const uiReducer = (state: UiState, action: UiAction): UiState => {
       const unit = findUnit(game, state.selectedUnitId);
       if (unit === null) return state;
       const target = { x: unit.position.x + action.dx, y: unit.position.y + action.dy };
-      const result = moveUnit(clearDestination(game, unit.id), unit.id, target);
+      const result = moveUnit(clearRoute(game, unit.id), unit.id, target);
       if (!result.ok) return { ...state, journal: journalForError(result.error) };
       return afterAction({ ...state, focus: focusOn(state, target) }, result.state, unit.id);
     }
@@ -510,6 +527,49 @@ export const uiReducer = (state: UiState, action: UiAction): UiState => {
       const result = startPioneerWork(game, unitId, action.work);
       if (!result.ok) return { ...state, journal: journalForError(result.error) };
       return { ...selectNext({ ...state, journal: [] }, result.state, unitId), journal: [{ key: `journal.work.${action.work}` }] };
+    }
+
+    case "openRouteEditor": {
+      if (state.selectedUnitId === null) return state;
+      const unit = findUnit(game, state.selectedUnitId);
+      if (unit === null || UNIT_INFO[unit.kind].cargoSlots === 0) return state;
+      return { ...state, routeEditor: { unitId: unit.id, stops: unit.route?.stops ?? [] } };
+    }
+
+    case "closeRouteEditor":
+      return { ...state, routeEditor: null };
+
+    case "addRouteStop": {
+      if (state.routeEditor === null) return state;
+      return { ...state, routeEditor: { ...state.routeEditor, stops: [...state.routeEditor.stops, { target: action.target, load: [] }] } };
+    }
+
+    case "removeRouteStop": {
+      if (state.routeEditor === null) return state;
+      return { ...state, routeEditor: { ...state.routeEditor, stops: state.routeEditor.stops.filter((_, i) => i !== action.index) } };
+    }
+
+    case "toggleRouteLoad": {
+      if (state.routeEditor === null) return state;
+      const stops = state.routeEditor.stops.map((stop, i) => {
+        if (i !== action.index) return stop;
+        const load = stop.load.includes(action.good) ? stop.load.filter((g) => g !== action.good) : [...stop.load, action.good];
+        return { ...stop, load };
+      });
+      return { ...state, routeEditor: { ...state.routeEditor, stops } };
+    }
+
+    case "startRoute": {
+      if (state.routeEditor === null) return state;
+      const unitId = state.routeEditor.unitId;
+      const result = setRoute(game, unitId, state.routeEditor.stops);
+      if (!result.ok) return { ...state, journal: journalForError(result.error) };
+      return { ...selectNext({ ...state, routeEditor: null, journal: [] }, result.state, unitId), journal: [{ key: "journal.routeStarted" }] };
+    }
+
+    case "stopRoute": {
+      if (state.selectedUnitId === null) return state;
+      return { ...state, game: clearRoute(game, state.selectedUnitId), routeEditor: null, journal: [{ key: "journal.routeStopped" }] };
     }
 
     case "toggleFortify": {

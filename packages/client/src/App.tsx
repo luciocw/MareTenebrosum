@@ -5,6 +5,7 @@ import { cueFor } from "./state/cues.ts";
 import { loadSeenHints, nextHint, saveSeenHints, type HintId } from "./state/tutorial.ts";
 import { GameMenu } from "./ui/GameMenu.tsx";
 import { KeyboardHelp } from "./ui/KeyboardHelp.tsx";
+import { RouteEditor } from "./ui/RouteEditor.tsx";
 import { PilotHint } from "./ui/PilotHint.tsx";
 import { MapView } from "./map/MapView.tsx";
 import { clearAutosave, loadAutosave, writeAutosave } from "./state/storage.ts";
@@ -44,6 +45,7 @@ const LETTER_ACTIONS: Readonly<Partial<Record<string, UiAction>>> = {
   KeyP: { type: "pioneerWork", work: "plow" },
   KeyL: { type: "pioneerWork", work: "clear" },
   KeyT: { type: "equipPioneer" },
+  KeyA: { type: "openRouteEditor" },
   KeyB: { type: "foundColony" },
   KeyE: { type: "openEurope" },
   KeyC: { type: "openCouncil" },
@@ -95,6 +97,7 @@ export const App = () => {
         dispatch({ type: "closeDiplomacy" });
         dispatch({ type: "closeCouncil" });
         dispatch({ type: "closeKeyboardHelp" });
+        dispatch({ type: "closeRouteEditor" });
         dispatch({ type: "cancelEndTurn" });
         setMenuOpen(false);
         return;
@@ -166,6 +169,7 @@ export const App = () => {
     ui.diplomacyOpen ||
     ui.europeOpen ||
     ui.keyboardHelpOpen ||
+    ui.routeEditor !== null ||
     menuOpen ||
     player?.taxDemand != null ||
     (game.outcome !== null && !ui.outcomeDismissed);
@@ -204,6 +208,7 @@ export const App = () => {
           dispatch={dispatch}
         />
       )}
+      {ui.routeEditor !== null && <RouteEditor game={game} editor={ui.routeEditor} journal={ui.journal} dispatch={dispatch} />}
       {ui.keyboardHelpOpen && <KeyboardHelp onClose={() => dispatch({ type: "closeKeyboardHelp" })} />}
       {hint !== null && <PilotHint hint={hint} onDismiss={() => markHintSeen(hint)} />}
       {menuOpen && (

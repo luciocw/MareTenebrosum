@@ -1,0 +1,90 @@
+import { GOODS, UNIT_INFO, findUnit, type GameState } from "@mare/engine";
+import type { Dispatch } from "react";
+import { goodIcon } from "../art/goods.ts";
+import { useTranslate } from "../i18n/i18n.tsx";
+import { GOOD_NAME_KEYS, UNIT_NAME_KEYS } from "../i18n/names.ts";
+import type { JournalEntry, UiAction, UiState } from "../state/uiReducer.ts";
+import { Journal } from "./Journal.tsx";
+
+interface RouteEditorProps {
+  readonly game: GameState;
+  readonly editor: NonNullable<UiState["routeEditor"]>;
+  readonly journal: readonly JournalEntry[];
+  readonly dispatch: Dispatch<UiAction>;
+}
+
+/** Montagem da rota automática: paradas em ordem e o que carregar em cada uma. */
+export const RouteEditor = ({ game, editor, journal, dispatch }: RouteEditorProps) => {
+  const t = useTranslate();
+  const unit = findUnit(game, editor.unitId);
+  if (unit === null) return null;
+  const sea = UNIT_INFO[unit.kind].domain === "sea";
+  const colonies = game.colonies.filter((c) => c.owner === unit.owner);
+  const stopName = (target: string): string =>
+    target === "europe" ? t("route.europe") : (colonies.find((c) => c.id === target)?.name ?? "?");
+
+  return (
+    <div className="letter-backdrop" role="dialog" aria-label={t("route.title")} onClick={() => dispatch({ type: "closeRouteEditor" })}>
+      <article className="letter route-editor" onClick={(event) => event.stopPropagation()}>
+        <h1 className="letter__title">
+          {t("route.title")} · {t(UNIT_NAME_KEYS[unit.kind])}
+        </h1>
+        <p className="letter__note">{t("route.hint")}</p>
+        <Journal entries={journal} className="colony__journal" />
+
+        <h2 className="docks__title">{t("route.stops")}</h2>
+        {editor.stops.length === 0 && <p className="colony__hint">{t("route.empty")}</p>}
+        <ol className="route-editor__stops">
+          {editor.stops.map((stop, index) => (
+            <li key={`${index}-${stop.target}`} className="route-stop">
+              <div className="route-stop__head">
+                <strong>{stopName(stop.target)}</strong>
+                <button type="button" className="ink-button ink-button--small" onClick={() => dispatch({ type: "removeRouteStop", index })}>
+                  {t("route.remove")}
+                </button>
+              </div>
+              <div className="tile-goods">
+                <span>{t("route.load")}</span>
+                {GOODS.map((good) => (
+                  <button
+                    key={good}
+                    type="button"
+                    className={`ink-button ink-button--small${stop.load.includes(good) ? " ink-button--primary" : ""}`}
+                    aria-pressed={stop.load.includes(good)}
+                    title={t(GOOD_NAME_KEYS[good])}
+                    onClick={() => dispatch({ type: "toggleRouteLoad", index, good })}
+                  >
+                    <img className="pixel-icon" src={goodIcon(good)} width={14} height={14} alt={t(GOOD_NAME_KEYS[good])} />
+                  </button>
+                ))}
+              </div>
+            </li>
+          ))}
+        </ol>
+
+        <h2 className="docks__title">{t("route.add")}</h2>
+        <div className="tile-goods">
+          {colonies.map((colony) => (
+            <button key={colony.id} type="button" className="ink-button ink-button--small" onClick={() => dispatch({ type: "addRouteStop", target: colony.id })}>
+              + {colony.name}
+            </button>
+          ))}
+          {sea && (
+            <button type="button" className="ink-button ink-button--small" onClick={() => dispatch({ type: "addRouteStop", target: "europe" })}>
+              + {t("route.europe")}
+            </button>
+          )}
+        </div>
+
+        <div className="letter__actions">
+          <button type="button" className="ink-button" onClick={() => dispatch({ type: "closeRouteEditor" })}>
+            {t("menu.close")}
+          </button>
+          <button type="button" className="wax-seal wax-seal--wide" disabled={editor.stops.length < 2} onClick={() => dispatch({ type: "startRoute" })}>
+            {t("route.start")}
+          </button>
+        </div>
+      </article>
+    </div>
+  );
+};
