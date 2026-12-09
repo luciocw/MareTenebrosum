@@ -30,6 +30,8 @@ import { TopBar } from "./ui/TopBar.tsx";
 import { BattleScreen } from "./ui/battle/BattleScreen.tsx";
 import { DefensePrep } from "./ui/battle/DefensePrep.tsx";
 import { AttackPrep } from "./ui/battle/AttackPrep.tsx";
+import { AutoBattle } from "./ui/battle/AutoBattle.tsx";
+import { loadBattleMode, nextBattleMode, playsBattle, saveBattleMode } from "./state/battlePrefs.ts";
 import { ResumeBattle } from "./ui/battle/ResumeBattle.tsx";
 
 /** Teclas de direção (setas e teclado numérico) → passo no mapa. */
@@ -73,6 +75,7 @@ export const App = () => {
   const today = todayKey();
   const [menuOpen, setMenuOpen] = useState(false);
   const [soundOn, setSoundOn] = useState(isSoundEnabled);
+  const [battleMode, setBattleMode] = useState(loadBattleMode);
   const [seenHints, setSeenHints] = useState<readonly HintId[]>(loadSeenHints);
   const [stepsReset, setStepsReset] = useState(0);
   const previousUi = useRef(ui);
@@ -285,6 +288,12 @@ export const App = () => {
         <GameMenu
           game={game}
           soundOn={soundOn}
+          battleMode={battleMode}
+          onBattleMode={() => {
+            const next = nextBattleMode(battleMode);
+            saveBattleMode(next);
+            setBattleMode(next);
+          }}
           onKeyboardHelp={() => {
             setMenuOpen(false);
             dispatch({ type: "openKeyboardHelp" });
@@ -359,8 +368,26 @@ export const App = () => {
         />
       )}
       {resume !== null && <ResumeBattle game={game} battle={resume} dispatch={dispatch} />}
-      {assault !== null && <AttackPrep key={assault.colonyId} game={game} preview={assault} dispatch={dispatch} />}
-      {defense !== null && <DefensePrep key={defense.setup.colonyId} game={game} battle={defense} dispatch={dispatch} />}
+      {assault !== null &&
+        (playsBattle(battleMode, assault.setup) ? (
+          <AttackPrep key={assault.colonyId} game={game} preview={assault} dispatch={dispatch} />
+        ) : (
+          <AutoBattle
+            key={`attack:${assault.colonyId}`}
+            action={{ type: "launchAssault", attackerIds: assault.candidates.map((u) => u.id), colonyId: assault.colonyId, plan: null, live: false }}
+            dispatch={dispatch}
+          />
+        ))}
+      {defense !== null &&
+        (playsBattle(battleMode, defense.setup) ? (
+          <DefensePrep key={defense.setup.colonyId} game={game} battle={defense} dispatch={dispatch} />
+        ) : (
+          <AutoBattle
+            key={`defense:${defense.setup.colonyId}`}
+            action={{ type: "defendBattle", colonyId: defense.setup.colonyId, defense: null }}
+            dispatch={dispatch}
+          />
+        ))}
       {!screenOpen && pending === null && hint === null && <FirstSteps game={game} resetToken={stepsReset} />}
       {player?.taxDemand == null && player?.rivalDemand == null && player?.pendingEvent != null && (
         <EventLetter game={game} event={player.pendingEvent} gold={player.gold} dispatch={dispatch} />

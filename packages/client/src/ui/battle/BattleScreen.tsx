@@ -52,7 +52,13 @@ const MAX_COOLDOWN = 60 * TICKS_PER_SECOND;
 export const BattleScreen = ({ game, setup, placement, orders: given, viewer, live, startAtEnd = false, onClose }: BattleScreenProps) => {
   const t = useTranslate();
   const [orders, setOrders] = useState<readonly BattleOrder[]>(given);
-  const replay = useMemo(() => simulateBattle(setup, placement, orders, { record: true }), [setup, placement, orders]);
+  // Ao vivo, o computador comanda o outro lado (a mesma regra de resolvePendingBattle).
+  const viewerSide: BattleSide | null = viewer === setup.attacker ? "attack" : viewer === setup.defender ? "defense" : null;
+  const autoSide: BattleSide = viewerSide === "defense" ? "attack" : "defense";
+  const replay = useMemo(
+    () => simulateBattle(setup, placement, orders, { record: true, auto: live ? [autoSide] : [] }),
+    [setup, placement, orders, live, autoSide]
+  );
   const tracks = useMemo(() => buildTracks(replay.frames), [replay.frames]);
   const total = Math.max(1, replay.frames.length - 1);
   const [tick, setTick] = useState(startAtEnd ? Number.MAX_SAFE_INTEGER : 0);
@@ -90,7 +96,7 @@ export const BattleScreen = ({ game, setup, placement, orders: given, viewer, li
   }, [setup, replay.frames, tracks, now, art]);
 
   const colony = findColony(game, setup.colonyId)?.name ?? "";
-  const mySide: BattleSide | null = viewer === setup.attacker ? "attack" : viewer === setup.defender ? "defense" : null;
+  const mySide = viewerSide;
   const won = mySide !== null && result.winner === mySide;
   const fallen = (side: BattleSide): number =>
     result.fighters.filter((f) => f.down && setup.combatants.some((c) => c.id === f.id && c.side === side && c.unitId !== null && c.role !== "militia")).length;

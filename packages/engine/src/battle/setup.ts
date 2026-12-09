@@ -44,6 +44,9 @@ export const ROLE_STATS: Readonly<Record<BattleRole, Stats>> = {
   warrior: { hp: 70, damage: 20, accuracy: 55, range: 1, reload: 16, step: 9 }
 };
 
+/** Rebeldia (%) a partir da qual, depois da declaração, os colonos lutam desde o início. */
+export const UPRISING_PERCENT = 50;
+
 /** Veteranos acertam mais. */
 export const VETERAN_ACCURACY = 10;
 /** Fortificado, o defensor aguenta 50% a mais. */
@@ -76,6 +79,12 @@ export const standingDefenders = (state: GameState, colony: Colony): Unit[] =>
       (u.kind === "soldier" || u.kind === "artillery" || u.kind === "scout" || u.kind === "colonist") &&
       samePosition(u.position, colony.position)
   );
+
+/** Batalha "grande": a partir de tantas unidades em campo desde o início, somando os dois lados. */
+export const BIG_BATTLE_UNITS = 6;
+
+export const isBigBattle = (setup: BattleSetup): boolean =>
+  setup.combatants.filter((c) => !c.reserve && c.delay === 0).length >= BIG_BATTLE_UNITS;
 
 /** Ataques com pelo menos BATTLE_MIN_UNITS unidades no total viram batalha. */
 export const battleSize = (attackers: readonly Unit[], state: GameState, colony: Colony): number =>
@@ -140,11 +149,13 @@ export const setupBattle = (state: GameState, attackerIds: readonly string[], co
   const attackerPlayer = state.players.find((p) => p.id === lead.owner);
   const defenderPlayer = state.players.find((p) => p.id === colony.owner);
 
-  // Regulares do Rei e nações guerreiras atacam mais forte.
+  // Nações guerreiras atacam mais forte (os regulares do Rei já são tropas melhores).
   const warlike = hasNationBonus(attackerPlayer?.nation, "conquest") || hasNationBonus(attackerPlayer?.nation, "raider");
-  const attackDamage = 100 + (warlike ? 25 : 0) + (attackerPlayer?.crown === true ? 25 : 0);
-  // A rebeldia fortalece a defesa.
-  const defenseDamage = 100 + Math.floor(rebelPercent(state, colony, defenderPlayer) / 2);
+  const attackDamage = 100 + (warlike ? 25 : 0);
+  // A rebeldia fortalece a defesa; com metade ou mais de rebeldes, o povo se levanta.
+  const rebels = rebelPercent(state, colony, defenderPlayer);
+  const defenseDamage = 100 + Math.floor(rebels / 2);
+  const uprising = rebels >= UPRISING_PERCENT;
   // Uma aldeia aliada por perto manda guerreiros que emboscam na mata no meio da batalha.
   const ambush = hasAllyNear(state, colony) ? AMBUSH_WARRIORS : 0;
   // Com o personagem da milícia, colonos lutam quase como soldados.
@@ -153,7 +164,7 @@ export const setupBattle = (state: GameState, attackerIds: readonly string[], co
   const standing = standingDefenders(state, colony).slice(0, MAX_PER_SIDE);
   const armed = standing.some((u) => u.kind !== "colonist");
   const room = Math.max(0, MAX_PER_SIDE - standing.length);
-  const workers = workersOf(state, colony.id).slice(0, armed ? room : Math.min(room, 4));
+  const workers = workersOf(state, colony.id).slice(0, armed || uprising ? room : Math.min(room, 4));
 
   const combatants: Combatant[] = [
     ...attackers.map((u, i) =>
@@ -168,7 +179,7 @@ export const setupBattle = (state: GameState, attackerIds: readonly string[], co
       });
     }),
     ...workers.map((u, i) =>
-      combatant(`m${i + 1}`, u, "defense", "militia", { hpPct: militiaPct, damagePct: Math.trunc((defenseDamage * militiaPct) / 100), reserve: armed })
+      combatant(`m${i + 1}`, u, "defense", "militia", { hpPct: militiaPct, damagePct: Math.trunc((defenseDamage * militiaPct) / 100), reserve: armed && !uprising })
     ),
     ...Array.from({ length: ambush }, (_, i) =>
       combatant(`w${i + 1}`, null, "defense", "warrior", { hpPct: 100, damagePct: 100, reserve: false, delay: AMBUSH_DELAY })

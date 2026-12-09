@@ -93,22 +93,26 @@ export const lockDefense = (state: GameState, colonyId: string, defense: readonl
 };
 
 /**
- * Resolve a batalha marcada com as ordens de quem joga. A defesa é a travada; se ainda não há,
- * a escolhida aqui (ou a automática, com `defense` null). Ordens do outro lado são ignoradas.
+ * Resolve a batalha marcada. A defesa é a travada; se ainda não há, a escolhida aqui
+ * (ou a automática, com `defense` null). Com as ordens de quem jogou ao vivo, o computador
+ * comanda só o outro lado (ordens do outro lado são ignoradas); com "auto", os dois.
  */
 export const resolvePendingBattle = (
   state: GameState,
   colonyId: string,
   defense: readonly DefenderPlacement[] | null,
-  orders: readonly BattleOrder[] = []
+  orders: readonly BattleOrder[] | "auto" = "auto"
 ): PendingResult => {
   const battle = check(state, colonyId);
   if (typeof battle === "string") return { ok: false, error: battle };
   if (battle.defense === null && defense !== null && !isValidDefense(battle.setup, defense)) return { ok: false, error: "invalid-placement" };
   const chosen = battle.defense ?? completeDefense(battle.setup, defense ?? []);
   const side = resolverSide(battle);
-  const mine = orders.filter((o) => ORDER_SIDE[o.kind] === side);
-  const record = autoResolve(battle.setup, { defense: chosen, attack: battle.attack }, mine);
+  const placement = { defense: chosen, attack: battle.attack };
+  const record =
+    orders === "auto"
+      ? autoResolve(battle.setup, placement)
+      : autoResolve(battle.setup, placement, orders.filter((o) => ORDER_SIDE[o.kind] === side), [otherSide(side)]);
   const applied = applyBattleResult(withoutBattle(state, colonyId), battle.setup, record.result);
   const won = record.result.winner === "attack";
   const event: GameEvent = {
@@ -121,6 +125,8 @@ export const resolvePendingBattle = (
   };
   return { ok: true, state: applied, record, event };
 };
+
+const otherSide = (side: BattleSide): BattleSide => (side === "attack" ? "defense" : "attack");
 
 /** Fallback: resolve automaticamente tudo o que este jogador deixou marcado (ou descarta o que expirou). */
 export const resolveAllPending = (state: GameState, playerId: PlayerId): { readonly state: GameState; readonly events: GameEvent[] } => {
