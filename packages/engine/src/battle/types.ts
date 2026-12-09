@@ -16,6 +16,8 @@ export const MAX_TICKS = 90 * TICKS_PER_SECOND;
 export const HOLD_TICKS = 3 * TICKS_PER_SECOND;
 /** A emboscada dos aliados chega depois de 20 segundos. */
 export const AMBUSH_DELAY = 20 * TICKS_PER_SECOND;
+/** Quem luta de perto na defesa sai ao encontro de atacantes a até tantas casas. */
+export const SORTIE_RANGE = 3;
 /** Guerreiros aliados na emboscada. */
 export const AMBUSH_WARRIORS = 2;
 /** Salva: recarga longa e mira melhor. */

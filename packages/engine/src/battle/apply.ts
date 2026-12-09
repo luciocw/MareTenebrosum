@@ -7,7 +7,7 @@ import { samePosition } from "../map.ts";
 import type { Colony, GameState, PlayerId, Unit } from "../types.ts";
 import { simulateBattle } from "./simulate.ts";
 import { autoPlace, setupBattle } from "./setup.ts";
-import type { BattleOrder, BattlePlacement, BattleRecord, BattleResult, BattleSetup } from "./types.ts";
+import type { BattleOrder, BattlePlacement, BattleRecord, BattleResult, BattleSetup, BattleSide } from "./types.ts";
 
 /** Derrubadas necessárias, sem cair, para virar veterano. */
 export const VETERAN_KNOCKOUTS = 2;
@@ -57,10 +57,15 @@ export const applyBattleResult = (state: GameState, setup: BattleSetup, result: 
 };
 
 /** Resolução automática: a mesma simulação, com os dois lados posicionados automaticamente. */
-export const autoResolve = (setup: BattleSetup, placement?: BattlePlacement, orders: readonly BattleOrder[] = []): BattleRecord => {
+export const autoResolve = (
+  setup: BattleSetup,
+  placement?: BattlePlacement,
+  orders: readonly BattleOrder[] = [],
+  auto: readonly BattleSide[] = ["attack", "defense"]
+): BattleRecord => {
   const chosen = placement ?? autoPlace(setup, "both");
-  const { result } = simulateBattle(setup, chosen, orders);
-  return { setup, placement: chosen, orders, result };
+  const simulation = simulateBattle(setup, chosen, orders, { auto });
+  return { setup, placement: chosen, orders: simulation.orders, result: simulation.result };
 };
 
 /** Monta, simula automaticamente e aplica. Devolve null se não houver batalha possível. */

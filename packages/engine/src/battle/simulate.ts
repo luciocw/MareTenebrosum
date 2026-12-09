@@ -26,6 +26,7 @@ import {
   TOWN_ROW,
   VOLLEY_ACCURACY,
   VOLLEY_COOLDOWN,
+  SORTIE_RANGE,
   WALL_ROW,
   WAVE_GAP
 } from "./types.ts";
@@ -55,11 +56,15 @@ interface Fighter {
 export interface SimulationOptions {
   /** Guardar os quadros para a tela (a resolução automática não precisa). */
   readonly record?: boolean;
+  /** Lados cujas ordens o computador decide (ver `autoOrder`). */
+  readonly auto?: readonly BattleSide[];
 }
 
 export interface Simulation {
   readonly result: BattleResult;
   readonly frames: readonly BattleFrame[];
+  /** Todas as ordens executadas, as dadas e as do computador: reproduzem a mesma batalha sem `auto`. */
+  readonly orders: readonly BattleOrder[];
 }
 
 const NEVER = Number.MAX_SAFE_INTEGER;
@@ -72,7 +77,13 @@ export const ORDER_SIDE: Readonly<Record<BattleOrderKind, BattleSide>> = {
   retreat: "attack"
 };
 
+/** Dano (%) que chega a quem está atrás da paliçada de pé. */
+export const STOCKADE_COVER = 35;
+
 const RANGED_ROLES = new Set(["musket", "regular", "artillery"]);
+
+/** Habilidades que o computador sabe usar. */
+const AUTO_KINDS: readonly BattleOrderKind[] = ["volley", "militia"];
 
 export interface AbilityStatus {
   /** A habilidade existe nesta batalha (ex.: milícia só com colonos de reserva). */
@@ -116,10 +127,10 @@ export const acceptedOrders = (setup: BattleSetup, orders: readonly BattleOrder[
 
 const onField = (f: Fighter): boolean => !f.down && f.x >= 0;
 
-/** Proteção de quem defende: atrás da paliçada metade do dano; na vila ou na mata, 3/4. */
-const coverPercent = (setup: BattleSetup, f: Fighter): number => {
+/** Proteção de quem defende: atrás da paliçada pouco dano passa (o canhão a ignora); na vila ou na mata, 3/4. */
+const coverPercent = (setup: BattleSetup, f: Fighter, by: Fighter): number => {
   if (f.c.side !== "defense") return 100;
-  if (setup.field.gateHp > 0 && f.y > WALL_ROW) return 50;
+  if (setup.field.gateHp > 0 && f.y > WALL_ROW && by.c.role !== "artillery") return STOCKADE_COVER;
   if (f.y >= TOWN_ROW || cellAt(setup.field, f) === "forest") return 75;
   return 100;
 };
@@ -135,6 +146,8 @@ export const simulateBattle = (
   const record = options.record === true;
   const frames: BattleFrame[] = [];
   const plan = acceptedOrders(setup, orders);
+  const auto = new Set(options.auto ?? []);
+  const done: BattleOrder[] = [];
   const ambush = ambushCells(setup);
   let gateHp = field.gateHp;
   let hold = 0;
@@ -178,10 +191,11 @@ export const simulateBattle = (
   const occupant = (cell: Position): Fighter | null =>
     fighters.find((f) => onField(f) && f.x === cell.x && f.y === cell.y) ?? null;
 
-  const isFree = (cell: Position): boolean => {
+  /** Casa livre para andar. A defesa passa pelo próprio portão; o ataque precisa derrubá-lo. */
+  const isFree = (cell: Position, side: BattleSide = "attack"): boolean => {
     const kind = cellAt(field, cell);
     if (!isPassable(kind)) return false;
-    if (kind === "gate" && gateHp > 0) return false;
+    if (kind === "gate" && gateHp > 0 && side === "attack") return false;
     return occupant(cell) === null;
   };
 
@@ -215,7 +229,7 @@ export const simulateBattle = (
   };
 
   const hurt = (f: Fighter, target: Fighter, damage: number): void => {
-    target.hp -= Math.max(1, Math.trunc((damage * coverPercent(setup, target)) / 100));
+    target.hp -= Math.max(1, Math.trunc((damage * coverPercent(setup, target, f)) / 100));
     target.fought = true;
     if (target.hp > 0) return;
     target.hp = 0;
@@ -269,6 +283,29 @@ export const simulateBattle = (
     }
   };
 
+  /** Investida: quem luta de perto na defesa vai ao encontro do atacante mais próximo. */
+  const sortie = (f: Fighter, tick: number): void => {
+    if (f.moveWait > 0 || f.c.range > 1) return;
+    let prey: Fighter | null = null;
+    for (const other of fighters) {
+      if (other.c.side === f.c.side || !onField(other)) continue;
+      const d = cellDistance(f, other);
+      if (d > SORTIE_RANGE) continue;
+      if (prey === null || d < cellDistance(f, prey) || (d === cellDistance(f, prey) && other.index < prey.index)) prey = other;
+    }
+    if (prey === null) return;
+    const target = prey;
+    const here = cellDistance(f, target);
+    const step = cellNeighbors(field, f)
+      .filter((cell) => cellDistance(cell, target) < here && isFree(cell, "defense"))
+      .sort((a, b) => cellDistance(a, target) - cellDistance(b, target))[0];
+    if (step === undefined) return;
+    f.x = step.x;
+    f.y = step.y;
+    f.moveWait = stepInto(f, step, tick);
+    f.action = "move";
+  };
+
   const enter = (f: Fighter, tick: number): void => {
     if (f.down || f.x >= 0 || tick < f.arrives) return;
     const spot = f.c.side === "attack" ? f.entry : f.post;
@@ -309,17 +346,41 @@ export const simulateBattle = (
       militiaCalled,
       fighters: fighters.map((f) => ({ id: f.c.id, hp: f.hp, down: f.down, knockouts: f.knockouts, fought: f.fought || f.x >= 0 }))
     },
-    frames
+    frames,
+    orders: done
   });
+
+  const onFieldCount = (side: BattleSide, test: (f: Fighter) => boolean = () => true): number =>
+    fighters.filter((f) => f.c.side === side && onField(f) && test(f)).length;
+
+  /**
+   * O computador no comando de um lado: a defesa dá a salva quando metade dos atiradores
+   * tem alvo e chama a milícia quando há mais atacantes em campo que defensores.
+   * O ataque não usa habilidades (carga e recuo ficam para quem joga).
+   */
+  const autoOrder = (kind: BattleOrderKind, tick: number): boolean => {
+    if (!auto.has(ORDER_SIDE[kind]) || abilityStatus(setup, done, kind, tick).wait !== 0) return false;
+    if (kind === "volley") {
+      const shooters = onFieldCount("defense", (f) => RANGED_ROLES.has(f.c.role));
+      const aiming = onFieldCount("defense", (f) => RANGED_ROLES.has(f.c.role) && targetOf(f) !== null);
+      return shooters > 0 && aiming * 2 >= shooters;
+    }
+    if (kind === "militia") return onFieldCount("attack") > onFieldCount("defense");
+    return false;
+  };
 
   for (let tick = 0; tick < MAX_TICKS; tick++) {
     const shots: Shot[] = [];
     const executed: BattleOrderKind[] = [];
-    for (const order of plan) {
-      if (order.tick !== tick) continue;
-      executed.push(order.kind);
-      if (order.kind === "retreat") return finish("defense", "retreat", tick);
-      execute(order.kind, tick, shots);
+    const due: BattleOrderKind[] = plan.filter((o) => o.tick === tick).map((o) => o.kind);
+    for (const kind of AUTO_KINDS) if (!due.includes(kind) && autoOrder(kind, tick)) due.push(kind);
+    for (const kind of due) {
+      // Ordem dada que o computador já usou neste lado fica sem efeito.
+      if (abilityStatus(setup, done, kind, tick).wait !== 0) continue;
+      done.push({ tick, kind });
+      executed.push(kind);
+      if (kind === "retreat") return finish("defense", "retreat", tick);
+      execute(kind, tick, shots);
     }
 
     for (const f of fighters) {
@@ -344,6 +405,7 @@ export const simulateBattle = (
         continue;
       }
       if (f.c.side === "attack") advance(f, tick, shots);
+      else sortie(f, tick);
     }
 
     const atCenter = occupant(field.center);
