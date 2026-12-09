@@ -210,6 +210,8 @@ export interface Colony {
   readonly hammers: number;
   /** Sinos da liberdade acumulados: definem quantos colonos são rebeldes. */
   readonly liberty: number;
+  /** Turnos de aula acumulados na escola. */
+  readonly lessons: number;
 }
 
 /** Acontecimentos do último fim de turno, para o diário de bordo. */
@@ -240,6 +242,13 @@ export type GameEvent =
   | { readonly kind: "raidRepelled"; readonly colonyId: string; readonly settlementId: string }
   | { readonly kind: "allyRaid"; readonly settlementId: string; readonly colonyId: string; readonly good: Good | null; readonly amount: number }
   | { readonly kind: "allyGiftDue"; readonly settlementId: string }
+  | {
+      readonly kind: "rumorExplored";
+      readonly owner: PlayerId;
+      readonly outcome: "nothing" | "gold" | "ruins" | "colonist" | "map" | "ambush" | "ambushRepelled";
+      readonly amount: number;
+    }
+  | { readonly kind: "taught"; readonly colonyId: string; readonly unitId: string; readonly change: "skill" | "freed" | "pardoned"; readonly good: Good | null }
   | { readonly kind: "allianceEnded"; readonly settlementId: string }
   | { readonly kind: "warDeclared"; readonly by: PlayerId; readonly against: PlayerId }
   | { readonly kind: "peaceSigned"; readonly with: PlayerId }
@@ -265,7 +274,7 @@ export type GameEvent =
     };
 
 export interface GameState {
-  readonly version: 20;
+  readonly version: 21;
   /** Continente e época da partida. */
   readonly campaign: CampaignId;
   /** Tiles com estrada (índices do mapa). */
@@ -288,4 +297,6 @@ export interface GameState {
   readonly outcome: "won" | "lost" | "timeUp" | null;
   /** Eventos do último fim de turno. */
   readonly reports: readonly GameEvent[];
+  /** Casas com rumores ainda não explorados. */
+  readonly rumors: readonly Position[];
 }

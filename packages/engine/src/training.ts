@@ -49,9 +49,49 @@ const train = (state: GameState, unit: Unit, events: GameEvent[]): Unit => {
   return { ...next, origin, service: 0 };
 };
 
-/** Um turno de aprendizado para os colonos do jogador que estão trabalhando. */
+/** Turnos de aula para a escola formar alguém. */
+export const TEACH_TURNS = 6;
+
+/**
+ * Escola: com um especialista dando aulas, a cada TEACH_TURNS turnos um colono
+ * da colônia sobe um degrau. Condenado vira servo, servo vira livre, e um
+ * colono livre sem ofício aprende o ofício do professor.
+ */
+const runSchools = (state: GameState, owner: PlayerId, events: GameEvent[]): GameState => {
+  let current = state;
+  for (const colony of state.colonies.filter((c) => c.owner === owner && (c.buildings.schoolhouse ?? 0) > 0)) {
+    const workers = current.units.filter((u) => u.work?.colonyId === colony.id);
+    const teacher = workers.find((u) => u.work?.job.kind === "building" && u.work.job.building === "schoolhouse" && u.skill !== null);
+    if (teacher === undefined || teacher.skill === null) continue;
+    const lessons = colony.lessons + 1;
+    if (lessons < TEACH_TURNS) {
+      current = { ...current, colonies: current.colonies.map((c) => (c.id === colony.id ? { ...c, lessons } : c)) };
+      continue;
+    }
+    const students = workers.filter((u) => u.id !== teacher.id);
+    const student =
+      students.find((u) => u.origin === "convict") ?? students.find((u) => u.origin === "servant") ?? students.find((u) => u.origin === "free" && u.skill === null);
+    current = { ...current, colonies: current.colonies.map((c) => (c.id === colony.id ? { ...c, lessons: student === undefined ? lessons : 0 } : c)) };
+    if (student === undefined) continue;
+    const skill = teacher.skill;
+    const change = student.origin === "convict" ? "pardoned" : student.origin === "servant" ? "freed" : "skill";
+    current = {
+      ...current,
+      units: current.units.map((u) => {
+        if (u.id !== student.id) return u;
+        if (change === "pardoned") return { ...u, origin: "servant", service: 0 };
+        if (change === "freed") return { ...u, origin: "free", service: 0 };
+        return { ...u, skill };
+      })
+    };
+    events.push({ kind: "taught", colonyId: colony.id, unitId: student.id, change, good: change === "skill" ? skill : null });
+  }
+  return current;
+};
+
+/** Um turno de aprendizado para os colonos do jogador que estão trabalhando, e das escolas. */
 export const runTraining = (state: GameState, owner: PlayerId): { state: GameState; events: GameEvent[] } => {
   const events: GameEvent[] = [];
   const units = state.units.map((unit) => (unit.owner === owner ? train(state, unit, events) : unit));
-  return { state: { ...state, units }, events };
+  return { state: runSchools({ ...state, units }, owner, events), events };
 };

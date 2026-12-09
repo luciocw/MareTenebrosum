@@ -36,7 +36,8 @@ const BUILDING_NAME_KEYS: Readonly<Record<BuildingKind, readonly MessageKey[]>> 
   warehouse: ["building.warehouse.1", "building.warehouse.2"],
   stockade: ["building.stockade.1"],
   printingPress: ["building.printingPress.1"],
-  church: ["building.church.1", "building.church.2"]
+  church: ["building.church.1", "building.church.2"],
+  schoolhouse: ["building.schoolhouse.1"]
 };
 
 export const buildingNameKey = (kind: BuildingKind, level: number): MessageKey => {

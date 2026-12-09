@@ -1,3 +1,4 @@
+import { generateRumors } from "./rumors.ts";
 import { CAMPAIGN_INFO, type CampaignId } from "./campaigns.ts";
 import { initialDiplomacy } from "./diplomacy.ts";
 import { newPlayer } from "./europe.ts";
@@ -52,7 +53,7 @@ export const createGame = (options: NewGameOptions): GameState => {
   const rivals = pickRivals(options.seed, options.nation, campaign);
   const rivalIds = rivals.map((_, i) => `ai${i + 1}`);
   const initial: GameState = {
-    version: 20,
+    version: 21,
     campaign,
     roads: [],
     plowed: [],
@@ -72,7 +73,8 @@ export const createGame = (options: NewGameOptions): GameState => {
     settlements: generateSettlements(map, options.seed, startingSeaPosition(map), campaign),
     diplomacy: initialDiplomacy([HUMAN_PLAYER_ID, ...rivalIds]),
     outcome: null,
-    reports: []
+    reports: [],
+    rumors: []
   };
 
   const start = startingSeaPosition(map);
@@ -100,5 +102,6 @@ export const createGame = (options: NewGameOptions): GameState => {
     return revealAllUnits(rivalSoldier.state, id);
   }, soldier.state);
 
-  return revealAllUnits(withRivals, HUMAN_PLAYER_ID);
+  const settled = { ...withRivals, rumors: generateRumors(map, options.seed, withRivals.settlements, start) };
+  return revealAllUnits(settled, HUMAN_PLAYER_ID);
 };

@@ -220,6 +220,14 @@ A partida é salva automaticamente no navegador a cada ação.
 - As rivais param de se espalhar depois de 10 colônias, e os soldados delas que estão fortificados ficam de guarda.
 - Detalhes, números e como rodar as simulações em [`docs/EQUILIBRIO.md`](docs/EQUILIBRIO.md).
 
+## Rumores, ruínas e escola
+
+- **Rumores:** algumas casas de terra têm ruínas desenhadas no mapa. A primeira unidade de terra que chega descobre o que há ali: ouro, ruínas de uma cidade antiga (muito ouro), um sobrevivente que vira colono, um mapa da região, nada, ou uma emboscada.
+  - Na emboscada, a unidade se perde; o soldado resiste.
+  - O batedor tem mais sorte e corre menos risco.
+  - Quem está em **Explorar** desvia para checar rumores próximos.
+- **Escola** (64 martelos e 30 ferramentas): um especialista dá aulas. A cada 6 turnos a escola forma alguém da colônia, nesta ordem: condenado vira servo, servo vira livre, e colono livre sem ofício aprende o ofício do professor.
+
 ## Funções dos personagens
 
 - **Quem funda colônias:** só colonos livres. Soldados guardam e conquistam; numa colônia podem dar baixa e virar colonos.
