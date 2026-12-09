@@ -239,6 +239,13 @@ A partida é salva automaticamente no navegador a cada ação.
 - **Expedição:** na tela inicial, escolha "Expedição" em vez de "Partida completa". É uma partida curta, de 40 turnos (a barra do topo mostra "Turno 12/40"), que termina com a pontuação. Explorar o mapa também soma pontos.
 - **Desafio do dia:** uma expedição com a mesma seed, campanha e nação para todo mundo naquele dia. A tela inicial mostra o seu recorde de hoje, e no fim dá para copiar o resultado e mandar para os amigos.
 
+## Escolta e preço por porto
+
+- **Escolta:** com uma fragata (ou drakkar) selecionada, a ordem **Escoltar** escolhe outro navio seu. A fragata o segue a cada turno; quando estão juntos, é ela quem defende contra corsários e navios inimigos. "Parar escolta" ou qualquer ordem manual libera a fragata.
+- **Preço por porto:** cada colônia rival tem gosto próprio (paga de 70% a 140% do preço) e paga mais pelo que tem pouco no armazém. As aldeias também variam um pouco entre si.
+  - O botão de venda mostra o preço por unidade.
+  - No Mundo conhecido (gabinete de diplomacia), cada colônia rival mostra os dois bens que ela paga melhor.
+
 ## Funções dos personagens
 
 - **Quem funda colônias:** só colonos livres. Soldados guardam e conquistam; numa colônia podem dar baixa e virar colonos.

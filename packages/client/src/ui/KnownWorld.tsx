@@ -1,4 +1,4 @@
-import { ALLY_UPKEEP, attitudeLevel, isExplored, TRIBE_INFO, type GameState, type Good } from "@mare/engine";
+import { ALLY_UPKEEP, attitudeLevel, GOODS, isExplored, rivalBid, type Colony, TRIBE_INFO, type GameState, type Good } from "@mare/engine";
 import type { Dispatch } from "react";
 import { goodIcon } from "../art/goods.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
@@ -11,6 +11,9 @@ interface KnownWorldProps {
   readonly dispatch: Dispatch<UiAction>;
 }
 
+/** Bens que fazem sentido vender a uma colônia rival. */
+const TRADE_GOODS: readonly Good[] = GOODS.filter((good) => good !== "food" && good !== "lumber");
+
 /** O que já se sabe do Novo Mundo: aldeias e colônias estrangeiras vistas, e o que pedem. */
 export const KnownWorld = ({ game, dispatch }: KnownWorldProps) => {
   const t = useTranslate();
@@ -22,6 +25,11 @@ export const KnownWorld = ({ game, dispatch }: KnownWorldProps) => {
   const demand = new Map<Good, number>();
   for (const village of villages) for (const good of TRIBE_INFO[village.tribe].wants) demand.set(good, (demand.get(good) ?? 0) + 1);
   const wanted = [...demand.entries()].sort((a, b) => b[1] - a[1]);
+  // Os dois bens que esta colônia rival paga melhor, para escolher onde vender.
+  const bestPaying = (colony: Colony): { good: Good; price: number }[] =>
+    TRADE_GOODS.map((good) => ({ good, price: rivalBid(game, colony, good, me) }))
+      .sort((a, b) => b.price - a.price)
+      .slice(0, 2);
 
   return (
     <section className="known-world" aria-label={t("known.title")}>
@@ -82,7 +90,14 @@ export const KnownWorld = ({ game, dispatch }: KnownWorldProps) => {
                   <span className="known-world__name">
                     <Flag nation={owner.nation} scale={2} /> {colony.name}
                   </span>
-                  <span className="known-world__trade">{t("known.colonyOf", { nation: t(NATION_NAME_KEYS[owner.nation]) })}</span>
+                  <span className="known-world__trade">
+                    {t("known.colonyOf", { nation: t(NATION_NAME_KEYS[owner.nation]) })} · {t("known.paysWell")}{" "}
+                    {bestPaying(colony).map(({ good, price }) => (
+                      <span key={good} className="known-world__good">
+                        <img className="pixel-icon" src={goodIcon(good)} width={14} height={14} alt="" /> {t(GOOD_NAME_KEYS[good]).toLowerCase()} {price}
+                      </span>
+                    ))}
+                  </span>
                 </button>
               </li>
             );

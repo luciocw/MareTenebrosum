@@ -7,8 +7,8 @@ import { hasEffect } from "./fathers.ts";
 import { revealForPlayer } from "./fog.ts";
 import { chebyshevDistance } from "./map.ts";
 import { bidPrice } from "./market.ts";
-import { hashToUnit } from "./rng.ts";
-import type { GameEvent, GameState, PlayerId, Position, Relation } from "./types.ts";
+import { hashToUnit, idNumber } from "./rng.ts";
+import type { Colony, GameEvent, GameState, PlayerId, Position, Relation } from "./types.ts";
 import { findUnit, replaceUnit } from "./units.ts";
 
 /** Tensão a partir da qual a IA declara guerra. */
@@ -193,7 +193,7 @@ export const sellToRivalColony = (state: GameState, unitId: string, colonyId: st
   const seller = state.players.find((p) => p.id === unit.owner);
   const buyer = state.players.find((p) => p.id === colony.owner);
   if (seller === undefined || buyer === undefined) return { ok: false, error: "no-relation" };
-  const price = Math.max(1, Math.floor(bidPrice(seller.market, good) * RIVAL_TRADE_RATE));
+  const price = rivalBid(state, colony, good, seller.id);
   const affordable = Math.floor(buyer.gold / price);
   const amount = Math.min(RIVAL_TRADE_AMOUNT, amountOf(unit.goods, good), affordable);
   if (amountOf(unit.goods, good) <= 0) return { ok: false, error: "no-goods" };
@@ -209,6 +209,19 @@ export const sellToRivalColony = (state: GameState, unitId: string, colonyId: st
     colonies: state.colonies.map((c) => (c.id === colony.id ? { ...c, storage: addAmounts(c.storage, goodAmount(good, amount)) } : c))
   };
   return { ok: true, state: raiseTension(traded, seller.id, buyer.id, -2) };
+};
+
+/**
+ * Quanto uma colônia rival paga por um bem: cada porto tem gosto próprio (de 0,7 a 1,4
+ * do preço) e paga mais pelo que tem pouco no armazém, menos pelo que já sobra.
+ */
+export const rivalBid = (state: GameState, colony: Colony, good: Good, sellerId: PlayerId): number => {
+  const seller = state.players.find((p) => p.id === sellerId);
+  const base = seller === undefined ? 1 : bidPrice(seller.market, good);
+  const taste = 0.7 + hashToUnit(state.seed, idNumber(colony.id), good.length, good.charCodeAt(0)) * 0.7;
+  const stock = amountOf(colony.storage, good);
+  const scarcity = stock < 30 ? 1.2 : stock > 150 ? 0.7 : 1;
+  return Math.max(1, Math.round(base * RIVAL_TRADE_RATE * taste * scarcity));
 };
 
 /** Soma atrito: colônias de um perto das colônias do outro. */

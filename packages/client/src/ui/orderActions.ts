@@ -1,4 +1,4 @@
-import { pioneerBlocker, UNIT_INFO, type Colony, type GameState, type Good, type PioneerWork, type Unit } from "@mare/engine";
+import { colonyAt, NAVAL_ATTACK, pioneerBlocker, rivalBid, UNIT_INFO, type Colony, type GameState, type Good, type PioneerWork, type Unit } from "@mare/engine";
 import type { Dispatch } from "react";
 import type { Translate } from "../i18n/i18n.tsx";
 import { GOOD_NAME_KEYS, unitNameKey } from "../i18n/names.ts";
@@ -46,6 +46,9 @@ const PIONEER_WORKS: readonly PioneerWork[] = ["road", "plow", "clear"];
  */
 export const orderActions = (c: OrderContext): OrderAction[] => {
   const { t, game, selected, dispatch } = c;
+  // Onde está o navio, para distinguir dois navios do mesmo tipo.
+  const shipWhere = (ship: Unit): string =>
+    ship.route !== null ? t("escort.onRoute") : (colonyAt(game, ship.position)?.name ?? t("escort.atSea"));
   const list: OrderAction[] = [];
   const add = (action: OrderAction): void => {
     list.push(action);
@@ -113,8 +116,30 @@ export const orderActions = (c: OrderContext): OrderAction[] => {
         add({
           key: `sell-${rival.id}-${good}`,
           group: "trade",
-          label: t("orders.sellToRival", { good: t(GOOD_NAME_KEYS[good]).toLowerCase(), colony: rival.name }),
+          label: t("orders.sellToRivalPrice", {
+            good: t(GOOD_NAME_KEYS[good]).toLowerCase(),
+            colony: rival.name,
+            price: rivalBid(game, rival, good, selected.owner)
+          }),
           run: () => dispatch({ type: "sellToRival", colonyId: rival.id, good })
+        });
+      }
+    }
+  }
+  // Navio de guerra: escoltar outro navio próprio, ou parar a escolta.
+  if (selected !== null && NAVAL_ATTACK[selected.kind] !== undefined && selected.europe === null) {
+    if (selected.escort !== null) {
+      add({ key: "stopEscort", group: "military", label: t("action.stopEscort"), run: () => dispatch({ type: "stopRoute" }) });
+    } else {
+      const ships = game.units
+        .filter((u) => u.owner === selected.owner && u.id !== selected.id && u.europe === null && UNIT_INFO[u.kind].domain === "sea" && NAVAL_ATTACK[u.kind] === undefined)
+        .slice(0, 4);
+      for (const ship of ships) {
+        add({
+          key: `escort-${ship.id}`,
+          group: "military",
+          label: t("action.escort", { ship: t(unitNameKey(game.campaign, ship.kind)), where: shipWhere(ship) }),
+          run: () => dispatch({ type: "escort", targetId: ship.id })
         });
       }
     }

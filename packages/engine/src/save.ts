@@ -32,8 +32,9 @@ import type { GameState } from "./types.ts";
  * v21: rumores no mapa e escola.
  * v22: cartas de evento.
  * v23: modo Expedição e desafio do dia.
+ * v24: escolta de navios.
  */
-export const SAVE_VERSION = 23;
+export const SAVE_VERSION = 24;
 
 const positionSchema = z.object({ x: z.number().int(), y: z.number().int() });
 const amountsSchema = z.record(z.enum(GOODS), z.number().int());
@@ -197,6 +198,7 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
       sailHome: z.boolean(),
       exploring: z.boolean(),
       repair: z.number().int().nonnegative(),
+      escort: z.string().nullable(),
       practice: z.object({ good: z.enum(GOODS), turns: z.number().int().nonnegative() }).nullable(),
       service: z.number().int().nonnegative(),
       route: z

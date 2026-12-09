@@ -324,7 +324,9 @@ export const nativeBid = (state: GameState, settlement: Settlement, good: Good):
   const player = findPlayer(state, state.currentPlayerId);
   const base = player === null ? 1 : bidPrice(player.market, good);
   const wanted = TRIBE_INFO[settlement.tribe].wants.includes(good) ? 2 : 1;
-  return Math.max(1, Math.floor((base * wanted * 100) / (100 + settlement.saturation)));
+  // Cada aldeia tem o seu gosto: até 15% a mais ou a menos que a vizinha.
+  const taste = 0.85 + hashToUnit(state.seed, tileIndex(state.map, settlement.position), good.charCodeAt(0), 31) * 0.3;
+  return Math.max(1, Math.floor((base * wanted * taste * 100) / (100 + settlement.saturation)));
 };
 
 /** Navio ao lado de uma aldeia costeira vende a carga. */
