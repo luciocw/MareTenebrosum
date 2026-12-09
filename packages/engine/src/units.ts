@@ -86,7 +86,8 @@ export const addUnit = (state: GameState, spec: NewUnit): { state: GameState; un
     practice: null,
     service: 0,
     repair: 0,
-    escort: null
+    escort: null,
+    veteran: false
   };
   const withMoves: Unit = { ...unit, movesLeft: maxMoves(state, unit) };
   return {

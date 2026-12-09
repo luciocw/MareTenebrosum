@@ -42,3 +42,14 @@ export const idNumber = (id: string): number => {
   const digits = Number.parseInt(id.replace(/\D/g, ""), 10);
   return Number.isNaN(digits) ? id.length : digits;
 };
+
+/** Inteiro sem sinal (32 bits) derivado de alguns inteiros: só contas inteiras, igual em qualquer aparelho. */
+export const hashInt = (...values: readonly number[]): number => {
+  let h = 2166136261;
+  for (const value of values) {
+    h = Math.imul(h ^ (value | 0), 16777619);
+    h ^= h >>> 13;
+  }
+  h = Math.imul(h ^ (h >>> 16), 2246822507);
+  return (h ^ (h >>> 13)) >>> 0;
+};

@@ -130,3 +130,14 @@ O tamanho total fica parecido com seis PRs da série B (combate naval, corsário
 ## 10. Como seguir com o Claude Code
 
 Comece pela etapa T1. Leia antes `CLAUDE.md`, este arquivo e as seções de combate do `docs/GDD.md`. Mantenha o fluxo das versões anteriores: uma branch por etapa (`feat/t1-simulacao-de-batalha`, …), testes no motor, PR para `main`.
+
+## 11. Andamento
+
+### T1 — Simulação no motor (feito)
+
+- Código em `packages/engine/src/battle/`: `setupBattle`, `autoPlace`, `simulateBattle`, `applyBattleResult` e `autoResolve`.
+- **Quando vira batalha:** ataque a colônia com 3 ou mais unidades no total, contando os atacantes e quem está de pé na colônia (soldados, batedores e colonos sem trabalho). Os soldados vizinhos à colônia que ainda têm movimento entram junto no ataque. Ataques menores continuam com o sorteio instantâneo de antes.
+- **Quem defende:** soldados (mosquete), batedores (a cavalo, corpo a corpo) e colonos de pé (milícia). Os colonos que trabalham ficam de reserva; se a colônia não tiver ninguém armado, até 4 deles defendem como milícia.
+- **O que pesa:** fortificado aguenta 50% a mais; atrás da paliçada, o defensor leva metade do dano; na vila sem paliçada, 3/4. Rebeldia, aldeia aliada, nação guerreira e regulares do Rei entram como dano extra.
+- **Resultado:** quem cai perde as armas (ou os cavalos) e vira colono; a milícia só recua. Quem derruba 2 inimigos sem cair vira **veterano** (+10% de acerto; save v28). Se o ataque vence, a colônia muda de dono.
+- **Equilíbrio inicial** (`npm run battles -w @mare/engine`), em % de vitórias do ataque: 3 contra 2 em campo aberto, 75%; com paliçada, 25%; 6 contra 2 com paliçada, 100%. As batalhas duram de 30 a 70 segundos.

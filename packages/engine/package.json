@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "simulate": "node --experimental-strip-types scripts/simulate.ts"
+    "simulate": "node --experimental-strip-types scripts/simulate.ts",
+    "battles": "node --experimental-strip-types scripts/battles.ts"
   },
   "dependencies": {
     "zod": "^3.24.1"

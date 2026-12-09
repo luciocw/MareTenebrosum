@@ -153,6 +153,8 @@ export interface Unit {
   readonly practice: Practice | null;
   /** Turnos de serviço cumpridos (condenados e servos ganham a liberdade com o tempo). */
   readonly service: number;
+  /** Veterano: destacou-se numa batalha e acerta mais. */
+  readonly veteran: boolean;
 }
 
 export interface Practice {
@@ -333,7 +335,7 @@ export type GameEvent =
     };
 
 export interface GameState {
-  readonly version: 27;
+  readonly version: 28;
   /** Continente e época da partida. */
   readonly campaign: CampaignId;
   /** Tiles com estrada (índices do mapa). */

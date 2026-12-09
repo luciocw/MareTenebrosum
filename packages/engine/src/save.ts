@@ -36,7 +36,7 @@ import type { GameState } from "./types.ts";
  * v25: dois jogadores no mesmo aparelho (caixa de entrada por jogador) e histórico para o gráfico final.
  * v26: pedidos da Coroa.
  */
-export const SAVE_VERSION = 27;
+export const SAVE_VERSION = 28;
 
 const positionSchema = z.object({ x: z.number().int(), y: z.number().int() });
 const amountsSchema = z.record(z.enum(GOODS), z.number().int());
@@ -231,6 +231,7 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
       escort: z.string().nullable(),
       practice: z.object({ good: z.enum(GOODS), turns: z.number().int().nonnegative() }).nullable(),
       service: z.number().int().nonnegative(),
+      veteran: z.boolean(),
       route: z
         .object({
           stops: z.array(z.object({ target: z.string(), load: z.array(z.enum(GOODS)) })),
