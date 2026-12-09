@@ -6,6 +6,7 @@ import { BUILDING_INFO, type BuildingKind, type Good } from "./economy.ts";
 import { isDockedInEurope } from "./europe.ts";
 import { colonyOutlook } from "./outlook.ts";
 import { colonyProduction, foodForecast } from "./production.ts";
+import { idlePioneer, unlinkedColonies } from "./roads.ts";
 import { UNIT_INFO } from "./rules.ts";
 import type { GameState, PlayerId } from "./types.ts";
 
@@ -18,7 +19,8 @@ export type AgendaItem =
   | { readonly kind: "workshopIdle"; readonly colonyId: string; readonly building: BuildingKind; readonly input: Good }
   | { readonly kind: "constructionStuck"; readonly colonyId: string; readonly tools: number }
   | { readonly kind: "noConstruction"; readonly colonyId: string }
-  | { readonly kind: "overflow"; readonly colonyId: string; readonly good: Good; readonly turns: number };
+  | { readonly kind: "overflow"; readonly colonyId: string; readonly good: Good; readonly turns: number }
+  | { readonly kind: "roadLink"; readonly fromId: string; readonly toId: string; readonly pioneerId: string | null };
 
 const PRIORITY: Readonly<Record<AgendaItem["kind"], number>> = {
   famine: 0,
@@ -26,7 +28,8 @@ const PRIORITY: Readonly<Record<AgendaItem["kind"], number>> = {
   workshopIdle: 2,
   constructionStuck: 3,
   overflow: 4,
-  noConstruction: 5
+  noConstruction: 5,
+  roadLink: 6
 };
 
 /** Pendências do jogador, das mais urgentes às menos; no máximo uma de cada tipo por colônia. */
@@ -65,6 +68,11 @@ export const turnAgenda = (state: GameState, owner: PlayerId): AgendaItem[] => {
 
   for (const unit of state.units) {
     if (unit.owner === owner && UNIT_INFO[unit.kind].domain === "sea" && isDockedInEurope(unit)) items.push({ kind: "shipInEurope", unitId: unit.id });
+  }
+
+  const unlinked = unlinkedColonies(state, owner);
+  if (unlinked !== null) {
+    items.push({ kind: "roadLink", fromId: unlinked.from.id, toId: unlinked.to.id, pioneerId: idlePioneer(state, owner)?.id ?? null });
   }
 
   return items.sort((a, b) => PRIORITY[a.kind] - PRIORITY[b.kind]);

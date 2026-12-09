@@ -266,20 +266,27 @@ export class MapRenderer {
     }
     if (game.plowed.length > 0) g.fill({ color: 0x6e5d4b, alpha: 0.45 });
 
-    for (const index of game.roads) {
-      const cx = (index % width) * TILE + TILE / 2;
-      const cy = Math.floor(index / width) * TILE + TILE / 2;
-      let linked = false;
-      for (const [dx, dy] of NEIGHBOR_OFFSETS) {
-        const nx = (index % width) + dx;
-        const ny = Math.floor(index / width) + dy;
-        if (nx < 0 || ny < 0 || nx >= width || ny >= game.map.height || !roadTiles.has(ny * width + nx)) continue;
-        linked = true;
-        g.moveTo(cx, cy).lineTo(cx + (dx * TILE) / 2, cy + (dy * TILE) / 2);
+    // Estrada: borda escura e miolo de terra clara, para se destacar em qualquer terreno.
+    const tracePaths = (): void => {
+      for (const index of game.roads) {
+        const cx = (index % width) * TILE + TILE / 2;
+        const cy = Math.floor(index / width) * TILE + TILE / 2;
+        let linked = false;
+        for (const [dx, dy] of NEIGHBOR_OFFSETS) {
+          const nx = (index % width) + dx;
+          const ny = Math.floor(index / width) + dy;
+          if (nx < 0 || ny < 0 || nx >= width || ny >= game.map.height || !roadTiles.has(ny * width + nx)) continue;
+          linked = true;
+          g.moveTo(cx, cy).lineTo(cx + (dx * TILE) / 2, cy + (dy * TILE) / 2);
+        }
+        if (!linked) g.circle(cx, cy, 1.5);
       }
-      if (!linked) g.circle(cx, cy, 1.5);
-    }
-    if (game.roads.length > 0) g.stroke({ color: 0x8a6a42, width: 2, cap: "round" });
+    };
+    if (game.roads.length === 0) return;
+    tracePaths();
+    g.stroke({ color: 0x4a3622, width: 3, cap: "round", join: "round" });
+    tracePaths();
+    g.stroke({ color: 0xd2b27a, width: 1.5, cap: "round", join: "round" });
   }
 
   /** Rosa dos ventos e linhas de rumo, como nas cartas portulanas. */

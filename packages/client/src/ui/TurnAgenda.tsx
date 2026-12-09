@@ -27,13 +27,23 @@ const itemText = (t: Translate, game: GameState, item: AgendaItem): string => {
       return t("agenda.constructionStuck", { colony: colonyName(game, item.colonyId), tools: item.tools });
     case "noConstruction":
       return t("agenda.noConstruction", { colony: colonyName(game, item.colonyId) });
+    case "roadLink":
+      return t(item.pioneerId === null ? "agenda.roadLinkEquip" : "agenda.roadLink", {
+        from: colonyName(game, item.fromId),
+        to: colonyName(game, item.toId)
+      });
     case "overflow":
       return t("agenda.overflow", { colony: colonyName(game, item.colonyId), good: t(GOOD_NAME_KEYS[item.good]), turns: item.turns });
   }
 };
 
-const itemAction = (item: AgendaItem): UiAction => {
+const itemAction = (game: GameState, item: AgendaItem): UiAction => {
   switch (item.kind) {
+    case "roadLink": {
+      if (item.pioneerId !== null) return { type: "select", unitId: item.pioneerId, focus: true };
+      const from = findColony(game, item.fromId);
+      return from === null ? { type: "openColony", colonyId: item.fromId } : { type: "showOnMap", position: from.position };
+    }
     case "shipInEurope":
       return { type: "openEurope", shipId: item.unitId };
     case "famine":
@@ -48,7 +58,11 @@ const itemAction = (item: AgendaItem): UiAction => {
   }
 };
 
-const itemKey = (item: AgendaItem): string => `${item.kind}:${item.kind === "shipInEurope" ? item.unitId : item.colonyId}`;
+const itemKey = (item: AgendaItem): string => {
+  if (item.kind === "shipInEurope") return `${item.kind}:${item.unitId}`;
+  if (item.kind === "roadLink") return `${item.kind}:${item.fromId}:${item.toId}`;
+  return `${item.kind}:${item.colonyId}`;
+};
 
 /** Pendências do turno: cada linha leva direto ao lugar onde se resolve, e some quando resolvida. */
 export const TurnAgenda = ({ game, dispatch }: { readonly game: GameState; readonly dispatch: Dispatch<UiAction> }) => {
@@ -63,7 +77,7 @@ export const TurnAgenda = ({ game, dispatch }: { readonly game: GameState; reado
       <ul className="turn-agenda__list">
         {items.map((item) => (
           <li key={itemKey(item)}>
-            <button type="button" className={`turn-agenda__item turn-agenda__item--${item.kind}`} onClick={() => dispatch(itemAction(item))}>
+            <button type="button" className={`turn-agenda__item turn-agenda__item--${item.kind}`} onClick={() => dispatch(itemAction(game, item))}>
               {itemText(t, game, item)}
             </button>
           </li>
