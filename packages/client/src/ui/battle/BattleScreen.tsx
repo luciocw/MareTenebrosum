@@ -22,16 +22,18 @@ interface BattleScreenProps {
   /** Jogador que assiste: define o que é vitória e derrota. */
   readonly viewer: string;
   readonly onClose: () => void;
+  /** Abrir já no fim (resolução automática). */
+  readonly startAtEnd?: boolean;
 }
 
 /** Tela que reproduz a batalha: velocidade normal ou 2×, pausa e "pular para o fim". */
-export const BattleScreen = ({ game, record, viewer, onClose }: BattleScreenProps) => {
+export const BattleScreen = ({ game, record, viewer, onClose, startAtEnd = false }: BattleScreenProps) => {
   const t = useTranslate();
   const { setup, result } = record;
   const replay = useMemo(() => simulateBattle(setup, record.placement, record.orders, { record: true }), [setup, record.placement, record.orders]);
   const tracks = useMemo(() => buildTracks(replay.frames), [replay.frames]);
   const total = Math.max(1, replay.frames.length - 1);
-  const [tick, setTick] = useState(0);
+  const [tick, setTick] = useState(startAtEnd ? total : 0);
   const [speed, setSpeed] = useState(1);
   const [playing, setPlaying] = useState(true);
   const canvas = useRef<HTMLCanvasElement | null>(null);

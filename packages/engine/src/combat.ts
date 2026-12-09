@@ -6,6 +6,7 @@ import { hasEffect } from "./fathers.ts";
 import { colonyAt } from "./colony.ts";
 import { captureColony, fightColonyBattle } from "./battle/apply.ts";
 import { availableAttackers, battleSize } from "./battle/setup.ts";
+import { defendsInPerson, schedulePendingBattle } from "./battle/pending.ts";
 import { BATTLE_MIN_UNITS, type BattleRecord } from "./battle/types.ts";
 import { atWar, raiseTension } from "./diplomacy.ts";
 import { BELLS_PER_REBEL } from "./economy.ts";
@@ -43,7 +44,9 @@ export type CombatOutcome =
       readonly colonyId: string | null;
       readonly naval?: NavalOutcome;
       readonly battle?: BattleRecord;
-    };
+    }
+  /** Batalha marcada: o defensor (humano) vai posicionar a defesa na vez dele. */
+  | { readonly kind: "pending"; readonly defender: UnitKind; readonly defenderOwner: string; readonly colonyId: string; readonly naval?: undefined; readonly battle?: undefined };
 
 export type CombatResult =
   | { readonly ok: true; readonly state: GameState; readonly outcome: CombatOutcome }
@@ -115,6 +118,12 @@ export const attack = (state: GameState, attackerId: string, target: Position): 
   if (enemyColony !== null) {
     const joined = [attacker, ...availableAttackers(state, attacker.owner, enemyColony).filter((u) => u.id !== attacker.id)];
     if (battleSize(joined, state, enemyColony) >= BATTLE_MIN_UNITS) {
+      if (defendsInPerson(state, enemyColony.owner)) {
+        const scheduled = schedulePendingBattle(angered, joined.map((u) => u.id), enemyColony.id);
+        if (scheduled !== null) {
+          return { ok: true, state: scheduled, outcome: { kind: "pending", defender: defender.kind, defenderOwner, colonyId: enemyColony.id } };
+        }
+      }
       const fought = fightColonyBattle(angered, joined.map((u) => u.id), enemyColony.id);
       if (fought !== null) {
         const won = fought.record.result.winner === "attack";
@@ -181,7 +190,9 @@ export const attack = (state: GameState, attackerId: string, target: Position): 
 
 /** Evento de combate para o relatório do turno. */
 export const combatEvent = (attackerOwner: string, outcome: CombatOutcome): GameEvent =>
-  outcome.naval === undefined
+  outcome.kind === "pending"
+    ? { kind: "battleLooming", attacker: attackerOwner, defender: outcome.defenderOwner, colonyId: outcome.colonyId }
+    : outcome.naval === undefined
     ? landCombatEvent(attackerOwner, outcome)
     : {
         kind: "navalBattle",
@@ -194,7 +205,7 @@ export const combatEvent = (attackerOwner: string, outcome: CombatOutcome): Game
         exposed: outcome.naval.exposed
       };
 
-const landCombatEvent = (attackerOwner: string, outcome: CombatOutcome): GameEvent => ({
+const landCombatEvent = (attackerOwner: string, outcome: Exclude<CombatOutcome, { kind: "pending" }>): GameEvent => ({
   kind: "attacked",
   attacker: attackerOwner,
   defender: outcome.defenderOwner,

@@ -2460,3 +2460,29 @@ kbd {
   font-size: 0.8rem;
   text-align: center;
 }
+
+.battle__hint {
+  margin: 0.25rem 0 0;
+  max-width: 22rem;
+  font-size: 0.95rem;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.battle__entries {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-pixel);
+  font-size: 0.75rem;
+}
+
+.battle__canvas--prep {
+  height: min(56vh, 560px);
+  cursor: pointer;
+  touch-action: none;
+}

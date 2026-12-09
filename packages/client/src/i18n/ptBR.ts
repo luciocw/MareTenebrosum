@@ -962,7 +962,32 @@ export const ptBR = {
   "battle.pause": "Pausar",
   "battle.play": "Continuar",
   "battle.skip": "Pular para o fim",
-  "battle.close": "Voltar ao mapa"
+  "battle.close": "Voltar ao mapa",
+  "journal.battleLooming": "{nation} ataca {colony}! Posicione a defesa.",
+  "journal.battleScheduled": "Batalha marcada em {colony}: o defensor vai posicionar as tropas.",
+  "journal.no-battle": "Não há batalha marcada aí.",
+  "journal.not-your-battle": "Essa batalha é de outro jogador.",
+  "journal.invalid-placement": "Alguém ficou numa casa que não pode ocupar.",
+  "journal.battle-expired": "A colônia já não é nossa: a batalha foi cancelada.",
+  "prep.title": "{nation} ataca {colony}",
+  "prep.body": "Arraste os defensores, ou toque num deles e depois numa casa. As setas mostram por onde o inimigo entra.",
+  "prep.fieldLabel": "Campo de batalha. Toque num defensor e depois numa casa clara para mudá-lo de lugar.",
+  "prep.auto": "Posição automática",
+  "prep.fight": "Lutar!",
+  "prep.resolve": "Resolver automaticamente",
+  "prep.entry.0": "Esquerda",
+  "prep.entry.1": "Centro",
+  "prep.entry.2": "Direita",
+  "prep.entryCount": "{entry}: {count}",
+  "prep.laterWave": "(+{count} depois)",
+  "prep.scouted": "Seu batedor viu: {list}.",
+  "prep.defenders": "Defensores: {count}",
+  "battle.role.musket": "soldado",
+  "battle.role.regular": "regular do Rei",
+  "battle.role.militia": "milícia",
+  "battle.role.rider": "cavaleiro",
+  "battle.role.artillery": "artilharia",
+  "battle.role.warrior": "guerreiro"
 } as const;
 
 export type MessageKey = keyof typeof ptBR;

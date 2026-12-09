@@ -6,6 +6,7 @@ import { RECRUIT_PROFILES } from "./immigration.ts";
 import { TRIBES } from "./natives.ts";
 import { NATIONS, TERRAINS, UNIT_KINDS } from "./rules.ts";
 import { migrateSave } from "./migrations.ts";
+import { BATTLE_ROLES, CELL_KINDS } from "./battle/types.ts";
 import type { GameState } from "./types.ts";
 
 /**
@@ -36,7 +37,7 @@ import type { GameState } from "./types.ts";
  * v25: dois jogadores no mesmo aparelho (caixa de entrada por jogador) e histórico para o gráfico final.
  * v26: pedidos da Coroa.
  */
-export const SAVE_VERSION = 28;
+export const SAVE_VERSION = 29;
 
 const positionSchema = z.object({ x: z.number().int(), y: z.number().int() });
 const amountsSchema = z.record(z.enum(GOODS), z.number().int());
@@ -107,6 +108,7 @@ const eventSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("peaceSigned"), with: z.string() }),
   z.object({ kind: z.literal("fatherJoined"), father: z.enum(FATHERS) }),
   z.object({ kind: z.literal("royalLanding"), count: z.number().int() }),
+  z.object({ kind: z.literal("battleLooming"), attacker: z.string(), defender: z.string(), colonyId: z.string() }),
   z.object({
     kind: z.literal("navalBattle"),
     attacker: z.string(),
@@ -126,6 +128,37 @@ const eventSchema = z.discriminatedUnion("kind", [
     captured: z.boolean()
   })
 ]);
+
+const battleSetupSchema = z.object({
+  colonyId: z.string(),
+  attacker: z.string(),
+  defender: z.string(),
+  field: z.object({
+    width: z.number().int().positive(),
+    height: z.number().int().positive(),
+    cells: z.array(z.enum(CELL_KINDS)),
+    center: positionSchema,
+    gateHp: z.number().int().nonnegative(),
+    entries: z.array(positionSchema)
+  }),
+  combatants: z.array(
+    z.object({
+      id: z.string(),
+      unitId: z.string().nullable(),
+      side: z.enum(["attack", "defense"]),
+      role: z.enum(BATTLE_ROLES),
+      hp: z.number().int().positive(),
+      damage: z.number().int().nonnegative(),
+      accuracy: z.number().int().min(0).max(100),
+      range: z.number().int().positive(),
+      reload: z.number().int().positive(),
+      step: z.number().int().positive(),
+      splash: z.boolean(),
+      reserve: z.boolean()
+    })
+  ),
+  seed: z.number().int()
+});
 
 const marketSchema = z.record(z.enum(GOODS), z.object({ bid: z.number().int(), pressure: z.number().int() }));
 
@@ -291,7 +324,13 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
   mode: z.union([
     z.object({ kind: z.literal("campaign") }),
     z.object({ kind: z.literal("expedition"), turns: z.number().int().positive(), daily: z.string().nullable() })
-  ])
+  ]),
+  pendingBattles: z.array(
+    z.object({
+      setup: battleSetupSchema,
+      attack: z.array(z.object({ id: z.string(), entry: z.number().int().nonnegative(), wave: z.number().int().nonnegative() }))
+    })
+  )
 });
 
 export type LoadResult = { readonly ok: true; readonly state: GameState } | { readonly ok: false; readonly error: string };

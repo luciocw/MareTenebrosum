@@ -7,6 +7,7 @@ import type { TRIBES } from "./natives.ts";
 
 export type TribeId = (typeof TRIBES)[number];
 import type { NationId, Terrain, UnitKind } from "./rules.ts";
+import type { PendingBattle } from "./battle/types.ts";
 
 export interface Position {
   readonly x: number;
@@ -315,6 +316,7 @@ export type GameEvent =
   | { readonly kind: "peaceSigned"; readonly with: PlayerId }
   | { readonly kind: "fatherJoined"; readonly father: FatherId }
   | { readonly kind: "royalLanding"; readonly count: number }
+  | { readonly kind: "battleLooming"; readonly attacker: PlayerId; readonly defender: PlayerId; readonly colonyId: string }
   | {
       readonly kind: "navalBattle";
       readonly attacker: PlayerId;
@@ -335,7 +337,7 @@ export type GameEvent =
     };
 
 export interface GameState {
-  readonly version: 28;
+  readonly version: 29;
   /** Continente e época da partida. */
   readonly campaign: CampaignId;
   /** Tiles com estrada (índices do mapa). */
@@ -362,6 +364,8 @@ export interface GameState {
   readonly rumors: readonly Position[];
   /** Partida completa ou expedição curta (com o dia do desafio, se for o desafio diário). */
   readonly mode: GameMode;
+  /** Ataques a colônias de jogadores humanos esperando a defesa ser posicionada. */
+  readonly pendingBattles: readonly PendingBattle[];
 }
 
 export type GameMode = { readonly kind: "campaign" } | { readonly kind: "expedition"; readonly turns: number; readonly daily: string | null };

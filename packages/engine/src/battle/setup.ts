@@ -194,7 +194,10 @@ export const defenderCells = (setup: BattleSetup, role: BattleRole): Position[] 
 /** Confere um posicionamento da defesa: casas permitidas e sem repetir. */
 export const isValidDefense = (setup: BattleSetup, defense: readonly DefenderPlacement[]): boolean => {
   const used = new Set<number>();
+  const ids = new Set<string>();
   for (const spot of defense) {
+    if (ids.has(spot.id)) return false;
+    ids.add(spot.id);
     const fighter = setup.combatants.find((c) => c.id === spot.id && c.side === "defense");
     if (fighter === undefined) return false;
     const allowed = defenderCells(setup, fighter.role).some((c) => c.x === spot.cell.x && c.y === spot.cell.y);
@@ -209,11 +212,11 @@ export const isValidDefense = (setup: BattleSetup, defense: readonly DefenderPla
  * Posição automática da defesa: mosquetes logo atrás da paliçada (ou na frente da vila),
  * o mais perto possível do caminho do inimigo; corpo a corpo e milícia junto ao centro.
  */
-const autoDefense = (setup: BattleSetup): DefenderPlacement[] => {
+const autoDefense = (setup: BattleSetup, fixed: readonly DefenderPlacement[] = []): DefenderPlacement[] => {
   const { field } = setup;
   const distance = distanceToCenter(field);
-  const used = new Set<number>();
-  const defenders = setup.combatants.filter((c) => c.side === "defense");
+  const used = new Set<number>(fixed.map((p) => cellIndex(field, p.cell)));
+  const defenders = setup.combatants.filter((c) => c.side === "defense" && !fixed.some((p) => p.id === c.id));
   const ranged = defenders.filter((c) => c.range > 1);
   const close = defenders.filter((c) => c.range <= 1);
   const frontRow = field.gateHp > 0 ? WALL_ROW + 1 : TOWN_ROW;
@@ -225,7 +228,7 @@ const autoDefense = (setup: BattleSetup): DefenderPlacement[] => {
     used.add(cellIndex(field, best));
     return { id: c.id, cell: best };
   };
-  const placed: DefenderPlacement[] = [];
+  const placed: DefenderPlacement[] = [...fixed];
   for (const c of ranged) {
     const spot = pick(c, (cell) => Math.abs(cell.y - frontRow) * 10 + Math.abs(cell.x - field.center.x));
     if (spot !== null) placed.push(spot);
@@ -236,6 +239,9 @@ const autoDefense = (setup: BattleSetup): DefenderPlacement[] => {
   }
   return placed;
 };
+
+/** Completa a defesa escolhida: quem ficou sem lugar recebe um automaticamente (sem mexer nos outros). */
+export const completeDefense = (setup: BattleSetup, chosen: readonly DefenderPlacement[]): DefenderPlacement[] => autoDefense(setup, chosen);
 
 /** Posição automática do ataque: divide as tropas entre as entradas, todas na primeira onda. */
 const autoAttack = (setup: BattleSetup): AttackerPlacement[] => {

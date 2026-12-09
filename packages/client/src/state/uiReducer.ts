@@ -1,4 +1,4 @@
-import { type BattleRecord, answerCrownRequest, type CrownError, humanPlayers, startEscort, type EscortError, resolveEvent, type EventError, type GameMode, ALLY_UPKEEP, formAlliance, giftAlly, buyColony, sellColony, swapColonies, type DealError, proposeTreaty, renounceTreaty, TREATY_RADIUS, treatyPartnerAt } from "@mare/engine";
+import { type BattleRecord, type DefenderPlacement, type PendingError, resolvePendingBattle, answerCrownRequest, type CrownError, humanPlayers, startEscort, type EscortError, resolveEvent, type EventError, type GameMode, ALLY_UPKEEP, formAlliance, giftAlly, buyColony, sellColony, swapColonies, type DealError, proposeTreaty, renounceTreaty, TREATY_RADIUS, treatyPartnerAt } from "@mare/engine";
 import {
   startExploring,
   type ExploreError,
@@ -167,6 +167,8 @@ export interface UiState {
   readonly outcomeDismissed: boolean;
   /** Batalha sendo reproduzida na tela de batalha, ou null. */
   readonly battle: BattleRecord | null;
+  /** A batalha foi resolvida automaticamente: a tela abre já no resultado. */
+  readonly battleAtEnd: boolean;
 }
 
 export type UiAction =
@@ -190,6 +192,7 @@ export type UiAction =
   | { readonly type: "holdTile"; readonly position: Position }
   | { readonly type: "closeInspect" }
   | { readonly type: "closeBattle" }
+  | { readonly type: "defendBattle"; readonly colonyId: string; readonly defense: readonly DefenderPlacement[] | null }
   | { readonly type: "dragMove"; readonly position: Position }
   | { readonly type: "undoMove" }
   | { readonly type: "closeActions" }
@@ -295,7 +298,8 @@ export const initialUiState: UiState = {
   routeEditor: null,
   confirmDeclare: false,
   outcomeDismissed: false,
-  battle: null
+  battle: null,
+  battleAtEnd: false
 };
 
 type ActionError =
@@ -315,6 +319,7 @@ type ActionError =
   | RouteError
   | SailHomeError
   | ExploreError
+  | PendingError
   | Exclude<DiplomacyError, "refused">;
 
 const nationKeyOf = (game: GameState, playerId: string) => NATION_NAME_KEYS[findPlayer(game, playerId)?.nation ?? "portugal"];
@@ -392,6 +397,11 @@ const journalForEvent = (game: GameState, event: GameEvent): JournalEntry => {
   if (event.kind === "promoted") return { key: event.origin === "free" ? "journal.freed" : "journal.pardoned" };
   if (event.kind === "unitBuilt") return { key: "journal.unitBuilt", params: { colony: findColony(game, event.colonyId)?.name ?? "" } };
   if (event.kind === "royalLanding") return { key: "journal.royalLanding", params: { count: event.count } };
+  if (event.kind === "battleLooming") {
+    return event.defender === game.currentPlayerId
+      ? { key: "journal.battleLooming", params: { colony: findColony(game, event.colonyId)?.name ?? "" }, keyParams: { nation: nationKeyOf(game, event.attacker) } }
+      : { key: "journal.battleScheduled", params: { colony: findColony(game, event.colonyId)?.name ?? "" } };
+  }
   if (event.kind === "warDeclared") {
     return { key: "journal.warDeclared", keyParams: { nation: nationKeyOf(game, event.by), target: nationKeyOf(game, event.against) } };
   }
@@ -561,6 +571,9 @@ const tapTile = (state: UiState, game: GameState, position: Position): UiState =
     if (!result.ok) return { ...state, journal: journalForError(result.error === "cannot-attack" ? "occupied" : result.error) };
     const outcome = result.outcome;
     const keyParams = { nation: nationKeyOf(game, outcome.defenderOwner) };
+    if (outcome.kind === "pending") {
+      return { ...afterAction(state, result.state, selected.id), journal: [{ key: "journal.battleScheduled", params: { colony: findColony(game, outcome.colonyId)?.name ?? "" } }] };
+    }
     if (outcome.naval?.privateer === true) {
       const fight = navalEntry(outcome.kind === "won", outcome.naval.sunk, outcome.naval.plunder, keyParams);
       const rumor: JournalEntry = outcome.naval.exposed
@@ -1075,7 +1088,13 @@ const reduce = (state: UiState, action: UiAction): UiState => {
       return { ...state, councilOpen: true, confirmDeclare: false, journal: [] };
 
     case "closeBattle":
-      return { ...state, battle: null };
+      return { ...state, battle: null, battleAtEnd: false };
+
+    case "defendBattle": {
+      const result = resolvePendingBattle(game, action.colonyId, action.defense);
+      if (!result.ok) return { ...state, journal: journalForError(result.error) };
+      return { ...state, game: result.state, battle: result.record, battleAtEnd: action.defense === null, journal: [journalForEvent(result.state, result.event)] };
+    }
 
     case "closeCouncil":
       return { ...state, councilOpen: false, confirmDeclare: false };

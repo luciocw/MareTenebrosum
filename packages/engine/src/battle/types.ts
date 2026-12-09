@@ -29,7 +29,9 @@ export const MAX_PER_SIDE = 12;
  * Tipos de casa do campo. Mata, colina e estrada vêm do mapa de verdade;
  * água bloqueia; muro e portão são a paliçada; vila é o terreno da colônia.
  */
-export type CellKind = "open" | "forest" | "hill" | "road" | "water" | "wall" | "gate" | "town";
+export const CELL_KINDS = ["open", "forest", "hill", "road", "water", "wall", "gate", "town"] as const;
+
+export type CellKind = (typeof CELL_KINDS)[number];
 
 export interface BattleField {
   readonly width: number;
@@ -55,7 +57,9 @@ export type BattleSide = "attack" | "defense";
  * - artillery: canhão, lento, dano em área;
  * - warrior: guerreiro de aldeia aliada que embosca na mata.
  */
-export type BattleRole = "musket" | "regular" | "militia" | "rider" | "artillery" | "warrior";
+export const BATTLE_ROLES = ["musket", "regular", "militia", "rider", "artillery", "warrior"] as const;
+
+export type BattleRole = (typeof BATTLE_ROLES)[number];
 
 export interface Combatant {
   /** Id na batalha ("a1", "d2"...). */
@@ -170,6 +174,13 @@ export interface BattleFrame {
   readonly gateHp: number;
   /** Ordens executadas neste passo. */
   readonly orders: readonly BattleOrderKind[];
+}
+
+/** Batalha marcada contra uma colônia de um jogador humano, esperando ele posicionar a defesa. */
+export interface PendingBattle {
+  readonly setup: BattleSetup;
+  /** Como o ataque vai entrar (entradas e ondas), já decidido por quem ataca. */
+  readonly attack: readonly AttackerPlacement[];
 }
 
 /** Tudo o que é preciso para repetir uma batalha. */
