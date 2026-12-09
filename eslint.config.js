@@ -23,5 +23,12 @@ export default tseslint.config(
     // Arquivos de configuração de ferramentas exigem export default.
     files: ["**/*.config.{js,ts}", "eslint.config.js"],
     rules: { "no-restricted-syntax": "off" }
+  },
+  {
+    // Service worker do app instalável: roda no navegador, fora do React.
+    files: ["**/public/sw.js"],
+    languageOptions: {
+      globals: { self: "readonly", caches: "readonly", fetch: "readonly", URL: "readonly", Promise: "readonly" }
+    }
   }
 );

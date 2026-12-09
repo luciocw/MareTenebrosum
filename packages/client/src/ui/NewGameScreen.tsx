@@ -4,12 +4,15 @@ import { useTranslate } from "../i18n/i18n.tsx";
 import { CAMPAIGN_KEYS } from "../i18n/names.ts";
 import { Flag } from "./Flag.tsx";
 import { LanguagePicker } from "./LanguagePicker.tsx";
+import { SaveImport } from "./SaveTransfer.tsx";
 
 interface NewGameScreenProps {
   /** Partida salva no aparelho, se houver. */
   readonly saved: GameState | null;
   readonly onResume: () => void;
   readonly onStart: (nation: NationId, campaign: CampaignId, mode: GameMode, secondNation: NationId | null) => void;
+  /** Abre uma partida trazida de outro aparelho. */
+  readonly onImport: (game: GameState) => void;
   /** Começa o desafio do dia. */
   readonly onDaily: () => void;
   /** Dia de hoje e o recorde neste aparelho. */
@@ -18,7 +21,7 @@ interface NewGameScreenProps {
 }
 
 /** A mesa do capitão: escolha do mar, da coroa e partida. */
-export const NewGameScreen = ({ saved, onResume, onStart, onDaily, today, todayBest }: NewGameScreenProps) => {
+export const NewGameScreen = ({ saved, onResume, onStart, onImport, onDaily, today, todayBest }: NewGameScreenProps) => {
   const t = useTranslate();
   const [campaign, setCampaign] = useState<CampaignId>("americas");
   const [nation, setNation] = useState<NationId>("portugal");
@@ -80,6 +83,8 @@ export const NewGameScreen = ({ saved, onResume, onStart, onDaily, today, todayB
             </button>
           </section>
         )}
+        <SaveImport onLoad={onImport} />
+
         <section className="daily" aria-label={t("daily.title")}>
           <Flag nation={daily.nation} scale={2} />
           <div className="saved-voyage__text">

@@ -1,5 +1,7 @@
 import { useTranslate } from "../i18n/i18n.tsx";
+import type { GameState } from "@mare/engine";
 import { AchievementsList } from "./AchievementsList.tsx";
+import { SaveExport } from "./SaveTransfer.tsx";
 import { LanguagePicker } from "./LanguagePicker.tsx";
 
 interface GameMenuProps {
@@ -10,10 +12,11 @@ interface GameMenuProps {
   readonly onNewGame: () => void;
   readonly onExit: () => void;
   readonly onClose: () => void;
+  readonly game: GameState;
 }
 
 /** Menu do jogo: som, dicas e nova partida. */
-export const GameMenu = ({ soundOn, onToggleSound, onResetHints, onKeyboardHelp, onNewGame, onExit, onClose }: GameMenuProps) => {
+export const GameMenu = ({ soundOn, onToggleSound, onResetHints, onKeyboardHelp, onNewGame, onExit, onClose, game }: GameMenuProps) => {
   const t = useTranslate();
   return (
     <div className="letter-backdrop" role="dialog" aria-label={t("menu.title")} onClick={onClose}>
@@ -26,6 +29,7 @@ export const GameMenu = ({ soundOn, onToggleSound, onResetHints, onKeyboardHelp,
         <button type="button" className="ink-button" onClick={onKeyboardHelp}>
           {t("keys.open")}
         </button>
+        <SaveExport game={game} />
         <details className="game-menu__achievements">
           <summary className="ink-button">{t("ach.title")}</summary>
           <AchievementsList />

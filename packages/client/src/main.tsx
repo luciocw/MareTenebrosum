@@ -21,6 +21,17 @@ const keepSave = async (): Promise<void> => {
 };
 void keepSave();
 
+// Instalável e offline: o service worker guarda o jogo depois da primeira visita (só no site publicado).
+const registerOffline = async (): Promise<void> => {
+  if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
+  try {
+    await navigator.serviceWorker.register("./sw.js");
+  } catch {
+    // Sem service worker: o jogo funciona normalmente, só não abre sem internet.
+  }
+};
+void registerOffline();
+
 createRoot(root).render(
   <StrictMode>
     <TranslateProvider>
