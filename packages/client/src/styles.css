@@ -879,6 +879,67 @@ button {
   border: 1px dashed var(--ink-faint);
 }
 
+.known-world {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--ink-faint);
+}
+
+.known-world__title {
+  font-size: 1.1rem;
+  margin: 0 0 0.5rem;
+}
+
+.known-world__wanted {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  margin: 0 0 0.5rem;
+}
+
+.known-world__good {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.known-world__list {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.known-world__row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.15rem 0.5rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.4rem 0.6rem;
+  background: transparent;
+  border: 1px dashed var(--ink-faint);
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.known-world__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: bold;
+}
+
+.known-world__trade {
+  grid-column: 1 / -1;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
 .diplomacy__row--war {
   border: 1px solid var(--wax);
   background: rgba(142, 42, 31, 0.07);
