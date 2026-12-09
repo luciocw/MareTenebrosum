@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { endTurn } from "./turn.ts";
 import { CAMPAIGN_INFO, CAMPAIGNS } from "./campaigns.ts";
 import { foundColony } from "./colony.ts";
 import { drawCandidates, FATHER_INFO, FATHERS, hasEffect } from "./fathers.ts";
@@ -75,5 +76,17 @@ describe("campanhas", () => {
         expect(NATION_BONUS[nation]).toBeDefined();
       }
     }
+  });
+});
+
+describe("calendário", () => {
+  it("a Oceania tem duas estações por ano; as outras campanhas, um turno por ano", () => {
+    const oceania = createGame({ seed: 3, nation: "england", campaign: "oceania" });
+    const once = endTurn(oceania);
+    const twice = endTurn(once);
+    expect(once.year).toBe(oceania.year);
+    expect(twice.year).toBe(oceania.year + 1);
+    const americas = createGame({ seed: 3, nation: "portugal", campaign: "americas" });
+    expect(endTurn(americas).year).toBe(americas.year + 1);
   });
 });

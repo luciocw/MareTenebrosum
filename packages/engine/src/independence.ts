@@ -41,7 +41,7 @@ export const nationRebelPercent = (state: GameState, playerId: PlayerId): number
 
 /** Tamanho da força expedicionária: cresce com as colônias e com o tempo. */
 export const royalForceSize = (state: GameState, playerId: PlayerId): number =>
-  6 + state.colonies.filter((c) => c.owner === playerId).length * 2 + Math.floor((state.year - CAMPAIGN_INFO[state.campaign].startYear) / 15);
+  8 + state.colonies.filter((c) => c.owner === playerId).length * 2 + Math.floor((state.year - CAMPAIGN_INFO[state.campaign].startYear) / 12);
 
 export type IndependenceError = "not-your-turn" | "already-declared" | "not-enough-rebels" | "not-a-candidate";
 

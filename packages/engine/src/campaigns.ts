@@ -22,6 +22,8 @@ export interface CampaignInfo {
   readonly rivalCount: number;
   readonly shape: MapShape;
   readonly climate: ClimateBand;
+  /** Turnos por ano: campanhas curtas no calendário têm estações, para dar tempo de crescer. */
+  readonly turnsPerYear: number;
 }
 
 export const CAMPAIGN_INFO: Readonly<Record<CampaignId, CampaignInfo>> = {
@@ -32,7 +34,8 @@ export const CAMPAIGN_INFO: Readonly<Record<CampaignId, CampaignInfo>> = {
     rivalPool: ["portugal", "spain", "england", "france", "netherlands"],
     rivalCount: 2,
     shape: "continent",
-    climate: "americas"
+    climate: "americas",
+    turnsPerYear: 1
   },
   // História alternativa: e se os nórdicos (e os vizinhos que navegavam o Atlântico) tivessem ficado?
   vinland: {
@@ -42,7 +45,8 @@ export const CAMPAIGN_INFO: Readonly<Record<CampaignId, CampaignInfo>> = {
     rivalPool: ["norse", "normans", "franks", "bretons", "irish", "saxons", "basques"],
     rivalCount: 2,
     shape: "continent",
-    climate: "north"
+    climate: "north",
+    turnsPerYear: 1
   },
   oceania: {
     startYear: 1770,
@@ -51,7 +55,9 @@ export const CAMPAIGN_INFO: Readonly<Record<CampaignId, CampaignInfo>> = {
     rivalPool: ["england", "france", "netherlands", "spain", "portugal", "usa", "russia", "germany"],
     rivalCount: 2,
     shape: "archipelago",
-    climate: "south"
+    climate: "south",
+    // 1770–1900 em um turno por ano seriam só 130 turnos: nas simulações, ninguém chegava à independência.
+    turnsPerYear: 2
   }
 };
 
