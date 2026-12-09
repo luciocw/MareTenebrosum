@@ -3,7 +3,10 @@
  * Força relativa decide a chance; o sorteio é reproduzível pela seed.
  */
 import { hasEffect } from "./fathers.ts";
-import { colonyAt, replaceColony } from "./colony.ts";
+import { colonyAt } from "./colony.ts";
+import { captureColony, fightColonyBattle } from "./battle/apply.ts";
+import { availableAttackers, battleSize } from "./battle/setup.ts";
+import { BATTLE_MIN_UNITS, type BattleRecord } from "./battle/types.ts";
 import { atWar, raiseTension } from "./diplomacy.ts";
 import { BELLS_PER_REBEL } from "./economy.ts";
 import { isAdjacent, samePosition, terrainAt, tileIndex } from "./map.ts";
@@ -30,8 +33,17 @@ export type CombatOutcome =
       readonly captured: string | null;
       readonly colonyId: string | null;
       readonly naval?: NavalOutcome;
+      /** Batalha de colônia, quando houve (para a tela reproduzir). */
+      readonly battle?: BattleRecord;
     }
-  | { readonly kind: "lost"; readonly defender: UnitKind; readonly defenderOwner: string; readonly colonyId: string | null; readonly naval?: NavalOutcome };
+  | {
+      readonly kind: "lost";
+      readonly defender: UnitKind;
+      readonly defenderOwner: string;
+      readonly colonyId: string | null;
+      readonly naval?: NavalOutcome;
+      readonly battle?: BattleRecord;
+    };
 
 export type CombatResult =
   | { readonly ok: true; readonly state: GameState; readonly outcome: CombatOutcome }
@@ -60,17 +72,6 @@ const defenseBonus = (state: GameState, position: Position, colony: Colony | nul
   if (terrain === "hills" || terrain === "mountains") return 1.5;
   if (terrain === "forest") return 1.25;
   return 1;
-};
-
-/** A colônia muda de dono junto com todos que estão nela. */
-const captureColony = (state: GameState, colony: Colony, newOwner: string): GameState => {
-  const captured = replaceColony(state, colony.id, (c) => ({ ...c, owner: newOwner, construction: null }));
-  return {
-    ...captured,
-    units: captured.units.map((u) =>
-      u.work?.colonyId === colony.id || (u.europe === null && samePosition(u.position, colony.position)) ? { ...u, owner: newOwner, destination: null } : u
-    )
-  };
 };
 
 /**
@@ -108,6 +109,25 @@ export const attack = (state: GameState, attackerId: string, target: Position): 
   }
   if (defender === null) return fail("no-target");
   const colonyId = enemyColony?.id ?? null;
+
+  // Ataque grande a uma colônia: vira batalha (aqui resolvida automaticamente).
+  // Os soldados vizinhos com movimento entram junto.
+  if (enemyColony !== null) {
+    const joined = [attacker, ...availableAttackers(state, attacker.owner, enemyColony).filter((u) => u.id !== attacker.id)];
+    if (battleSize(joined, state, enemyColony) >= BATTLE_MIN_UNITS) {
+      const fought = fightColonyBattle(angered, joined.map((u) => u.id), enemyColony.id);
+      if (fought !== null) {
+        const won = fought.record.result.winner === "attack";
+        return {
+          ok: true,
+          state: fought.state,
+          outcome: won
+            ? { kind: "won", defender: defender.kind, defenderOwner, captured: enemyColony.id, colonyId, battle: fought.record }
+            : { kind: "lost", defender: defender.kind, defenderOwner, colonyId, battle: fought.record }
+        };
+      }
+    }
+  }
 
   const defenderPlayer = state.players.find((p) => p.id === defender.owner);
   const attackerPlayer = state.players.find((p) => p.id === attacker.owner);
