@@ -36,3 +36,9 @@ export const hashToUnit = (...values: readonly number[]): number => {
   h = Math.imul(h ^ (h >>> 16), 2246822507);
   return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
 };
+
+/** Parte numérica de um id como "u12" (para sortear de forma diferente por unidade). */
+export const idNumber = (id: string): number => {
+  const digits = Number.parseInt(id.replace(/\D/g, ""), 10);
+  return Number.isNaN(digits) ? id.length : digits;
+};

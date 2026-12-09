@@ -24,6 +24,7 @@ export * from "./rng.ts";
 export * from "./routes.ts";
 export * from "./rules.ts";
 export * from "./save.ts";
+export * from "./training.ts";
 export * from "./turn.ts";
 export * from "./types.ts";
 export * from "./units.ts";

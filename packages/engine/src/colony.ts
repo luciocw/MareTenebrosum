@@ -23,6 +23,8 @@ export type ColonyError =
   | "not-your-unit"
   | "colony-not-found"
   | "cannot-found"
+  | "soldier-cannot-found"
+  | "bound-cannot-found"
   | "no-moves-left"
   | "on-water"
   | "too-close"
@@ -75,7 +77,10 @@ export const foundColonyBlocker = (state: GameState, unitId: string): ColonyErro
   const unit = findUnit(state, unitId);
   if (unit === null) return "unit-not-found";
   if (unit.owner !== state.currentPlayerId) return "not-your-unit";
-  if (unit.kind !== "colonist" && unit.kind !== "soldier") return "cannot-found";
+  // Só colonos livres fundam colônias: soldados guardam, servos e condenados servem.
+  if (unit.kind === "soldier") return "soldier-cannot-found";
+  if (unit.kind !== "colonist") return "cannot-found";
+  if (unit.origin !== "free") return "bound-cannot-found";
   if (unit.carriedBy !== null || unit.work !== null || unit.europe !== null) return "cannot-found";
   if (unit.movesLeft <= 0) return "no-moves-left";
   if (isWaterAt(state.map, unit.position)) return "on-water";
@@ -128,7 +133,7 @@ export const foundColony = (state: GameState, unitId: string): ColonyResult => {
     owner: unit.owner,
     position: unit.position,
     buildings: initialBuildings(),
-    storage: unit.kind === "soldier" ? { muskets: MUSKETS_PER_SOLDIER } : {},
+    storage: {},
     construction: null,
     hammers: 0,
     liberty: 0
@@ -139,7 +144,7 @@ export const foundColony = (state: GameState, unitId: string): ColonyResult => {
     colonies: [...state.colonies, colony],
     nextColonyId: state.nextColonyId + 1
   };
-  const asColonist = replaceUnit(founded, unit.id, (u) => ({ ...u, kind: "colonist", destination: null }));
+  const asColonist = replaceUnit(founded, unit.id, (u) => ({ ...u, destination: null }));
   const revealed = revealForPlayer(asColonist, unit.owner, colony.position, COLONY_SIGHT);
 
   const tile = bestFoodTile(revealed, colony);

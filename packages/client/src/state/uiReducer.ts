@@ -308,6 +308,8 @@ const journalForEvent = (game: GameState, event: GameEvent): JournalEntry => {
     if (event.lumber > 0) return { key: "journal.improvementDone.clearLumber", params: { lumber: event.lumber } };
     return { key: `journal.improvementDone.${event.work}` };
   }
+  if (event.kind === "skillLearned") return { key: "journal.skillLearned", keyParams: { good: GOOD_NAME_KEYS[event.good] } };
+  if (event.kind === "promoted") return { key: event.origin === "free" ? "journal.freed" : "journal.pardoned" };
   if (event.kind === "unitBuilt") return { key: "journal.unitBuilt", params: { colony: findColony(game, event.colonyId)?.name ?? "" } };
   if (event.kind === "royalLanding") return { key: "journal.royalLanding", params: { count: event.count } };
   if (event.kind === "warDeclared") {

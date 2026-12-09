@@ -79,7 +79,9 @@ export const addUnit = (state: GameState, spec: NewUnit): { state: GameState; un
     origin: spec.origin ?? "free",
     route: null,
     sailHome: false,
-    exploring: false
+    exploring: false,
+    practice: null,
+    service: 0
   };
   const withMoves: Unit = { ...unit, movesLeft: maxMoves(state, unit) };
   return {
