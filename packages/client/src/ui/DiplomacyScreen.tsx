@@ -1,10 +1,11 @@
-import { EMBASSY_PRICE, relationOf, type GameState } from "@mare/engine";
+import { EMBASSY_PRICE, isExplored, relationOf, type GameState } from "@mare/engine";
 import type { Dispatch } from "react";
 import { useTranslate } from "../i18n/i18n.tsx";
 import { NATION_NAME_KEYS } from "../i18n/names.ts";
 import type { JournalEntry, UiAction } from "../state/uiReducer.ts";
 import { Flag } from "./Flag.tsx";
 import { Journal } from "./Journal.tsx";
+import { KnownWorld } from "./KnownWorld.tsx";
 
 interface DiplomacyScreenProps {
   readonly game: GameState;
@@ -18,8 +19,15 @@ const GOLD_GIFT = 200;
 
 export const DiplomacyScreen = ({ game, journal, dispatch }: DiplomacyScreenProps) => {
   const t = useTranslate();
-  const rivals = game.players.filter((p) => p.id !== game.currentPlayerId);
   const me = game.players.find((p) => p.id === game.currentPlayerId);
+  // Só aparecem as potências já encontradas: colônia avistada, guerra declarada ou embaixada.
+  const rivals = game.players.filter(
+    (p) =>
+      p.id !== game.currentPlayerId &&
+      (game.colonies.some((c) => c.owner === p.id && isExplored(game, game.currentPlayerId, c.position)) ||
+        relationOf(game, game.currentPlayerId, p.id)?.stance === "war" ||
+        me?.embassies.includes(p.id) === true)
+  );
 
   return (
     <div className="letter-backdrop" role="dialog" aria-label={t("diplomacy.title")} onClick={() => dispatch({ type: "closeDiplomacy" })}>
@@ -71,7 +79,9 @@ export const DiplomacyScreen = ({ game, journal, dispatch }: DiplomacyScreenProp
             );
           })}
         </ul>
+        {rivals.length === 0 && <p className="letter__note">{t("diplomacy.noneMet")}</p>}
         <p className="letter__note">{t("diplomacy.hint")}</p>
+        <KnownWorld game={game} dispatch={dispatch} />
         <div className="letter__actions">
           <button type="button" className="ink-button" onClick={() => dispatch({ type: "closeDiplomacy" })}>
             {t("settlement.close")}

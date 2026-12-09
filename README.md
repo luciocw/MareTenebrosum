@@ -173,7 +173,12 @@ npm run build      # gera a versão final em packages/client/dist
 
 A partida é salva automaticamente no navegador a cada ação.
 
-### Funções dos personagens
+### Gabinete de diplomacia e mundo conhecido
+
+- As potências rivais só aparecem no gabinete depois que você avista uma colônia delas (ou abre embaixada, ou entra em guerra).
+- **Mundo conhecido:** lista as aldeias e as colônias estrangeiras já avistadas, com o humor de cada aldeia, o que ela vende e o que quer. No topo, um resumo do que as aldeias mais procuram, para saber o que comprar na metrópole. Tocar numa linha mostra o lugar no mapa.
+
+## Funções dos personagens
 
 - **Quem funda colônias:** só colonos livres. Soldados guardam e conquistam; numa colônia podem dar baixa e virar colonos.
 - **Prática:** quem colhe o mesmo bem por 8 turnos seguidos pode virar especialista nele (produz o dobro). A ficha da unidade mostra a prática acumulada.

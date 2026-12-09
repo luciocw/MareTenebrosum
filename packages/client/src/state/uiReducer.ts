@@ -240,6 +240,7 @@ export type UiAction =
   | { readonly type: "demandTribute" }
   | { readonly type: "openDiplomacy" }
   | { readonly type: "closeDiplomacy" }
+  | { readonly type: "showOnMap"; readonly position: Position }
   | { readonly type: "declareWar"; readonly rivalId: string }
   | { readonly type: "proposePeace"; readonly rivalId: string }
   | { readonly type: "openCouncil" }
@@ -949,6 +950,9 @@ const reduce = (state: UiState, action: UiAction): UiState => {
 
     case "closeDiplomacy":
       return { ...state, diplomacyOpen: false };
+
+    case "showOnMap":
+      return { ...state, diplomacyOpen: false, focus: focusOn(state, action.position) };
 
     case "declareWar": {
       const result = declareWar(game, game.currentPlayerId, action.rivalId);
