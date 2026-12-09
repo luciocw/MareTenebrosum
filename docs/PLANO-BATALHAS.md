@@ -158,3 +158,13 @@ Comece pela etapa T1. Leia antes `CLAUDE.md`, este arquivo e as seções de comb
   - arrastar os defensores (ou tocar num e depois numa casa), com as casas permitidas em destaque; a milícia só fica na vila;
   - botões "Posição automática", "Resolver automaticamente" e "Lutar!".
 - Fechar o app no meio não muda nada: a batalha volta ao abrir. Se o jogador encerrar o turno sem resolver, ela se resolve sozinha com a defesa automática (a mesma seed, o mesmo resultado).
+
+### T4 — Atacar (feito)
+
+- Tocar numa colônia inimiga com um soldado, quando o ataque vira batalha, abre o **planejamento**:
+  - escolher quais soldados vizinhos vão;
+  - para cada um, a entrada (esquerda, centro ou direita) e a onda (1ª, 2ª ou 3ª, com 8 s entre elas);
+  - com um batedor a até 2 casas da colônia, aparecem as posições da defesa; sem ele, a vila fica coberta.
+- "Atacar!" usa o plano; "Resolver automaticamente" usa entradas automáticas e mostra direto o resultado; "Cancelar" não gasta o turno.
+- A IA posiciona a defesa dela sozinha (`autoPlace`). Contra outro jogador humano (modo de dois), o plano fica guardado na batalha marcada e o defensor posiciona na vez dele.
+- Motor: `assaultPreview` e `launchAssault` (`battle/assault.ts`), e `colonyAssault` em `combat.ts`, com o resultado no formato do ataque comum.

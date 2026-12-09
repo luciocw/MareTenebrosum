@@ -4,9 +4,9 @@
  */
 import { hasEffect } from "./fathers.ts";
 import { colonyAt } from "./colony.ts";
-import { captureColony, fightColonyBattle } from "./battle/apply.ts";
+import { captureColony } from "./battle/apply.ts";
+import { launchAssault, type AttackPlan } from "./battle/assault.ts";
 import { availableAttackers, battleSize } from "./battle/setup.ts";
-import { defendsInPerson, schedulePendingBattle } from "./battle/pending.ts";
 import { BATTLE_MIN_UNITS, type BattleRecord } from "./battle/types.ts";
 import { atWar, raiseTension } from "./diplomacy.ts";
 import { BELLS_PER_REBEL } from "./economy.ts";
@@ -113,28 +113,13 @@ export const attack = (state: GameState, attackerId: string, target: Position): 
   if (defender === null) return fail("no-target");
   const colonyId = enemyColony?.id ?? null;
 
-  // Ataque grande a uma colônia: vira batalha (aqui resolvida automaticamente).
-  // Os soldados vizinhos com movimento entram junto.
+  // Ataque grande a uma colônia: vira batalha, com os soldados vizinhos que ainda têm movimento.
+  // Entradas e ondas automáticas; o jogador escolhe na tela usando colonyAssault.
   if (enemyColony !== null) {
     const joined = [attacker, ...availableAttackers(state, attacker.owner, enemyColony).filter((u) => u.id !== attacker.id)];
     if (battleSize(joined, state, enemyColony) >= BATTLE_MIN_UNITS) {
-      if (defendsInPerson(state, enemyColony.owner)) {
-        const scheduled = schedulePendingBattle(angered, joined.map((u) => u.id), enemyColony.id);
-        if (scheduled !== null) {
-          return { ok: true, state: scheduled, outcome: { kind: "pending", defender: defender.kind, defenderOwner, colonyId: enemyColony.id } };
-        }
-      }
-      const fought = fightColonyBattle(angered, joined.map((u) => u.id), enemyColony.id);
-      if (fought !== null) {
-        const won = fought.record.result.winner === "attack";
-        return {
-          ok: true,
-          state: fought.state,
-          outcome: won
-            ? { kind: "won", defender: defender.kind, defenderOwner, captured: enemyColony.id, colonyId, battle: fought.record }
-            : { kind: "lost", defender: defender.kind, defenderOwner, colonyId, battle: fought.record }
-        };
-      }
+      const fought = colonyAssault(state, joined.map((u) => u.id), enemyColony.id, null);
+      if (fought.ok) return fought;
     }
   }
 
@@ -185,6 +170,32 @@ export const attack = (state: GameState, attackerId: string, target: Position): 
     ok: true,
     state: { ...angered, units: angered.units.filter((u) => u.id !== defender.id && u.carriedBy !== defender.id) },
     outcome: { kind: "won", defender: defender.kind, defenderOwner, captured: null, colonyId: null }
+  };
+};
+
+/**
+ * Ataque planejado a uma colônia (tropas, entradas e ondas escolhidas), com o resultado
+ * no mesmo formato do ataque comum.
+ */
+export const colonyAssault = (state: GameState, attackerIds: readonly string[], colonyId: string, plan: readonly AttackPlan[] | null): CombatResult => {
+  const colony = state.colonies.find((c) => c.id === colonyId);
+  const lead = findUnit(state, attackerIds[0] ?? "");
+  if (colony === undefined || lead === null) return fail("no-target");
+  const defender = chooseDefender(state, colony.position, lead.owner, colony);
+  const defenderKind = defender?.kind ?? "colonist";
+  const launched = launchAssault(state, attackerIds, colonyId, plan);
+  if (!launched.ok) return fail(launched.error);
+  if (launched.record === null) {
+    return { ok: true, state: launched.state, outcome: { kind: "pending", defender: defenderKind, defenderOwner: colony.owner, colonyId } };
+  }
+  const battle = launched.record;
+  return {
+    ok: true,
+    state: launched.state,
+    outcome:
+      battle.result.winner === "attack"
+        ? { kind: "won", defender: defenderKind, defenderOwner: colony.owner, captured: colonyId, colonyId, battle }
+        : { kind: "lost", defender: defenderKind, defenderOwner: colony.owner, colonyId, battle }
   };
 };
 

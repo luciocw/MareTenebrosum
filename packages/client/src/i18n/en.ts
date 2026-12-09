@@ -989,5 +989,16 @@ export const en: Readonly<Record<MessageKey, string>> = {
   "battle.role.militia": "militia",
   "battle.role.rider": "rider",
   "battle.role.artillery": "artillery",
-  "battle.role.warrior": "warrior"
+  "battle.role.warrior": "warrior",
+  "assault.title": "Attack on {colony}",
+  "assault.blind": "With no scout nearby, you cannot see how the town is defended.",
+  "assault.scouted": "Your scout shows where the defenders stand.",
+  "assault.fieldLabel": "Battlefield: your troops enter at the top; the colony sits at the bottom.",
+  "assault.entry": "Entry",
+  "assault.veteran": "veteran",
+  "assault.wave.0": "1st wave",
+  "assault.wave.1": "2nd wave",
+  "assault.wave.2": "3rd wave",
+  "assault.cancel": "Cancel",
+  "assault.go": "Attack!"
 };

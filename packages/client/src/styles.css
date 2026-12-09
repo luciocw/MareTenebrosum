@@ -2486,3 +2486,49 @@ kbd {
   cursor: pointer;
   touch-action: none;
 }
+
+.battle__canvas--plan {
+  height: min(40vh, 420px);
+}
+
+.assault__troops {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 100%;
+  max-height: 24vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.assault__troop {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.assault__troop .ink-button--small {
+  padding: 0.2rem 0.35rem;
+  font-size: 0.8rem;
+}
+
+.assault__going {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  font-size: 0.95rem;
+}
+
+.assault__entries {
+  display: flex;
+  gap: 0.2rem;
+}
+
+.assault__troop [aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--parchment);
+}
