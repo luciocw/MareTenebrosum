@@ -1,4 +1,5 @@
 import {
+  colonyOutlook,
   foodForecast,
   CONTENT_BELLS,
   TEACH_TURNS,
@@ -67,6 +68,22 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
   const nation: NationId = findPlayer(game, colony.owner)?.nation ?? "portugal";
   const production = colonyProduction(game, colony);
   const food = foodForecast(game, colony);
+  const outlook = colonyOutlook(game, colony);
+  const growthText = outlook.wanting
+    ? t("outlook.wanting")
+    : outlook.growthIn !== null
+      ? t("outlook.growth", { turns: outlook.growthIn })
+      : food.starvesIn === null
+        ? t("outlook.noGrowth")
+        : null;
+  const build = outlook.construction;
+  const buildText =
+    build === null
+      ? null
+      : `${build.turns === null ? t("outlook.buildStalled") : build.turns === 0 ? t("outlook.buildReady") : t("outlook.build", { turns: build.turns })}${
+          build.toolsMissing > 0 ? ` ${t("outlook.toolsMissing", { tools: build.toolsMissing })}` : ""
+        }`;
+  const outlookLine = [growthText, buildText].filter((text): text is string => text !== null);
   const workers = workersOf(game, colony.id);
   const visitors = visitorsOf(game, colony);
   const ships = visitors.filter((unit) => UNIT_INFO[unit.kind].cargoSlots > 0);
@@ -113,6 +130,12 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
                   : t("colony.famineSoon", { turns: food.starvesIn, deficit: -food.net })}
               </span>
             )}
+            {outlookLine.length > 0 && <span className="colony__outlook">{outlookLine.join(" · ")}</span>}
+            {outlook.overflow.map(({ good, turns }) => (
+              <span key={good} className="colony__outlook colony__outlook--warn">
+                {t("outlook.overflow", { good: t(GOOD_NAME_KEYS[good]), turns })}
+              </span>
+            ))}
           </div>
           <button type="button" className="ink-button" onClick={() => dispatch({ type: "closeColony" })}>
             {t("colony.back")}

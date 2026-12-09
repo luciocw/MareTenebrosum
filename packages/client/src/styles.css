@@ -2577,3 +2577,15 @@ kbd {
   letter-spacing: 0;
   text-transform: none;
 }
+
+/* Previsões no cabeçalho da colônia */
+.colony__outlook {
+  display: block;
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+.colony__outlook--warn {
+  color: var(--wax);
+  opacity: 1;
+}
