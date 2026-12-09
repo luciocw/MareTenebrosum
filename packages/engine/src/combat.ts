@@ -13,6 +13,9 @@ import type { Colony, GameEvent, GameState, Position, Unit } from "./types.ts";
 import { findUnit, replaceUnit } from "./units.ts";
 
 export const ATTACK_STRENGTH: Readonly<Partial<Record<UnitKind, number>>> = { soldier: 2 };
+/** Unidade fortificada defende 50% melhor. */
+export const FORTIFY_BONUS = 1.5;
+
 export const DEFENSE_STRENGTH: Readonly<Record<UnitKind, number>> = { soldier: 2, colonist: 1, scout: 1, caravel: 1 };
 
 export type CombatError = "unit-not-found" | "not-your-unit" | "cannot-attack" | "no-moves-left" | "not-adjacent" | "no-target" | "not-at-war";
@@ -106,7 +109,8 @@ export const attack = (state: GameState, attackerId: string, target: Position): 
     enemyColony === null || defenderPlayer?.independence !== "declared" || workers === 0
       ? 0
       : Math.min(1, enemyColony.liberty / (workers * BELLS_PER_REBEL));
-  const defense = baseDefense * defenseBonus(state, target, enemyColony) * (1 + rebels / 2);
+  const fortified = defender.fortified ? FORTIFY_BONUS : 1;
+  const defense = baseDefense * fortified * defenseBonus(state, target, enemyColony) * (1 + rebels / 2);
   // Regulares do Rei são tropas de linha, mais fortes no ataque.
   const power = strength * (attackerPlayer?.crown === true ? 1.5 : 1);
   const roll = hashToUnit(state.seed, state.turn, tileIndex(state.map, target), state.nextUnitId, attacker.id.length);

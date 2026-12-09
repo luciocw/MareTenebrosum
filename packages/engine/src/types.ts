@@ -108,6 +108,8 @@ export interface Unit {
   readonly goods: GoodAmounts;
   /** Ofício aprendido: o colono produz o dobro deste bem. */
   readonly skill: Good | null;
+  /** Fortificada: guarda a posição, defende melhor e não pede ordens a cada turno. */
+  readonly fortified: boolean;
 }
 
 /** Aldeia ou cidade nativa. */
@@ -173,7 +175,7 @@ export type GameEvent =
     };
 
 export interface GameState {
-  readonly version: 7;
+  readonly version: 8;
   /** Continente e época da partida. */
   readonly campaign: CampaignId;
   readonly seed: number;

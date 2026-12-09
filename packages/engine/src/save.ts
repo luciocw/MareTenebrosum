@@ -15,8 +15,9 @@ import type { GameState } from "./types.ts";
  * v5: rivais com IA, diplomacia e combate.
  * v6: sinos, conselho de personagens, independência e fim de partida.
  * v7: campanhas (Américas, Vinland, Oceania).
+ * v8: unidades fortificadas.
  */
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 const positionSchema = z.object({ x: z.number().int(), y: z.number().int() });
 const amountsSchema = z.record(z.enum(GOODS), z.number().int());
@@ -113,7 +114,8 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
         })
         .nullable(),
       goods: amountsSchema,
-      skill: z.enum(GOODS).nullable()
+      skill: z.enum(GOODS).nullable(),
+      fortified: z.boolean()
     })
   ),
   nextUnitId: z.number().int().positive(),

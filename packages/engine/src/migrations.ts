@@ -14,7 +14,14 @@ export type Migration = (save: RawSave) => RawSave;
  */
 export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   // v7: campanhas. Toda partida anterior era nas Américas.
-  6: (save) => ({ ...save, campaign: "americas" })
+  6: (save) => ({ ...save, campaign: "americas" }),
+  // v8: unidades fortificadas. Nenhuma unidade antiga estava fortificada.
+  7: (save) => ({
+    ...save,
+    units: Array.isArray(save["units"])
+      ? save["units"].map((unit: unknown) => (typeof unit === "object" && unit !== null ? { ...unit, fortified: false } : unit))
+      : save["units"]
+  })
 };
 
 /** Primeira versão de save que ainda conseguimos abrir. */

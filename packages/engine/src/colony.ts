@@ -197,6 +197,7 @@ export const assignWork = (state: GameState, unitId: string, colonyId: string, j
       position: colony.position,
       movesLeft: 0,
       destination: null,
+      fortified: false,
       work: { colonyId: colony.id, job }
     }))
   };
