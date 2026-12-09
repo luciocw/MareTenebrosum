@@ -260,6 +260,12 @@ A partida é salva automaticamente no navegador a cada ação.
   - **Mac:** no Safari, Arquivo → "Adicionar ao Dock"; no Chrome, o ícone de instalar na barra de endereço.
 - **Levar a partida para outro aparelho:** no menu ☰, "Levar a partida para outro aparelho". Baixe o arquivo `.mtsave` ou copie o código (começa com `MT1:`). No outro aparelho, abra pela tela inicial, em "Abrir partida de outro aparelho".
 
+## Primeiros passos (tutorial guiado)
+
+- Na primeira partida, um guia no canto superior esquerdo mostra o próximo objetivo: desembarcar um colono, fundar a colônia, pôr um segundo colono para trabalhar, escolher uma obra e mandar o navio de volta à Europa.
+- Cada passo se marca sozinho quando acontece no jogo. Toque no guia para ver a lista inteira.
+- O guia some enquanto o piloto dá uma dica, e pode ser ocultado. "Rever as dicas do piloto", no menu, recomeça o guia também.
+
 ## Estações e clima
 
 - Cada turno é uma estação: primavera, verão, outono e inverno, em ciclo. A barra do topo mostra a estação; em vermelho quando ela tem efeito no jogo (toque para ver qual).

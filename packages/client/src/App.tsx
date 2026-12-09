@@ -21,6 +21,7 @@ import { KingLetter } from "./ui/KingLetter.tsx";
 import { RivalLetter } from "./ui/RivalLetter.tsx";
 import { EventLetter } from "./ui/EventLetter.tsx";
 import { CrownBanner, CrownLetter } from "./ui/CrownLetter.tsx";
+import { FirstSteps } from "./ui/FirstSteps.tsx";
 import { HandoffScreen } from "./ui/HandoffScreen.tsx";
 import { SettlementDialog } from "./ui/SettlementDialog.tsx";
 import { NewGameScreen } from "./ui/NewGameScreen.tsx";
@@ -69,6 +70,7 @@ export const App = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [soundOn, setSoundOn] = useState(isSoundEnabled);
   const [seenHints, setSeenHints] = useState<readonly HintId[]>(loadSeenHints);
+  const [stepsReset, setStepsReset] = useState(0);
   const previousUi = useRef(ui);
 
   // Sons: compara o estado antes e depois de cada ação.
@@ -281,6 +283,7 @@ export const App = () => {
           onResetHints={() => {
             setSeenHints([]);
             saveSeenHints([]);
+            setStepsReset((n) => n + 1);
             setMenuOpen(false);
           }}
           onNewGame={() => {
@@ -318,6 +321,7 @@ export const App = () => {
         <CrownLetter request={player.crownRequest} dispatch={dispatch} />
       )}
       {player != null && <CrownBanner game={game} player={player} />}
+      {!screenOpen && hint === null && <FirstSteps game={game} resetToken={stepsReset} />}
       {player?.taxDemand == null && player?.rivalDemand == null && player?.pendingEvent != null && (
         <EventLetter game={game} event={player.pendingEvent} gold={player.gold} dispatch={dispatch} />
       )}
