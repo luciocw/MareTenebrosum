@@ -22,6 +22,7 @@ export * from "./market.ts";
 export * from "./migrations.ts";
 export * from "./movement.ts";
 export * from "./natives.ts";
+export * from "./outlook.ts";
 export * from "./rumors.ts";
 export * from "./naval.ts";
 export * from "./pioneer.ts";
