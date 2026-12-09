@@ -15,15 +15,22 @@
   --wax-light: #b4483a;
   --gold: #b8892f;
 
+  /* Títulos e botões: letra de época. Textos e instruções: serifa legível. Números: pixel. */
   --font-hand: "IM Fell English", "Iowan Old Style", Georgia, serif;
+  --font-text: "Alegreya", "Iowan Old Style", Georgia, serif;
   --font-pixel: "Silkscreen", ui-monospace, monospace;
+
+  /* Sinais: o mesmo par cor + símbolo em toda a interface. */
+  --selection: var(--gold);
+  --opportunity: #2f5d2a;
+  --danger: var(--danger);
 
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 
   color: var(--ink);
   background: #2b2118;
-  font-family: var(--font-hand);
+  font-family: var(--font-text);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
@@ -39,6 +46,13 @@ body,
   height: 100%;
   overflow: hidden;
   overscroll-behavior: none;
+}
+
+h1,
+h2,
+h3,
+.ink-button {
+  font-family: var(--font-hand);
 }
 
 button {
@@ -215,8 +229,8 @@ button {
 }
 
 .topbar__turn {
-  font-family: var(--font-pixel);
-  font-size: 0.8rem;
+  font-family: var(--font-text);
+  font-size: 0.85rem;
   color: var(--ink-soft);
 }
 
@@ -469,7 +483,8 @@ button {
 }
 
 .land--picked {
-  outline: 3px solid var(--wax);
+  outline: 3px solid var(--selection);
+  box-shadow: inset 0 0 0 1px var(--ink);
   z-index: 1;
 }
 
@@ -578,7 +593,8 @@ button {
 }
 
 .token--picked {
-  outline: 3px solid var(--wax);
+  outline: 3px solid var(--selection);
+  box-shadow: 0 0 0 1px var(--ink);
   outline-offset: 1px;
 }
 
@@ -984,7 +1000,7 @@ button {
 }
 
 .deals__row--picked .deals__pick {
-  border: 2px solid var(--wax);
+  border: 2px solid var(--selection);
   font-weight: bold;
 }
 
@@ -1547,7 +1563,8 @@ button {
 }
 
 .ledger__idle {
-  font-size: 0.7rem;
+  font-size: 0.85rem;
+  font-style: italic;
   color: var(--wax);
   white-space: nowrap;
 }
@@ -1603,7 +1620,7 @@ kbd {
   display: inline-block;
   min-width: 1.6em;
   padding: 0.05rem 0.35rem;
-  font-family: "Silkscreen", monospace;
+  font-family: var(--font-pixel);
   font-size: 0.72rem;
   text-align: center;
   background: var(--parchment-deep);
@@ -2617,7 +2634,7 @@ kbd {
 }
 
 .preview__up {
-  color: #2f5d2a;
+  color: var(--opportunity);
 }
 
 .preview__up::before {
@@ -2626,7 +2643,7 @@ kbd {
 }
 
 .preview__down {
-  color: #8a2a1c;
+  color: var(--danger);
 }
 
 .preview__down::before {
@@ -2660,8 +2677,8 @@ kbd {
 }
 
 .turn-agenda--urgent {
-  border-color: #8a2a1c;
-  outline: 1px solid #8a2a1c;
+  border-color: var(--danger);
+  outline: 1px solid var(--danger);
 }
 
 .turn-agenda summary {
@@ -2698,6 +2715,13 @@ kbd {
 }
 
 .turn-agenda__item--famine {
-  color: #8a2a1c;
+  color: var(--danger);
   font-weight: bold;
+}
+
+/* Perigo sempre com ⚠ além da cor, para quem não distingue o vermelho. */
+.colony__famine::before,
+.end-turn-warning__famine::before,
+.turn-agenda__item--famine::before {
+  content: "⚠ ";
 }
