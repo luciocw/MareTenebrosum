@@ -88,7 +88,9 @@ export const TileCard = ({ game, position, onClose }: TileCardProps) => {
                   return (
                     <li key={unit.id}>
                       {t(unitNameKey(game.campaign, unit.kind))}
-                      {nation !== null && unit.owner !== me ? ` · ${t(NATION_NAME_KEYS[nation])}` : ""}
+                      {nation !== null && unit.owner !== me
+                        ? ` · ${unit.kind === "privateer" ? t("inspect.flagless") : t(NATION_NAME_KEYS[nation])}`
+                        : ""}
                       {unit.fortified ? ` · ${t("action.fortify").toLowerCase()}` : ""}
                     </li>
                   );

@@ -333,6 +333,17 @@ const journalForEvent = (game: GameState, event: GameEvent): JournalEntry => {
     const human = game.currentPlayerId;
     const keyParams = { nation: nationKeyOf(game, event.attacker === human ? event.defender : event.attacker) };
     if (event.attacker === human) return navalEntry(event.attackerWon, event.sunk, event.plunder, keyParams);
+    // Corsário inimigo: só sabemos de onde veio se ele foi reconhecido.
+    if (event.privateer) {
+      const key = event.attackerWon
+        ? event.exposed
+          ? "journal.pirateLostExposed"
+          : "journal.pirateLost"
+        : event.exposed
+          ? "journal.pirateWonExposed"
+          : "journal.pirateWon";
+      return { key, params: { plunder: event.plunder }, keyParams };
+    }
     // Atacados por eles: perder é ter o navio afundado ou avariado.
     return navalEntry(!event.attackerWon, event.sunk, event.plunder, keyParams, true);
   }
@@ -474,6 +485,13 @@ const tapTile = (state: UiState, game: GameState, position: Position): UiState =
     if (!result.ok) return { ...state, journal: journalForError(result.error === "cannot-attack" ? "occupied" : result.error) };
     const outcome = result.outcome;
     const keyParams = { nation: nationKeyOf(game, outcome.defenderOwner) };
+    if (outcome.naval?.privateer === true) {
+      const fight = navalEntry(outcome.kind === "won", outcome.naval.sunk, outcome.naval.plunder, keyParams);
+      const rumor: JournalEntry = outcome.naval.exposed
+        ? { key: "journal.privateerExposed", keyParams }
+        : { key: "journal.privateerHidden" };
+      return { ...afterAction(state, result.state, selected.id), journal: [fight, rumor] };
+    }
     const entry: JournalEntry =
       outcome.naval !== undefined
         ? navalEntry(outcome.kind === "won", outcome.naval.sunk, outcome.naval.plunder, keyParams)

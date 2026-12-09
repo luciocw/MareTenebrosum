@@ -62,7 +62,14 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   // v16: prática nos ofícios e tempo de serviço começam do zero.
   15: (save) => ({ ...save, units: mapObjects(save["units"], (unit) => ({ ...unit, practice: null, service: 0 })) }),
   // v17: nenhum navio antigo estava em reparo.
-  16: (save) => ({ ...save, units: mapObjects(save["units"], (unit) => ({ ...unit, repair: 0 })) })
+  16: (save) => ({ ...save, units: mapObjects(save["units"], (unit) => ({ ...unit, repair: 0 })) }),
+  // v18: corsários. Batalhas antigas no relatório eram todas com bandeira.
+  17: (save) => ({
+    ...save,
+    reports: mapObjects(save["reports"], (event) =>
+      event["kind"] === "navalBattle" ? { ...event, privateer: false, exposed: true } : event
+    )
+  })
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {

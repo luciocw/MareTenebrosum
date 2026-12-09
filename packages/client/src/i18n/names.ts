@@ -50,7 +50,8 @@ export const UNIT_NAME_KEYS: Readonly<Record<UnitKind, MessageKey>> = {
   scout: "unit.scout",
   caravel: "unit.caravel",
   wagon: "unit.wagon",
-  frigate: "unit.frigate"
+  frigate: "unit.frigate",
+  privateer: "unit.privateer"
 };
 
 /** O navio muda de nome conforme a época: knörr dos nórdicos, caravela, brigue do século XIX. */

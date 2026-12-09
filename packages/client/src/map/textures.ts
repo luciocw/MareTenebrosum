@@ -162,6 +162,25 @@ export const parchmentTexture = (variant: number): Texture => {
  * Desenhos originais do projeto.
  */
 const UNIT_SPRITES: Readonly<Record<UnitKind, readonly string[]>> = {
+  // Corsário: casco escuro, velas cinzentas e bandeira negra, sem a cor de nenhuma nação.
+  privateer: [
+    "......KKK.......",
+    "......KKK.......",
+    "......K.........",
+    ".....GGG..K.....",
+    "....GGGGG.K.....",
+    "...GGGGGGGGG....",
+    "...GGGGGGGGGG...",
+    "......K...K..G..",
+    "......K...K.GG..",
+    ".DDDDDDDDDDDDDD.",
+    "..DKDKDKDKDKDD..",
+    "...DDDDDDDDDD...",
+    "....KKKKKKKK....",
+    "................",
+    "................",
+    "................"
+  ],
   // Fragata: três mastros, casco escuro com portinholas de canhão.
   frigate: [
     "..K..KCC..K.....",

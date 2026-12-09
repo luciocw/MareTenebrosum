@@ -26,8 +26,9 @@ import type { GameState } from "./types.ts";
  * v15: exploração automática.
  * v16: prática nos ofícios e tempo de serviço.
  * v17: combate naval (navios avariados em reparo) e fragatas.
+ * v18: corsários.
  */
-export const SAVE_VERSION = 17;
+export const SAVE_VERSION = 18;
 
 const positionSchema = z.object({ x: z.number().int(), y: z.number().int() });
 const amountsSchema = z.record(z.enum(GOODS), z.number().int());
@@ -77,7 +78,9 @@ const eventSchema = z.discriminatedUnion("kind", [
     defender: z.string(),
     attackerWon: z.boolean(),
     sunk: z.boolean(),
-    plunder: z.number().int().nonnegative()
+    plunder: z.number().int().nonnegative(),
+    privateer: z.boolean(),
+    exposed: z.boolean()
   }),
   z.object({
     kind: z.literal("attacked"),
