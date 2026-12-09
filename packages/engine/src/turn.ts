@@ -4,6 +4,7 @@ import { exploreStep } from "./explore.ts";
 import { runPioneers } from "./pioneer.ts";
 import { runTraining } from "./training.ts";
 import { drawEvent } from "./events.ts";
+import { runEscorts } from "./escort.ts";
 import { continueSailHome, runRoutes } from "./routes.ts";
 import { runDiplomacy } from "./diplomacy.ts";
 import { advanceVoyages, progressImmigration } from "./europe.ts";
@@ -25,7 +26,8 @@ export const isAwaitingOrders = (unit: Unit): boolean =>
   unit.task === null &&
   unit.route === null &&
   !unit.sailHome &&
-  !unit.exploring;
+  !unit.exploring &&
+  unit.escort === null;
 
 export type FortifyError = "no-unit" | "not-your-unit" | "is-ship" | "carried" | "working" | "in-europe";
 export type FortifyResult = { readonly ok: true; readonly state: GameState } | { readonly ok: false; readonly error: FortifyError };
@@ -120,7 +122,7 @@ export const endTurn = (state: GameState): GameState => {
   // Pioneiros terminam antes da colheita: a madeira da derrubada já entra no armazém.
   // Rotas automáticas usam o movimento que sobrou neste turno.
   const routes = runRoutes(state, human);
-  const pioneers = runPioneers(routes.state, human);
+  const pioneers = runPioneers(runEscorts(routes.state, human), human);
   const humanColonies = runColonies(pioneers.state, human);
   let current = humanColonies.state;
   const training = runTraining(humanColonies.state, human);

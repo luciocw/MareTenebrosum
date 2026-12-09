@@ -1,4 +1,4 @@
-import { resolveEvent, type EventError, type GameMode, ALLY_UPKEEP, formAlliance, giftAlly, buyColony, sellColony, swapColonies, type DealError, proposeTreaty, renounceTreaty, TREATY_RADIUS, treatyPartnerAt } from "@mare/engine";
+import { startEscort, type EscortError, resolveEvent, type EventError, type GameMode, ALLY_UPKEEP, formAlliance, giftAlly, buyColony, sellColony, swapColonies, type DealError, proposeTreaty, renounceTreaty, TREATY_RADIUS, treatyPartnerAt } from "@mare/engine";
 import {
   startExploring,
   type ExploreError,
@@ -190,6 +190,7 @@ export type UiAction =
   | { readonly type: "openEmbassy"; readonly rivalId: string }
   | { readonly type: "proposeTreaty"; readonly rivalId: string }
   | { readonly type: "resolveEvent"; readonly choice: number }
+  | { readonly type: "escort"; readonly targetId: string }
   | { readonly type: "sellColony"; readonly colonyId: string; readonly rivalId: string }
   | { readonly type: "buyColony"; readonly colonyId: string }
   | { readonly type: "swapColonies"; readonly mineId: string; readonly theirsId: string }
@@ -289,6 +290,7 @@ export const initialUiState: UiState = {
 };
 
 type ActionError =
+  | EscortError
   | EventError
   | DealError
   | MoveError
@@ -1154,6 +1156,14 @@ const reduce = (state: UiState, action: UiAction): UiState => {
         game: result.state,
         journal: [{ key: "journal.goldSent", params: { gold: action.gold }, keyParams: { nation: nationKeyOf(game, action.rivalId) } }]
       };
+    }
+
+    case "escort": {
+      if (state.selectedUnitId === null) return state;
+      const unitId = state.selectedUnitId;
+      const result = startEscort(game, unitId, action.targetId);
+      if (!result.ok) return { ...state, journal: journalForError(result.error) };
+      return { ...selectNext({ ...state, journal: [] }, result.state, unitId), journal: [{ key: "journal.escortStarted" }] };
     }
 
     case "resolveEvent": {

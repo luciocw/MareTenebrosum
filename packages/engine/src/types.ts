@@ -139,6 +139,8 @@ export interface Unit {
   readonly exploring: boolean;
   /** Turnos restantes no estaleiro (navio avariado em combate). */
   readonly repair: number;
+  /** Navio de guerra acompanhando outro navio próprio (id do escoltado), ou null. */
+  readonly escort: string | null;
   /** Prática no ofício atual: turnos seguidos colhendo o mesmo bem. */
   readonly practice: Practice | null;
   /** Turnos de serviço cumpridos (condenados e servos ganham a liberdade com o tempo). */
@@ -289,7 +291,7 @@ export type GameEvent =
     };
 
 export interface GameState {
-  readonly version: 23;
+  readonly version: 24;
   /** Continente e época da partida. */
   readonly campaign: CampaignId;
   /** Tiles com estrada (índices do mapa). */
