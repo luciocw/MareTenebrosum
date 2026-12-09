@@ -1,4 +1,5 @@
 import { useTranslate } from "../i18n/i18n.tsx";
+import { useSafeBackdrop } from "./useSafeBackdrop.ts";
 import type { MessageKey } from "../i18n/ptBR.ts";
 import type { ActionGroup, OrderAction } from "./orderActions.ts";
 
@@ -19,8 +20,9 @@ const GROUPS: readonly { readonly group: ActionGroup; readonly label: MessageKey
 /** Folha de ações que sobe do pé da tela: botões grandes, agrupados, fáceis de tocar. */
 export const ActionSheet = ({ title, actions, onClose }: ActionSheetProps) => {
   const t = useTranslate();
+  const closeFromBackdrop = useSafeBackdrop(onClose);
   return (
-    <div className="sheet-backdrop" role="dialog" aria-label={title} onClick={onClose}>
+    <div className="sheet-backdrop" role="dialog" aria-label={title} onClick={closeFromBackdrop}>
       <section className="sheet" onClick={(event) => event.stopPropagation()}>
         <span className="sheet__grip" aria-hidden="true" />
         <h2 className="sheet__title">{title}</h2>

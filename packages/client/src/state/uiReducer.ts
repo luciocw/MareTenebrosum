@@ -147,6 +147,8 @@ export interface UiState {
   readonly pendingMove: Position | null;
   /** Estado antes do último movimento, para desfazer (só se nada novo foi revelado). */
   readonly undo: { readonly game: GameState; readonly unitId: string } | null;
+  /** Tile aberto no cartão de informações (toque longo). */
+  readonly inspect: Position | null;
   /** Rota sendo montada para um navio ou carroça. */
   readonly routeEditor: { readonly unitId: string; readonly stops: readonly RouteStop[] } | null;
   readonly confirmDeclare: boolean;
@@ -169,6 +171,8 @@ export type UiAction =
   | { readonly type: "cancelEndTurn" }
   | { readonly type: "toggleFortify" }
   | { readonly type: "openActions" }
+  | { readonly type: "holdTile"; readonly position: Position }
+  | { readonly type: "closeInspect" }
   | { readonly type: "dragMove"; readonly position: Position }
   | { readonly type: "undoMove" }
   | { readonly type: "closeActions" }
@@ -257,6 +261,7 @@ export const initialUiState: UiState = {
   actionSheetOpen: false,
   pendingMove: null,
   undo: null,
+  inspect: null,
   routeEditor: null,
   confirmDeclare: false,
   outcomeDismissed: false
@@ -665,6 +670,18 @@ const reduce = (state: UiState, action: UiAction): UiState => {
         journal: [{ key: "journal.moveUndone" }]
       };
     }
+
+    case "holdTile": {
+      // Segurar sobre uma unidade própria: seleciona e abre as ordens dela.
+      const own = unitsAt(game, action.position).find(
+        (u) => u.owner === game.currentPlayerId && u.carriedBy === null && u.work === null && u.europe === null
+      );
+      if (own !== undefined) return { ...state, selectedUnitId: own.id, actionSheetOpen: true, inspect: null, journal: [] };
+      return { ...state, inspect: action.position };
+    }
+
+    case "closeInspect":
+      return { ...state, inspect: null };
 
     case "openActions":
       return { ...state, actionSheetOpen: true };

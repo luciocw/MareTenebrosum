@@ -6,6 +6,7 @@ import { loadSeenHints, nextHint, saveSeenHints, type HintId } from "./state/tut
 import { GameMenu } from "./ui/GameMenu.tsx";
 import { KeyboardHelp } from "./ui/KeyboardHelp.tsx";
 import { RouteEditor } from "./ui/RouteEditor.tsx";
+import { TileCard } from "./ui/TileCard.tsx";
 import { PilotHint } from "./ui/PilotHint.tsx";
 import { MapView } from "./map/MapView.tsx";
 import { clearAutosave, loadAutosave, writeAutosave } from "./state/storage.ts";
@@ -100,6 +101,7 @@ export const App = () => {
         dispatch({ type: "closeCouncil" });
         dispatch({ type: "closeKeyboardHelp" });
         dispatch({ type: "closeActions" });
+        dispatch({ type: "closeInspect" });
         dispatch({ type: "closeRouteEditor" });
         dispatch({ type: "cancelEndTurn" });
         setMenuOpen(false);
@@ -173,6 +175,7 @@ export const App = () => {
     ui.europeOpen ||
     ui.keyboardHelpOpen ||
     ui.actionSheetOpen ||
+    ui.inspect !== null ||
     ui.routeEditor !== null ||
     menuOpen ||
     player?.taxDemand != null ||
@@ -190,6 +193,7 @@ export const App = () => {
         zoomRequest={zoomRequest}
         onTileTap={onTileTap}
         onUnitDrag={(position) => dispatch({ type: "dragMove", position })}
+        onTileHold={(position) => dispatch({ type: "holdTile", position })}
       />
       <TopBar
         nation={player?.nation ?? "portugal"}
@@ -223,6 +227,7 @@ export const App = () => {
           dispatch={dispatch}
         />
       )}
+      {ui.inspect !== null && <TileCard game={game} position={ui.inspect} onClose={() => dispatch({ type: "closeInspect" })} />}
       {ui.routeEditor !== null && <RouteEditor game={game} editor={ui.routeEditor} journal={ui.journal} dispatch={dispatch} />}
       {ui.keyboardHelpOpen && <KeyboardHelp onClose={() => dispatch({ type: "closeKeyboardHelp" })} />}
       {hint !== null && <PilotHint hint={hint} onDismiss={() => markHintSeen(hint)} />}
