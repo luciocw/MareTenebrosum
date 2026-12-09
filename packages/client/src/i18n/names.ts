@@ -1,4 +1,4 @@
-import type { EventCardId, RecruitProfile, CampaignId, AttitudeLevel, BuildingKind, BuildingOutput, FatherId, Good, NationId, Terrain, TribeId, UnitKind } from "@mare/engine";
+import { TOOLS_PER_JOB, type EventCardId, type RecruitProfile, type CampaignId, type AttitudeLevel, type BuildingKind, type BuildingOutput, type FatherId, type Good, type NationId, type Terrain, type TribeId, type Unit, type UnitKind } from "@mare/engine";
 import type { MessageKey } from "./ptBR.ts";
 
 /** Chaves de tradução dos nomes do jogo, tipadas para não haver chave inexistente. */
@@ -68,6 +68,20 @@ export const unitNameKey = (campaign: CampaignId, kind: UnitKind): MessageKey =>
   // Em Vinland o navio de guerra é o drakkar.
   if (kind === "frigate" && campaign === "vinland") return "unit.drakkar";
   return UNIT_NAME_KEYS[kind];
+};
+
+/**
+ * Nome de uma unidade como o jogador a reconhece: o ofício do especialista, a origem
+ * (servo, condenado, convertido), o pioneiro que carrega ferramentas ou só o tipo.
+ */
+export const unitTitleKey = (campaign: CampaignId, unit: Pick<Unit, "kind" | "skill" | "origin" | "goods">): MessageKey => {
+  if (unit.kind !== "colonist") return unitNameKey(campaign, unit.kind);
+  if (unit.skill !== null) return SKILL_KEYS[unit.skill];
+  if (unit.origin === "servant") return "title.servant";
+  if (unit.origin === "convict") return "title.convict";
+  if (unit.origin === "convert") return "title.convert";
+  if ((unit.goods.tools ?? 0) >= TOOLS_PER_JOB) return "title.pioneer";
+  return unitNameKey(campaign, unit.kind);
 };
 
 export const TERRAIN_NAME_KEYS: Readonly<Record<Terrain, MessageKey>> = {

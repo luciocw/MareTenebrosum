@@ -462,6 +462,13 @@ export class MapRenderer {
         pips.rect(x, y, 5, 4).rect(x + 1, y + 4, 3, 1).rect(x + 2, y + 5, 1, 1).fill({ color: INK });
         pips.rect(x + 1, y + 1, 3, 2).fill({ color: 0xe9dcbc });
       }
+      // Especialista: uma pequena medalha dourada no canto superior esquerdo.
+      if (unit.kind === "colonist" && unit.skill !== null && !unit.fortified) {
+        const x = unit.position.x * TILE + 1;
+        const y = unit.position.y * TILE + 1;
+        pips.rect(x, y, 5, 5).fill({ color: INK });
+        pips.rect(x + 1, y + 1, 3, 3).fill({ color: 0xd9a530 });
+      }
       this.unitLayer.addChild(pips);
     }
   }
