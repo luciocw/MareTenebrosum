@@ -192,3 +192,14 @@ Comece pela etapa T1. Leia antes `CLAUDE.md`, este arquivo e as seções de comb
 - **Na batalha**: alcance 4, dano alto e estilhaços. É lenta e recarrega devagar. Entra tanto no ataque quanto na defesa.
 - **Quando é derrubada, se perde**: não há colono para voltar.
 - **Fora da batalha**: ataca com força 3 e defende com força 1. Canhão vencido é destruído, e a colônia não cai só por isso.
+
+### T6 — Equilíbrio e guerra do Rei (feito)
+
+- Ajustes por simulação, detalhados em `docs/EQUILIBRIO.md`:
+  - investida da defesa de corpo a corpo;
+  - levante dos colonos com 50% de rebeldia;
+  - a paliçada deixa passar 35% do dano, e o canhão a ignora;
+  - os regulares do Rei não têm mais bônus extra de dano.
+- O computador comanda as ordens do lado que ninguém joga: a salva e a milícia da defesa. As ordens ficam gravadas, e a reprodução é idêntica.
+- A guerra de independência usa as batalhas, através do ataque comum.
+- Novo ajuste no menu: "Batalhas: sempre jogar / só as grandes / sempre automático". O padrão é "só as grandes", que são batalhas com 6 ou mais unidades em campo.

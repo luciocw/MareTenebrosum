@@ -51,6 +51,39 @@ Com `SIM_TABLE=1` o script mostra a tabela partida a partida.
 
 "Sem desfecho" é a guerra que chega ao ano final sem vencedor: a partida termina por tempo e vale a pontuação.
 
+## Batalhas de colônia (T6)
+
+Com as batalhas táticas, o Rei passou a vencer quase sempre: os regulares atiravam de longe e quase não perdiam ninguém. Nas Américas, com 1 soldado por colônia, o resultado foi 0 vitórias, 6 derrotas e 1 sem desfecho.
+
+| Ajuste | Antes | Depois |
+| --- | --- | --- |
+| Defesa de corpo a corpo (milícia, guerreiros) | ficava parada no posto | avança contra atacantes a até 3 casas e sai pelo próprio portão |
+| Colonos depois da declaração | de reserva | com 50% ou mais de rebeldia, lutam desde o início (levante) |
+| Dano que passa pela paliçada | 50% | 35%; o canhão ignora a paliçada |
+| Bônus de dano dos regulares do Rei | +25% | nenhum, porque o regular já é tropa melhor |
+| Defesa automática | sem habilidades | dá a salva quando metade dos atiradores tem alvo e chama a milícia quando está em desvantagem |
+
+Batalhas isoladas (`npm run battles -w @mare/engine`, 100 seeds):
+
+| Cenário | O ataque vence |
+| --- | --- |
+| 3 contra 2 sem paliçada | 50% |
+| 6 contra 2 com paliçada | 53% |
+| 3 soldados + 1 canhão contra 2 com paliçada | 27% |
+| 3 soldados + 2 canhões contra 2 com paliçada | 96% |
+| Rei: 6 regulares contra 3 | 6% |
+
+Guerra de independência (8 partidas):
+
+| Campanha | Soldados por colônia | Vitórias / derrotas / sem desfecho |
+| --- | --- | --- |
+| Américas | 1 | 0 / 4 / 3 |
+| Américas | 2 | 2 / 2 / 3 |
+| Vinland | 1 | 0 / 4 / 1 |
+| Oceania | 1 | 0 / 2 / 1 |
+
+Com batalhas, o número de soldados pesa mais: quem prepara 2 ou mais por colônia tem uma guerra equilibrada. Para tomar uma colônia com paliçada, é preciso trazer artilharia. A Oceania chegando pouco a 50% de rebeldes já acontecia antes das batalhas.
+
 ## Próximo passo
 
 Comparar com as partidas reais do Lucio (ano, colônias, se declarou e como terminou) e, se a independência ainda sair tarde para quem joga de verdade, baixar de novo os sinos por rebelde ou o custo dos personagens (`fatherCost`).
