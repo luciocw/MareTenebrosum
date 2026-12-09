@@ -6,6 +6,11 @@ export const en: Readonly<Record<MessageKey, string>> = {
 
   "newGame.prompt": "Which crown funds the voyage?",
   "newGame.start": "Set sail",
+  "newGame.savedTitle": "Voyage in progress",
+  "newGame.orNew": "Or start a new voyage",
+  "newGame.keepSaved": "Keep the saved one",
+  "newGame.confirmNew": "Yes, start over",
+  "newGame.overwriteWarning": "Starting another game erases the voyage saved on this device.",
   "newGame.resume": "Resume voyage",
 
   "nation.portugal": "Portugal",

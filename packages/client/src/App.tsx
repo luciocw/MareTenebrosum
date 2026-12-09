@@ -151,7 +151,7 @@ export const App = () => {
   if (ui.game === null) {
     return (
       <NewGameScreen
-        canResume={savedGame !== null}
+        saved={savedGame}
         onResume={() => {
           if (savedGame !== null) dispatch({ type: "loadGame", game: savedGame });
         }}
