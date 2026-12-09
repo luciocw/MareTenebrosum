@@ -1,4 +1,4 @@
-import type { CampaignId, AttitudeLevel, BuildingKind, BuildingOutput, FatherId, Good, NationId, Terrain, TribeId, UnitKind } from "@mare/engine";
+import type { RecruitProfile, CampaignId, AttitudeLevel, BuildingKind, BuildingOutput, FatherId, Good, NationId, Terrain, TribeId, UnitKind } from "@mare/engine";
 import type { MessageKey } from "./ptBR.ts";
 
 /** Chaves de tradução dos nomes do jogo, tipadas para não haver chave inexistente. */
@@ -18,7 +18,8 @@ export const GOOD_NAME_KEYS: Readonly<Record<BuildingOutput, MessageKey>> = {
   tools: "good.tools",
   muskets: "good.muskets",
   hammers: "good.hammers",
-  bells: "good.bells"
+  bells: "good.bells",
+  crosses: "good.crosses"
 };
 
 /** Nome de cada prédio por nível (índice = nível − 1). */
@@ -34,7 +35,8 @@ const BUILDING_NAME_KEYS: Readonly<Record<BuildingKind, readonly MessageKey[]>> 
   docks: ["building.docks.1"],
   warehouse: ["building.warehouse.1", "building.warehouse.2"],
   stockade: ["building.stockade.1"],
-  printingPress: ["building.printingPress.1"]
+  printingPress: ["building.printingPress.1"],
+  church: ["building.church.1", "building.church.2"]
 };
 
 export const buildingNameKey = (kind: BuildingKind, level: number): MessageKey => {
@@ -159,4 +161,19 @@ export const CAMPAIGN_KEYS: Readonly<Record<CampaignId, { readonly name: Message
   americas: { name: "campaign.americas", era: "campaign.americas.era", text: "campaign.americas.text" },
   vinland: { name: "campaign.vinland", era: "campaign.vinland.era", text: "campaign.vinland.text" },
   oceania: { name: "campaign.oceania", era: "campaign.oceania.era", text: "campaign.oceania.text" }
+};
+
+export const RECRUIT_KEYS: Readonly<Record<RecruitProfile, { readonly name: MessageKey; readonly note: MessageKey }>> = {
+  colonist: { name: "recruit.colonist", note: "recruit.colonist.note" },
+  servant: { name: "recruit.servant", note: "recruit.servant.note" },
+  convict: { name: "recruit.convict", note: "recruit.convict.note" },
+  farmer: { name: "recruit.farmer", note: "recruit.farmer.note" },
+  fisherman: { name: "recruit.fisherman", note: "recruit.fisherman.note" },
+  lumberjack: { name: "recruit.lumberjack", note: "recruit.lumberjack.note" },
+  miner: { name: "recruit.miner", note: "recruit.miner.note" },
+  trapper: { name: "recruit.trapper", note: "recruit.trapper.note" },
+  tobaccoPlanter: { name: "recruit.tobaccoPlanter", note: "recruit.tobaccoPlanter.note" },
+  cottonPlanter: { name: "recruit.cottonPlanter", note: "recruit.cottonPlanter.note" },
+  sugarPlanter: { name: "recruit.sugarPlanter", note: "recruit.sugarPlanter.note" },
+  pioneer: { name: "recruit.pioneer", note: "recruit.pioneer.note" }
 };

@@ -37,7 +37,7 @@ Um colono com 20 ferramentas vira **pioneiro** e trabalha alguns turnos num tile
 - **Derrubar mata (L):** a floresta vira planície ou campina e rende uma carga de madeira para a colônia mais próxima.
 - **Pioneiro especialista**, aprendido com nativos ou contratado na Europa: trabalha duas vezes mais rápido.
 
-## 3. Mais gente chegando
+## 3. Mais gente chegando ✅ (exceto convertidos, que vêm com as missões)
 
 - **Docas mais cheias:** 6 a 8 candidatos variados (pescador, lenhador, mineiro, agricultor, carpinteiro, pastor, servo contratado, criminoso, pioneiro), renovados a cada viagem.
 - **Preços diferentes:** servos contratados e condenados são baratos, mas rendem menos em oficinas; especialistas custam mais.

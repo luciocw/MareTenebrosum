@@ -2,6 +2,7 @@
  * A metrópole: viagens de ida e volta, compra e venda no mercado,
  * impostos do Rei e recrutamento de gente e navios.
  */
+import { drawRecruit, immigrationCost, RECRUIT_INFO, recruitCost, STARTING_POOL, type RecruitProfile } from "./immigration.ts";
 import { changeShipGoods, roomFor } from "./cargo.ts";
 import { amountOf, goodAmount, type Good } from "./economy.ts";
 import { findPlayer } from "./fog.ts";
@@ -26,7 +27,8 @@ export const MAX_TAX_RATE = 70;
 export const BOYCOTT_FINE_UNITS = 200;
 
 /** Unidades à venda na Europa (o colono usa o preço de recrutamento, que sobe). */
-export const PURCHASABLE: readonly UnitKind[] = ["colonist", "soldier", "scout", "caravel"];
+/** Unidades de preço fixo. Colonos vêm das docas (ver purchaseRecruit). */
+export const PURCHASABLE: readonly UnitKind[] = ["soldier", "scout", "caravel"];
 export const FIXED_PRICES: Readonly<Partial<Record<UnitKind, number>>> = { soldier: 1500, scout: 1200, caravel: 2000 };
 
 export type EuropeError =
@@ -61,6 +63,9 @@ export const newPlayer = (id: PlayerId, player: Pick<Player, "nation" | "explore
   tradeVolume: 0,
   nextTaxReview: TAX_REVIEW_STEP,
   recruitPrice: FIRST_RECRUIT_PRICE,
+  recruitPool: STARTING_POOL,
+  crosses: 0,
+  immigrantsArrived: 0,
   crown: false,
   fathers: [],
   fatherCandidates: [],
@@ -276,6 +281,69 @@ export const purchaseUnit = (state: GameState, kind: UnitKind): EuropeResult => 
     europe: { status: "docked", turnsLeft: 0, returnTo }
   });
   return { ok: true, state: added.state };
+};
+
+/** Põe um imigrante no cais europeu, com o ofício e as ferramentas do seu perfil. */
+const landImmigrant = (state: GameState, playerId: PlayerId, profile: RecruitProfile): GameState => {
+  const info = RECRUIT_INFO[profile];
+  const returnTo = startingSeaPosition(state.map);
+  const added = addUnit(state, {
+    kind: "colonist",
+    owner: playerId,
+    position: returnTo,
+    europe: { status: "docked", turnsLeft: 0, returnTo },
+    origin: info.origin
+  });
+  return replaceUnit(added.state, added.unitId, (u) => ({
+    ...u,
+    skill: info.skill,
+    goods: info.tools > 0 ? { tools: info.tools } : u.goods
+  }));
+};
+
+/** Troca o candidato de uma vaga das docas por um novo, sorteado. */
+const refillPool = (state: GameState, player: Player, slot: number): readonly RecruitProfile[] =>
+  player.recruitPool.map((profile, i) =>
+    i === slot ? drawRecruit(state.seed, state.turn, state.nextUnitId, slot, player.immigrantsArrived) : profile
+  );
+
+/** Contrata o candidato de uma vaga das docas. */
+export const purchaseRecruit = (state: GameState, slot: number): EuropeResult => {
+  const player = currentPlayer(state);
+  if (player === null) return fail("not-your-unit");
+  if (player.independence === "declared") return fail("independent");
+  const profile = player.recruitPool[slot];
+  if (profile === undefined) return fail("unit-not-found");
+  const price = recruitCost(player.recruitPrice, profile);
+  if (player.gold < price) return fail("not-enough-gold");
+  const pool = refillPool(state, player, slot);
+  const paid = updatePlayer(state, player.id, (p) => ({
+    ...p,
+    gold: p.gold - price,
+    recruitPrice: p.recruitPrice + RECRUIT_PRICE_STEP,
+    recruitPool: pool
+  }));
+  return { ok: true, state: landImmigrant(paid, player.id, profile) };
+};
+
+/** Fim de turno: as cruzes se acumulam e, ao bater a meta, o primeiro da fila vem de graça. */
+export const progressImmigration = (state: GameState, playerId: PlayerId, crosses: number): { state: GameState; events: GameEvent[] } => {
+  const player = state.players.find((p) => p.id === playerId);
+  if (player === undefined || player.independence === "declared") return { state, events: [] };
+  const total = player.crosses + crosses;
+  const cost = immigrationCost(player.immigrantsArrived);
+  const first = player.recruitPool[0];
+  if (total < cost || first === undefined) {
+    return { state: updatePlayer(state, playerId, (p) => ({ ...p, crosses: total })), events: [] };
+  }
+  const pool = refillPool(state, player, 0);
+  const updated = updatePlayer(state, playerId, (p) => ({
+    ...p,
+    crosses: total - cost,
+    immigrantsArrived: p.immigrantsArrived + 1,
+    recruitPool: pool
+  }));
+  return { state: landImmigrant(updated, playerId, first), events: [{ kind: "immigrantArrived", playerId, profile: first }] };
 };
 
 /** No cais europeu, uma unidade de terra sobe num navio atracado. */

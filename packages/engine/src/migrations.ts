@@ -30,8 +30,32 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     units: Array.isArray(save["units"])
       ? save["units"].map((unit: unknown) => (typeof unit === "object" && unit !== null ? { ...unit, task: null } : unit))
       : save["units"]
+  }),
+  // v10: imigração. Docas variadas, todos os colonos livres e uma capela em cada colônia.
+  9: (save) => ({
+    ...save,
+    units: mapObjects(save["units"], (unit) => ({ ...unit, origin: "free" })),
+    players: mapObjects(save["players"], (player) => ({
+      ...player,
+      recruitPool: ["colonist", "servant", "farmer", "convict", "lumberjack", "pioneer"],
+      crosses: 0,
+      immigrantsArrived: 0
+    })),
+    colonies: mapObjects(save["colonies"], (colony) => ({
+      ...colony,
+      buildings: { ...(isRecord(colony["buildings"]) ? colony["buildings"] : {}), church: 1 }
+    }))
   })
 };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Aplica uma transformação a cada objeto de uma lista do save (o resto passa intacto). */
+function mapObjects(list: unknown, update: (item: Record<string, unknown>) => Record<string, unknown>): unknown {
+  return Array.isArray(list) ? list.map((item: unknown) => (isRecord(item) ? update(item) : item)) : list;
+}
 
 /** Primeira versão de save que ainda conseguimos abrir. */
 export const OLDEST_SUPPORTED_VERSION = 6;

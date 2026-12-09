@@ -2,7 +2,7 @@ import { hasEffect } from "./fathers.ts";
 import { samePosition } from "./map.ts";
 import { amountOf, GOODS } from "./economy.ts";
 import { MOVE_STEP, UNIT_INFO, type UnitKind } from "./rules.ts";
-import type { GameState, PlayerId, Position, Unit, Voyage } from "./types.ts";
+import type { GameState, PlayerId, Position, Unit, Voyage, UnitOrigin } from "./types.ts";
 
 /** Quanto de um bem cabe num espaço de porão. */
 export const CARGO_SLOT_SIZE = 100;
@@ -55,6 +55,7 @@ export interface NewUnit {
   readonly owner: PlayerId;
   readonly position: Position;
   readonly carriedBy?: string;
+  readonly origin?: UnitOrigin;
   readonly europe?: Voyage;
 }
 
@@ -74,7 +75,8 @@ export const addUnit = (state: GameState, spec: NewUnit): { state: GameState; un
     goods: {},
     skill: null,
     fortified: false,
-    task: null
+    task: null,
+    origin: spec.origin ?? "free"
   };
   const withMoves: Unit = { ...unit, movesLeft: maxMoves(state, unit) };
   return {

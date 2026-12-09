@@ -63,6 +63,10 @@ const ICONS: Readonly<Record<BuildingOutput, { readonly rows: readonly string[];
     rows: [".gggg...", ".ggggg..", ".gggg...", "...b....", "...b....", "...b....", "...b....", "...b...."],
     palette: { g: "#6e5d4b", b: "#9a7048" }
   },
+  crosses: {
+    rows: ["...KK...", "...KK...", ".KKKKKK.", ".KKKKKK.", "...KK...", "...KK...", "...KK...", "...KK..."],
+    palette: { K: "#7a5a2e" }
+  },
   bells: {
     rows: ["...KK...", "..yyyy..", "..yYyy..", ".yYyyyy.", ".yYyyyy.", "yyyyyyyy", "...KK...", "........"],
     palette: { y: "#b8892f", Y: "#e2bd5a", K: "#5c4a37" }

@@ -1470,3 +1470,34 @@ kbd {
   gap: 0.35rem;
   margin: 0 0 0.6rem;
 }
+
+/* Docas da Europa: candidatos à travessia */
+.docks__title {
+  margin: 0.8rem 0 0.3rem;
+  font-variant: small-caps;
+  font-weight: normal;
+}
+
+.recruit {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 1fr auto;
+  text-align: left;
+}
+
+.recruit__name {
+  grid-column: 1;
+}
+
+.recruit__note {
+  grid-column: 1;
+  font-size: 0.85rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.recruit .project__cost {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+}

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { BUILDINGS, GOODS } from "./economy.ts";
 import { CAMPAIGNS } from "./campaigns.ts";
 import { FATHERS } from "./fathers.ts";
+import { RECRUIT_PROFILES } from "./immigration.ts";
 import { TRIBES } from "./natives.ts";
 import { NATIONS, TERRAINS, UNIT_KINDS } from "./rules.ts";
 import { migrateSave } from "./migrations.ts";
@@ -17,8 +18,9 @@ import type { GameState } from "./types.ts";
  * v7: campanhas (Américas, Vinland, Oceania).
  * v8: unidades fortificadas.
  * v9: pioneiros (estradas, campos arados, tarefas).
+ * v10: imigração (docas variadas, origem dos colonos, cruzes, igreja).
  */
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 const positionSchema = z.object({ x: z.number().int(), y: z.number().int() });
 const amountsSchema = z.record(z.enum(GOODS), z.number().int());
@@ -33,6 +35,7 @@ const eventSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("colonyGrew"), colonyId: z.string(), unitId: z.string() }),
   z.object({ kind: z.literal("colonistStarved"), colonyId: z.string() }),
   z.object({ kind: z.literal("buildingCompleted"), colonyId: z.string(), building: z.enum(BUILDINGS), level: z.number().int() }),
+  z.object({ kind: z.literal("immigrantArrived"), playerId: z.string(), profile: z.enum(RECRUIT_PROFILES) }),
   z.object({
     kind: z.literal("improvementDone"),
     unitId: z.string(),
@@ -95,6 +98,9 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
       tradeVolume: z.number().int().min(0),
       nextTaxReview: z.number().int(),
       recruitPrice: z.number().int().positive(),
+      recruitPool: z.array(z.enum(RECRUIT_PROFILES)),
+      crosses: z.number().min(0),
+      immigrantsArrived: z.number().int().min(0),
       crown: z.boolean(),
       fathers: z.array(z.enum(FATHERS)),
       fatherCandidates: z.array(z.enum(FATHERS)),
@@ -126,6 +132,7 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
       goods: amountsSchema,
       skill: z.enum(GOODS).nullable(),
       fortified: z.boolean(),
+      origin: z.enum(["free", "servant", "convict"]),
       task: z.object({ kind: z.enum(["road", "plow", "clear"]), turnsLeft: z.number().int().min(0) }).nullable()
     })
   ),
