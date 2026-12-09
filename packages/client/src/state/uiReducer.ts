@@ -129,6 +129,8 @@ export interface CameraFocus {
   readonly id: number;
 }
 
+export type ColonyTab = "lands" | "workshops" | "storage" | "construction";
+
 export interface UiState {
   readonly game: GameState | null;
   readonly selectedUnitId: string | null;
@@ -138,6 +140,8 @@ export interface UiState {
   readonly openColonyId: string | null;
   /** Colono escolhido na tela da colônia, esperando um destino. */
   readonly colonyPickId: string | null;
+  /** Aba com que a tela da colônia abre (as pendências do turno apontam a certa). */
+  readonly colonyTab: ColonyTab;
   readonly europeOpen: boolean;
   /** Navio escolhido no cais europeu para comprar e vender. */
   readonly europeShipId: string | null;
@@ -235,7 +239,7 @@ export type UiAction =
   | { readonly type: "foundColony" }
   | { readonly type: "unload"; readonly unitId: string }
   | { readonly type: "board"; readonly unitId: string; readonly shipId: string }
-  | { readonly type: "openColony"; readonly colonyId: string }
+  | { readonly type: "openColony"; readonly colonyId: string; readonly tab?: ColonyTab }
   | { readonly type: "closeColony" }
   | { readonly type: "pickColonist"; readonly unitId: string | null }
   | { readonly type: "workTile"; readonly position: Position }
@@ -249,7 +253,7 @@ export type UiAction =
   | { readonly type: "loadGoods"; readonly shipId: string; readonly good: Good; readonly amount: number }
   | { readonly type: "unloadGoods"; readonly shipId: string; readonly good: Good; readonly amount: number }
   | { readonly type: "sailToEurope" }
-  | { readonly type: "openEurope" }
+  | { readonly type: "openEurope"; readonly shipId?: string }
   | { readonly type: "closeEurope" }
   | { readonly type: "chooseEuropeShip"; readonly shipId: string }
   | { readonly type: "sell"; readonly good: Good; readonly amount: number }
@@ -294,6 +298,7 @@ export const initialUiState: UiState = {
   focus: null,
   openColonyId: null,
   colonyPickId: null,
+  colonyTab: "lands",
   europeOpen: false,
   europeShipId: null,
   openSettlementId: null,
@@ -612,7 +617,7 @@ const tapTile = (state: UiState, game: GameState, position: Position): UiState =
 
   // Colônia própria: abre a tela se não há unidade a caminho dela.
   if (ownColony !== null && (selected === null || samePosition(selected.position, position))) {
-    return { ...state, openColonyId: ownColony.id, colonyPickId: null, journal: [] };
+    return { ...state, openColonyId: ownColony.id, colonyPickId: null, colonyTab: "lands", journal: [] };
   }
 
   // Tocar na própria unidade selecionada: nada a fazer.
@@ -941,6 +946,7 @@ const reduce = (state: UiState, action: UiAction): UiState => {
           ...(partner === null ? [] : [{ key: "journal.treatyBroken" as const, keyParams: { nation: nationKeyOf(game, partner) } }])
         ],
         openColonyId: colony?.id ?? null,
+        colonyTab: "lands",
         colonyPickId: null
       };
     }
@@ -952,7 +958,7 @@ const reduce = (state: UiState, action: UiAction): UiState => {
       return colonyAction(state, boardShip(game, action.unitId, action.shipId));
 
     case "openColony":
-      return { ...state, openColonyId: action.colonyId, colonyPickId: null, journal: [] };
+      return { ...state, openColonyId: action.colonyId, colonyPickId: null, colonyTab: action.tab ?? "lands", journal: [] };
 
     case "closeColony":
       return { ...state, openColonyId: null, colonyPickId: null };
@@ -1026,7 +1032,7 @@ const reduce = (state: UiState, action: UiAction): UiState => {
 
     case "openEurope": {
       const docked = game.units.find((u) => u.owner === game.currentPlayerId && u.europe?.status === "docked" && UNIT_INFO[u.kind].domain === "sea");
-      return { ...state, europeOpen: true, openColonyId: null, europeShipId: state.europeShipId ?? docked?.id ?? null, journal: [] };
+      return { ...state, europeOpen: true, openColonyId: null, europeShipId: action.shipId ?? state.europeShipId ?? docked?.id ?? null, journal: [] };
     }
 
     case "closeEurope":

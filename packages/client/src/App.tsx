@@ -21,6 +21,7 @@ import { KingLetter } from "./ui/KingLetter.tsx";
 import { RivalLetter } from "./ui/RivalLetter.tsx";
 import { EventLetter } from "./ui/EventLetter.tsx";
 import { CrownBanner, CrownLetter } from "./ui/CrownLetter.tsx";
+import { TurnAgenda } from "./ui/TurnAgenda.tsx";
 import { FirstSteps } from "./ui/FirstSteps.tsx";
 import { HandoffScreen } from "./ui/HandoffScreen.tsx";
 import { SettlementDialog } from "./ui/SettlementDialog.tsx";
@@ -269,7 +270,7 @@ export const App = () => {
         canUndo={ui.undo !== null}
         dispatch={dispatch}
       />
-      {openColony !== null && <ColonyScreen game={game} colony={openColony} pickId={ui.colonyPickId} journal={ui.journal} dispatch={dispatch} />}
+      {openColony !== null && <ColonyScreen key={`${openColony.id}:${ui.colonyTab}`} game={game} colony={openColony} pickId={ui.colonyPickId} initialTab={ui.colonyTab} journal={ui.journal} dispatch={dispatch} />}
       {openSettlement !== null && (
         <SettlementDialog
           game={game}
@@ -389,6 +390,7 @@ export const App = () => {
           />
         ))}
       {!screenOpen && pending === null && hint === null && <FirstSteps game={game} resetToken={stepsReset} />}
+      {!screenOpen && pending === null && hint === null && <TurnAgenda game={game} dispatch={dispatch} />}
       {player?.taxDemand == null && player?.rivalDemand == null && player?.pendingEvent != null && (
         <EventLetter game={game} event={player.pendingEvent} gold={player.gold} dispatch={dispatch} />
       )}
