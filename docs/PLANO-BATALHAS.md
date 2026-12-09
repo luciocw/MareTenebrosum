@@ -120,9 +120,13 @@ O tamanho total fica parecido com seis PRs da série B (combate naval, corsário
 | Muito desenho novo | Reaproveitar os sprites das unidades; acrescentar só fumaça de mosquete, flechas e muros |
 | Tom em batalhas com povos nativos | Sem sangue; ataques do jogador a aldeias continuam instantâneos (sugestão), e as aldeias atacando colônias usam a batalha |
 
-## 9. Perguntas para o Lucio
+## 9. Decisões do Lucio (9/12/2026)
 
-1. Habilidades durante a batalha (estilo "posicionar e assistir, com duas habilidades") ou só assistir?
-2. Os ataques do jogador a **aldeias** também viram batalha, ou ficam instantâneos?
-3. Entra a **artilharia** como unidade nova?
-4. Qual deve ser o padrão do ajuste "Batalhas": sempre jogar ou só as grandes?
+1. **Habilidades durante a batalha:** a explicar e confirmar. A sugestão é "assistir com duas habilidades". Isso só afeta a etapa T5; T1 a T4 valem para as duas opções.
+2. **Ataques do jogador a aldeias:** continuam **instantâneos**.
+3. **Artilharia:** **entra** como unidade nova (etapa T5).
+4. **Ajuste "Batalhas":** começa em **"só as grandes"**.
+
+## 10. Como seguir com o Claude Code
+
+Comece pela etapa T1. Leia antes `CLAUDE.md`, este arquivo e as seções de combate do `docs/GDD.md`. Mantenha o fluxo das versões anteriores: uma branch por etapa (`feat/t1-simulacao-de-batalha`, …), testes no motor, PR para `main`.
