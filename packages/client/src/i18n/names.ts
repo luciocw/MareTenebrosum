@@ -49,7 +49,8 @@ export const UNIT_NAME_KEYS: Readonly<Record<UnitKind, MessageKey>> = {
   soldier: "unit.soldier",
   scout: "unit.scout",
   caravel: "unit.caravel",
-  wagon: "unit.wagon"
+  wagon: "unit.wagon",
+  frigate: "unit.frigate"
 };
 
 /** O navio muda de nome conforme a época: knörr dos nórdicos, caravela, brigue do século XIX. */
@@ -59,8 +60,12 @@ const SHIP_NAME_KEYS: Readonly<Record<CampaignId, MessageKey>> = {
   oceania: "unit.brig"
 };
 
-export const unitNameKey = (campaign: CampaignId, kind: UnitKind): MessageKey =>
-  kind === "caravel" ? SHIP_NAME_KEYS[campaign] : UNIT_NAME_KEYS[kind];
+export const unitNameKey = (campaign: CampaignId, kind: UnitKind): MessageKey => {
+  if (kind === "caravel") return SHIP_NAME_KEYS[campaign];
+  // Em Vinland o navio de guerra é o drakkar.
+  if (kind === "frigate" && campaign === "vinland") return "unit.drakkar";
+  return UNIT_NAME_KEYS[kind];
+};
 
 export const TERRAIN_NAME_KEYS: Readonly<Record<Terrain, MessageKey>> = {
   ocean: "terrain.ocean",

@@ -295,6 +295,18 @@ const journalForError = (error: ActionError): JournalEntry[] => [{ key: `journal
 
 const focusOn = (state: UiState, position: Position): CameraFocus => ({ position, id: (state.focus?.id ?? 0) + 1 });
 
+/** Linha do diário para uma batalha naval, do ponto de vista do jogador. */
+const navalEntry = (
+  won: boolean,
+  sunk: boolean,
+  plunder: number,
+  keyParams: Readonly<Record<string, MessageKey>>,
+  defending = false
+): JournalEntry => {
+  if (won) return { key: defending ? "journal.navalRepelled" : sunk ? "journal.navalSank" : "journal.navalDamaged", params: { plunder }, keyParams };
+  return { key: sunk ? "journal.navalLostSunk" : "journal.navalLostDamaged", params: { plunder }, keyParams };
+};
+
 /** Traduz um evento do motor numa linha do diário de bordo. */
 const journalForEvent = (game: GameState, event: GameEvent): JournalEntry => {
   if (event.kind === "fatherJoined") return { key: "journal.fatherJoined", keyParams: { father: FATHER_KEYS[event.father].name } };
@@ -317,6 +329,13 @@ const journalForEvent = (game: GameState, event: GameEvent): JournalEntry => {
     return { key: "journal.warDeclared", keyParams: { nation: nationKeyOf(game, event.by), target: nationKeyOf(game, event.against) } };
   }
   if (event.kind === "peaceSigned") return { key: "journal.peaceSigned", keyParams: { nation: nationKeyOf(game, event.with) } };
+  if (event.kind === "navalBattle") {
+    const human = game.currentPlayerId;
+    const keyParams = { nation: nationKeyOf(game, event.attacker === human ? event.defender : event.attacker) };
+    if (event.attacker === human) return navalEntry(event.attackerWon, event.sunk, event.plunder, keyParams);
+    // Atacados por eles: perder é ter o navio afundado ou avariado.
+    return navalEntry(!event.attackerWon, event.sunk, event.plunder, keyParams, true);
+  }
   if (event.kind === "attacked") {
     const human = game.currentPlayerId;
     const rival = event.attacker === human ? event.defender : event.attacker;
@@ -456,7 +475,9 @@ const tapTile = (state: UiState, game: GameState, position: Position): UiState =
     const outcome = result.outcome;
     const keyParams = { nation: nationKeyOf(game, outcome.defenderOwner) };
     const entry: JournalEntry =
-      outcome.kind === "won" && outcome.captured !== null
+      outcome.naval !== undefined
+        ? navalEntry(outcome.kind === "won", outcome.naval.sunk, outcome.naval.plunder, keyParams)
+        : outcome.kind === "won" && outcome.captured !== null
         ? { key: "journal.colonyConquered", params: { colony: findColony(result.state, outcome.captured)?.name ?? "" } }
         : { key: outcome.kind === "won" ? "journal.attackWon" : "journal.attackLost", keyParams };
     return { ...afterAction(state, result.state, selected.id), journal: [entry] };

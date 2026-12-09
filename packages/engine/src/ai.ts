@@ -16,8 +16,8 @@ import {
 } from "./colony.ts";
 import { atWar } from "./diplomacy.ts";
 import { addAmounts, amountOf, defaultTileGood, GOODS, goodAmount, tileYield, type BuildingKind } from "./economy.ts";
-import { updatePlayer, RECRUIT_PRICE_STEP } from "./europe.ts";
-import { chebyshevDistance, inBounds, isWaterAt, neighbors, positionOf, samePosition, terrainAt, tileIndex } from "./map.ts";
+import { FIXED_PRICES, updatePlayer, RECRUIT_PRICE_STEP } from "./europe.ts";
+import { chebyshevDistance, inBounds, isAdjacent, isWaterAt, neighbors, positionOf, samePosition, terrainAt, tileIndex } from "./map.ts";
 import { isExplored } from "./fog.ts";
 import { bidPrice } from "./market.ts";
 import { boardShip, isForeignOccupied, moveAlongPath, moveUnit } from "./movement.ts";
@@ -50,6 +50,10 @@ const AI_SITE_SPACING = 4;
 const AI_FIRST_COLONY_DEADLINE = 6;
 /** Até quantos passos a pé um colono procura lugar antes de pedir o navio. */
 const AI_SEARCH_RADIUS = 8;
+/** Até onde a fragata da IA vai atrás de um navio inimigo. */
+const AI_HUNT_RANGE = 8;
+/** Ouro mínimo para a IA comprar uma fragata em guerra. */
+const AI_FRIGATE_GOLD = 6000;
 
 /** Lugar bom e livre para uma colônia nova, longe das que já existem. */
 const freshSite = (state: GameState, owner: PlayerId, position: Position): boolean =>
@@ -355,6 +359,50 @@ const recruit = (state: GameState, playerId: PlayerId): GameState => {
   return addUnit(paid, { kind: "colonist", owner: playerId, position: colony.position }).state;
 };
 
+/** Fragata da IA: caça navios de quem está em guerra com ela. */
+const runWarship = (state: GameState, ship: Unit, events: GameEvent[]): GameState => {
+  const prey = state.units
+    .filter(
+      (u) =>
+        UNIT_INFO[u.kind].domain === "sea" &&
+        u.europe === null &&
+        u.carriedBy === null &&
+        atWar(state, ship.owner, u.owner) &&
+        chebyshevDistance(u.position, ship.position) <= AI_HUNT_RANGE
+    )
+    .sort((a, b) => chebyshevDistance(a.position, ship.position) - chebyshevDistance(b.position, ship.position))[0];
+  if (prey === undefined) return state;
+  let current = state;
+  if (!isAdjacent(ship.position, prey.position)) {
+    const approach = neighbors(current.map, prey.position)
+      .filter((p) => isWaterAt(current.map, p) && !isForeignOccupied(current, ship.owner, p))
+      .sort((a, b) => chebyshevDistance(a, ship.position) - chebyshevDistance(b, ship.position))[0];
+    if (approach === undefined) return state;
+    const sailed = moveAlongPath(current, ship.id, approach);
+    if (!sailed.ok) return state;
+    current = sailed.state;
+  }
+  const live = findUnit(current, ship.id);
+  if (live === null || live.movesLeft <= 0 || !isAdjacent(live.position, prey.position)) return current;
+  const fought = attack(current, ship.id, prey.position);
+  if (!fought.ok) return current;
+  events.push(combatEvent(ship.owner, fought.outcome));
+  return fought.state;
+};
+
+/** Em guerra e com ouro sobrando, a IA compra uma fragata (uma por vez). */
+const buyWarship = (state: GameState, playerId: PlayerId): GameState => {
+  const player = state.players.find((p) => p.id === playerId);
+  if (player === undefined || player.gold < AI_FRIGATE_GOLD) return state;
+  const atWarWithSomeone = state.players.some((p) => atWar(state, playerId, p.id));
+  const hasOne = state.units.some((u) => u.owner === playerId && u.kind === "frigate");
+  const port = state.colonies.find((c) => c.owner === playerId && neighbors(state.map, c.position).some((p) => isWaterAt(state.map, p)));
+  if (!atWarWithSomeone || hasOne || port === undefined) return state;
+  const price = FIXED_PRICES.frigate ?? AI_FRIGATE_GOLD;
+  const paid = updatePlayer(state, playerId, (p) => ({ ...p, gold: p.gold - price }));
+  return addUnit(paid, { kind: "frigate", owner: playerId, position: port.position }).state;
+};
+
 /** Um turno completo da IA. O estado chega com currentPlayerId = a nação da IA. */
 export const runAiTurn = (state: GameState): { state: GameState; events: GameEvent[] } => {
   const playerId = state.currentPlayerId;
@@ -362,7 +410,9 @@ export const runAiTurn = (state: GameState): { state: GameState; events: GameEve
   let current = state;
   const mine = (): Unit[] => current.units.filter((u) => u.owner === playerId && u.europe === null && u.work === null);
 
-  for (const ship of mine().filter((u) => UNIT_INFO[u.kind].domain === "sea")) current = runShip(current, ship);
+  for (const ship of mine().filter((u) => UNIT_INFO[u.kind].domain === "sea")) {
+    current = ship.kind === "frigate" ? runWarship(current, ship, events) : runShip(current, ship);
+  }
   for (const unit of mine().filter((u) => u.carriedBy === null && u.kind === "colonist")) {
     const live = findUnit(current, unit.id);
     if (live !== null && live.movesLeft > 0) current = runSettler(current, live);
@@ -372,5 +422,5 @@ export const runAiTurn = (state: GameState): { state: GameState; events: GameEve
     if (live !== null && live.movesLeft > 0) current = runWarrior(current, live, events);
   }
   current = runColoniesAi(current, playerId);
-  return { state: recruit(current, playerId), events };
+  return { state: buyWarship(recruit(current, playerId), playerId), events };
 };

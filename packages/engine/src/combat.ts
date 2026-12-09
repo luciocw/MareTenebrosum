@@ -11,18 +11,26 @@ import { hashToUnit } from "./rng.ts";
 import { UNIT_INFO, type UnitKind, hasNationBonus } from "./rules.ts";
 import type { Colony, GameEvent, GameState, Position, Unit } from "./types.ts";
 import { findUnit, replaceUnit } from "./units.ts";
+import { navalAttack, type NavalOutcome } from "./naval.ts";
 
 export const ATTACK_STRENGTH: Readonly<Partial<Record<UnitKind, number>>> = { soldier: 2 };
 /** Unidade fortificada defende 50% melhor. */
 export const FORTIFY_BONUS = 1.5;
 
-export const DEFENSE_STRENGTH: Readonly<Record<UnitKind, number>> = { soldier: 2, colonist: 1, scout: 1, caravel: 1, wagon: 1 };
+export const DEFENSE_STRENGTH: Readonly<Record<UnitKind, number>> = { soldier: 2, colonist: 1, scout: 1, caravel: 1, wagon: 1, frigate: 1 };
 
 export type CombatError = "unit-not-found" | "not-your-unit" | "cannot-attack" | "no-moves-left" | "not-adjacent" | "no-target" | "not-at-war";
 
 export type CombatOutcome =
-  | { readonly kind: "won"; readonly defender: UnitKind; readonly defenderOwner: string; readonly captured: string | null; readonly colonyId: string | null }
-  | { readonly kind: "lost"; readonly defender: UnitKind; readonly defenderOwner: string; readonly colonyId: string | null };
+  | {
+      readonly kind: "won";
+      readonly defender: UnitKind;
+      readonly defenderOwner: string;
+      readonly captured: string | null;
+      readonly colonyId: string | null;
+      readonly naval?: NavalOutcome;
+    }
+  | { readonly kind: "lost"; readonly defender: UnitKind; readonly defenderOwner: string; readonly colonyId: string | null; readonly naval?: NavalOutcome };
 
 export type CombatResult =
   | { readonly ok: true; readonly state: GameState; readonly outcome: CombatOutcome }
@@ -71,6 +79,7 @@ const captureColony = (state: GameState, colony: Colony, newOwner: string): Game
 export const attack = (state: GameState, attackerId: string, target: Position): CombatResult => {
   const attacker = findUnit(state, attackerId);
   if (attacker === null) return fail("unit-not-found");
+  if (UNIT_INFO[attacker.kind].domain === "sea") return navalAttack(state, attackerId, target);
   if (attacker.owner !== state.currentPlayerId) return fail("not-your-unit");
   const strength = ATTACK_STRENGTH[attacker.kind];
   if (strength === undefined || attacker.carriedBy !== null || attacker.work !== null) return fail("cannot-attack");
@@ -149,7 +158,19 @@ export const attack = (state: GameState, attackerId: string, target: Position): 
 };
 
 /** Evento de combate para o relatório do turno. */
-export const combatEvent = (attackerOwner: string, outcome: CombatOutcome): GameEvent => ({
+export const combatEvent = (attackerOwner: string, outcome: CombatOutcome): GameEvent =>
+  outcome.naval === undefined
+    ? landCombatEvent(attackerOwner, outcome)
+    : {
+        kind: "navalBattle",
+        attacker: attackerOwner,
+        defender: outcome.defenderOwner,
+        attackerWon: outcome.kind === "won",
+        sunk: outcome.naval.sunk,
+        plunder: outcome.naval.plunder
+      };
+
+const landCombatEvent = (attackerOwner: string, outcome: CombatOutcome): GameEvent => ({
   kind: "attacked",
   attacker: attackerOwner,
   defender: outcome.defenderOwner,

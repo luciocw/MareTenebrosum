@@ -89,14 +89,17 @@ export const skipUnit = (state: GameState, unitId: string): GameState =>
 
 const refreshUnits = (state: GameState, playerId: PlayerId): GameState => ({
   ...state,
-  units: state.units.map((unit) =>
-    unit.owner === playerId && unit.work === null && unit.task === null ? { ...unit, movesLeft: maxMoves(state, unit) } : unit
-  )
+  units: state.units.map((unit) => {
+    if (unit.owner !== playerId || unit.work !== null || unit.task !== null) return unit;
+    // Navio avariado fica parado no estaleiro até terminar o reparo.
+    if (unit.repair > 0) return { ...unit, repair: unit.repair - 1, movesLeft: 0 };
+    return { ...unit, movesLeft: maxMoves(state, unit) };
+  })
 });
 
 /** O evento interessa ao jogador humano? */
 const concerns = (state: GameState, event: GameEvent, human: PlayerId): boolean => {
-  if (event.kind === "attacked") return event.attacker === human || event.defender === human;
+  if (event.kind === "attacked" || event.kind === "navalBattle") return event.attacker === human || event.defender === human;
   if (event.kind === "warDeclared") return event.by === human || event.against === human;
   if (event.kind === "peaceSigned") return true;
   if (event.kind === "colonyRaided" || event.kind === "raidRepelled") {

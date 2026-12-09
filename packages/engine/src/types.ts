@@ -131,6 +131,8 @@ export interface Unit {
   readonly sailHome: boolean;
   /** Explorando sozinha: segue para a borda do desconhecido a cada turno. */
   readonly exploring: boolean;
+  /** Turnos restantes no estaleiro (navio avariado em combate). */
+  readonly repair: number;
   /** Prática no ofício atual: turnos seguidos colhendo o mesmo bem. */
   readonly practice: Practice | null;
   /** Turnos de serviço cumpridos (condenados e servos ganham a liberdade com o tempo). */
@@ -235,6 +237,14 @@ export type GameEvent =
   | { readonly kind: "fatherJoined"; readonly father: FatherId }
   | { readonly kind: "royalLanding"; readonly count: number }
   | {
+      readonly kind: "navalBattle";
+      readonly attacker: PlayerId;
+      readonly defender: PlayerId;
+      readonly attackerWon: boolean;
+      readonly sunk: boolean;
+      readonly plunder: number;
+    }
+  | {
       readonly kind: "attacked";
       readonly attacker: PlayerId;
       readonly defender: PlayerId;
@@ -244,7 +254,7 @@ export type GameEvent =
     };
 
 export interface GameState {
-  readonly version: 16;
+  readonly version: 17;
   /** Continente e época da partida. */
   readonly campaign: CampaignId;
   /** Tiles com estrada (índices do mapa). */
