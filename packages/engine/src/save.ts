@@ -36,7 +36,7 @@ import type { GameState } from "./types.ts";
  * v25: dois jogadores no mesmo aparelho (caixa de entrada por jogador) e histórico para o gráfico final.
  * v26: pedidos da Coroa.
  */
-export const SAVE_VERSION = 26;
+export const SAVE_VERSION = 27;
 
 const positionSchema = z.object({ x: z.number().int(), y: z.number().int() });
 const amountsSchema = z.record(z.enum(GOODS), z.number().int());
@@ -50,6 +50,8 @@ const eventSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("colonyFounded"), colonyId: z.string() }),
   z.object({ kind: z.literal("colonyGrew"), colonyId: z.string(), unitId: z.string() }),
   z.object({ kind: z.literal("colonistStarved"), colonyId: z.string() }),
+  z.object({ kind: z.literal("colonyWants"), colonyId: z.string(), demand: z.number().int().min(0) }),
+  z.object({ kind: z.literal("colonyContent"), colonyId: z.string() }),
   z.object({ kind: z.literal("buildingCompleted"), colonyId: z.string(), building: z.enum(BUILDINGS), level: z.number().int() }),
   z.object({ kind: z.literal("explorationDone"), unitId: z.string() }),
   z.object({ kind: z.literal("rivalDemand"), from: z.string(), gold: z.number().int() }),
@@ -249,7 +251,8 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
       construction: z.union([z.enum(BUILDINGS), z.literal("wagon")]).nullable(),
       hammers: z.number().int().min(0),
       liberty: z.number().int().min(0),
-      lessons: z.number().int().min(0)
+      lessons: z.number().int().min(0),
+      wanting: z.boolean()
     })
   ),
   nextColonyId: z.number().int().positive(),

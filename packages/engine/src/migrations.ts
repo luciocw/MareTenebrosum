@@ -85,6 +85,8 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   // v25: caixa de entrada por jogador, vazia.
   24: (save) => ({ ...save, players: mapObjects(save["players"], (p) => ({ ...p, inbox: [], history: [] })) }),
   // v26: pedidos da Coroa. Nenhum em andamento.
+  // v27: necessidades dos colonos; ninguém começa insatisfeito.
+  26: (save) => ({ ...save, colonies: mapObjects(save["colonies"], (c) => ({ ...c, wanting: false })) }),
   25: (save) => ({ ...save, players: mapObjects(save["players"], (p) => ({ ...p, crownRequest: null, lastCrownRequest: 0 })) })
 };
 

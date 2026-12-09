@@ -2298,3 +2298,13 @@ kbd {
     right: 8px;
   }
 }
+
+/* Necessidades dos colonos na tela da colônia */
+.colony__needs {
+  margin: 0.2rem 0 0.5rem;
+  font-size: 0.9rem;
+}
+
+.colony__needs--wanting {
+  color: var(--wax);
+}

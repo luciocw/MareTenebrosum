@@ -46,9 +46,51 @@ export interface ColonyProduction {
   /** Sinos da liberdade tocados neste turno. */
   readonly bells: number;
   readonly crosses: number;
+  /** O que a colônia pede de bens manufaturados neste turno (D3). */
+  readonly needs: ColonyNeeds;
   /** Variação final do armazém neste turno (sem contar estrago). */
   readonly net: GoodAmounts;
 }
+
+/** Colônias a partir deste tamanho pedem bens manufaturados. */
+export const NEEDS_POPULATION = 5;
+/** Um bem por este número de colonos, por turno. */
+export const COLONISTS_PER_NEED = 4;
+/** Bens que satisfazem os colonos, na ordem de preferência em caso de empate. */
+export const COMFORT_GOODS: readonly Good[] = ["rum", "cigars", "cloth", "coats"];
+/** Sinos a mais por bem entregue: colonos satisfeitos falam de liberdade. */
+export const CONTENT_BELLS = 2;
+
+export interface ColonyNeeds {
+  /** Quantos bens a colônia pede (0 = colônia pequena ou da IA). */
+  readonly demand: number;
+  /** Bens tirados do armazém para atender o pedido. */
+  readonly used: GoodAmounts;
+  /** O pedido foi atendido inteiro. */
+  readonly met: boolean;
+}
+
+/** Quantos bens manufaturados a colônia pede por turno. Só jogadores humanos. */
+export const colonyDemand = (state: GameState, colony: Colony, population: number): number => {
+  const owner = state.players.find((p) => p.id === colony.owner);
+  if (owner === undefined || owner.ai || owner.crown || population < NEEDS_POPULATION) return 0;
+  return Math.floor(population / COLONISTS_PER_NEED);
+};
+
+/** Tira do estoque os bens pedidos, sempre do que houver mais. */
+const fillNeeds = (stock: GoodAmounts, demand: number): ColonyNeeds => {
+  let used: GoodAmounts = {};
+  for (let i = 0; i < demand; i++) {
+    const pick = COMFORT_GOODS.reduce<Good | null>((best, good) => {
+      const left = amountOf(stock, good) - amountOf(used, good);
+      if (left <= 0) return best;
+      return best === null || left > amountOf(stock, best) - amountOf(used, best) ? good : best;
+    }, null);
+    if (pick === null) return { demand, used, met: false };
+    used = addAmounts(used, goodAmount(pick, 1));
+  }
+  return { demand, used, met: true };
+};
 
 /** O tile da colônia produz comida (+1) e o melhor bem secundário, sem colono. */
 export const centerProduction = (state: GameState, colony: Colony): GoodAmounts => {
@@ -115,15 +157,19 @@ export const colonyProduction = (state: GameState, colony: Colony): ColonyProduc
     buildings.push({ building, workers: count, consumed, produced: consumed });
   }
 
-  const net = addAmounts(addAmounts(addAmounts(harvested, made), used, -1), { food: foodEaten }, -1);
+  const beforeNeeds = addAmounts(addAmounts(addAmounts(harvested, made), used, -1), { food: foodEaten }, -1);
+  const needs = fillNeeds(addAmounts(colony.storage, beforeNeeds), colonyDemand(state, colony, workers.length));
+  const net = addAmounts(beforeNeeds, needs.used, -1);
+  const delivered = Object.values(needs.used).reduce((sum, n) => sum + (n ?? 0), 0);
   return {
     center,
     harvested,
     buildings,
     foodEaten,
     hammers: Math.floor(hammers * hammerBonus),
-    bells: colonyBells(state, colony, workers.length),
+    bells: colonyBells(state, colony, workers.length) + (needs.met ? delivered * CONTENT_BELLS : 0),
     crosses: colonyCrosses(state, colony, workers.length),
+    needs,
     net
   };
 };
@@ -208,7 +254,15 @@ const runColony = (state: GameState, colonyId: string): ColonyTurn => {
   const production = colonyProduction(state, colony);
   const events: GameEvent[] = [];
 
-  const stocked: Colony = { ...colony, storage: addAmounts(colony.storage, production.net), liberty: colony.liberty + production.bells };
+  const wanting = production.needs.demand > 0 && !production.needs.met;
+  if (wanting && !colony.wanting) events.push({ kind: "colonyWants", colonyId: colony.id, demand: production.needs.demand });
+  if (!wanting && colony.wanting) events.push({ kind: "colonyContent", colonyId: colony.id });
+  const stocked: Colony = {
+    ...colony,
+    storage: addAmounts(colony.storage, production.net),
+    liberty: colony.liberty + production.bells,
+    wanting
+  };
   const built = advanceConstruction(stocked, production.hammers);
   events.push(...built.events);
   let current = replaceColony(state, colony.id, () => built.colony);
@@ -226,7 +280,8 @@ const runColony = (state: GameState, colonyId: string): ColonyTurn => {
       current = { ...current, units: current.units.filter((u) => u.id !== victim.id) };
       events.push({ kind: "colonistStarved", colonyId: colony.id });
     }
-  } else if (food >= growthFood(state, colony)) {
+  } else if (food >= growthFood(state, colony) && !wanting) {
+    // Colônia insatisfeita não cresce: a comida fica guardada até chegarem os bens.
     const needed = growthFood(state, colony);
     current = replaceColony(current, colony.id, (c) => ({ ...c, storage: addAmounts(c.storage, { food: -needed }) }));
     const born = addUnit(current, { kind: "colonist", owner: colony.owner, position: colony.position });

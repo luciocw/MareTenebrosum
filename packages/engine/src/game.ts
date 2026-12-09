@@ -83,7 +83,7 @@ export const createGame = (options: NewGameOptions): GameState => {
     .slice(0, second === null ? info.rivalCount : Math.max(1, info.rivalCount - 1));
   const rivalIds = rivals.map((_, i) => `ai${i + 1}`);
   const initial: GameState = {
-    version: 26,
+    version: 27,
     campaign,
     roads: [],
     plowed: [],

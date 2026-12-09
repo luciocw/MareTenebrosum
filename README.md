@@ -260,6 +260,14 @@ A partida é salva automaticamente no navegador a cada ação.
   - **Mac:** no Safari, Arquivo → "Adicionar ao Dock"; no Chrome, o ícone de instalar na barra de endereço.
 - **Levar a partida para outro aparelho:** no menu ☰, "Levar a partida para outro aparelho". Baixe o arquivo `.mtsave` ou copie o código (começa com `MT1:`). No outro aparelho, abra pela tela inicial, em "Abrir partida de outro aparelho".
 
+## Necessidades dos colonos
+
+- Colônias com 5 colonos ou mais pedem bens manufaturados: 1 por turno a cada 4 colonos (5–7 colonos pedem 1, 8–11 pedem 2…).
+- Servem rum, charutos, pano ou casacos. A colônia usa primeiro o que tiver mais no armazém.
+- **Atendida:** cada bem entregue rende 2 sinos da liberdade a mais.
+- **Sem os bens:** a colônia para de crescer (a comida fica guardada) e o diário avisa. Quando os bens chegam, ela volta a crescer.
+- A tela da colônia, na parte do armazém, mostra o pedido e se está sendo atendido. Só vale para jogadores humanos.
+
 ## Pedidos da Coroa
 
 - A partir do turno 10, no máximo a cada 15 turnos, o Rei manda uma carta com um pedido de prazo curto (10 turnos). Pode ser vender uma carga na metrópole, fundar uma colônia nova, aumentar o número de colonos trabalhando ou descobrir mais casas do mapa.
