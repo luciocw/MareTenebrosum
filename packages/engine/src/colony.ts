@@ -83,7 +83,7 @@ export const foundColonyBlocker = (state: GameState, unitId: string): ColonyErro
   if (unit.kind !== "colonist") return "cannot-found";
   if (unit.origin !== "free") return "bound-cannot-found";
   if (unit.carriedBy !== null || unit.work !== null || unit.europe !== null) return "cannot-found";
-  if (unit.movesLeft <= 0) return "no-moves-left";
+  // Fundar não exige movimento sobrando: dá para explorar e fundar no mesmo turno.
   if (isWaterAt(state.map, unit.position)) return "on-water";
   const tooClose =
     state.colonies.some((colony) => chebyshevDistance(colony.position, unit.position) < 2) ||

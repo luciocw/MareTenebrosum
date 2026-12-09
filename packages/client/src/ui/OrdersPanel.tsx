@@ -57,7 +57,9 @@ export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, actionShe
   const cargo = selected === null ? [] : cargoOf(game, selected.id);
   const slots = selected === null ? 0 : UNIT_INFO[selected.kind].cargoSlots;
   const colonyHere = selected === null ? null : colonyAt(game, selected.position);
-  const canFound = selected !== null && foundColonyBlocker(game, selected.id) === null;
+  // Servos e condenados também veem o botão: ao tocar, o diário explica por que não podem fundar.
+  const foundBlocker = selected === null ? "unit-not-found" : foundColonyBlocker(game, selected.id);
+  const canFound = foundBlocker === null || foundBlocker === "bound-cannot-found";
   const inPort = selected !== null && !isWaterAt(game.map, selected.position);
   const canSailToEurope = selected !== null && UNIT_INFO[selected.kind].domain === "sea" && isHighSeas(game, selected);
   const idle = idleUnits(game);
