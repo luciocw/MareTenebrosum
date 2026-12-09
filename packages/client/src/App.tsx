@@ -4,10 +4,11 @@ import { isSoundEnabled, playCue, setSoundEnabled, startMusic } from "./audio/so
 import { cueFor } from "./state/cues.ts";
 import { loadSeenHints, nextHint, saveSeenHints, type HintId } from "./state/tutorial.ts";
 import { GameMenu } from "./ui/GameMenu.tsx";
+import { KeyboardHelp } from "./ui/KeyboardHelp.tsx";
 import { PilotHint } from "./ui/PilotHint.tsx";
 import { MapView } from "./map/MapView.tsx";
 import { clearAutosave, loadAutosave, writeAutosave } from "./state/storage.ts";
-import { initialUiState, uiReducer } from "./state/uiReducer.ts";
+import { initialUiState, uiReducer, type UiAction } from "./state/uiReducer.ts";
 import { ColonyScreen } from "./ui/ColonyScreen.tsx";
 import { CouncilScreen } from "./ui/CouncilScreen.tsx";
 import { DiplomacyScreen } from "./ui/DiplomacyScreen.tsx";
@@ -33,6 +34,16 @@ const KEY_STEPS: Readonly<Record<string, { readonly dx: number; readonly dy: num
   Numpad9: { dx: 1, dy: -1 },
   Numpad1: { dx: -1, dy: 1 },
   Numpad3: { dx: 1, dy: 1 }
+};
+
+/** Atalhos de uma letra (a tabela completa fica em KeyboardHelp). */
+const LETTER_ACTIONS: Readonly<Partial<Record<string, UiAction>>> = {
+  KeyW: { type: "skipUnit" },
+  KeyF: { type: "toggleFortify" },
+  KeyB: { type: "foundColony" },
+  KeyE: { type: "openEurope" },
+  KeyC: { type: "openCouncil" },
+  KeyD: { type: "openDiplomacy" }
 };
 
 export const App = () => {
@@ -79,6 +90,8 @@ export const App = () => {
         dispatch({ type: "closeSettlement" });
         dispatch({ type: "closeDiplomacy" });
         dispatch({ type: "closeCouncil" });
+        dispatch({ type: "closeKeyboardHelp" });
+        dispatch({ type: "cancelEndTurn" });
         setMenuOpen(false);
         return;
       }
@@ -93,12 +106,27 @@ export const App = () => {
         dispatch({ type: "step", dx: step.dx, dy: step.dy });
         return;
       }
-      if (event.code === "Enter") dispatch({ type: "endTurn" });
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.code === "Space" || event.code === "Enter" || event.code === "NumpadEnter") {
+        event.preventDefault();
+        dispatch({ type: "requestEndTurn" });
+        return;
+      }
       if (event.code === "KeyN" || event.code === "Tab") {
         event.preventDefault();
         dispatch({ type: "nextUnit" });
+        return;
       }
-      if (event.code === "Space") dispatch({ type: "skipUnit" });
+      if (event.key === "?" || event.code === "KeyH") {
+        dispatch({ type: "openKeyboardHelp" });
+        return;
+      }
+      if (event.key === "+" || event.key === "=" || event.key === "-") {
+        setZoomRequest((previous) => ({ step: event.key === "-" ? -1 : 1, id: (previous?.id ?? 0) + 1 }));
+        return;
+      }
+      const action = LETTER_ACTIONS[event.code];
+      if (action !== undefined) dispatch(action);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -133,6 +161,7 @@ export const App = () => {
     ui.councilOpen ||
     ui.diplomacyOpen ||
     ui.europeOpen ||
+    ui.keyboardHelpOpen ||
     menuOpen ||
     player?.taxDemand != null ||
     (game.outcome !== null && !ui.outcomeDismissed);
@@ -159,7 +188,7 @@ export const App = () => {
         onZoom={(step) => setZoomRequest((previous) => ({ step, id: (previous?.id ?? 0) + 1 }))}
         onMenu={() => setMenuOpen(true)}
       />
-      <OrdersPanel game={game} selected={selected} journal={ui.journal} dispatch={dispatch} />
+      <OrdersPanel game={game} selected={selected} journal={ui.journal} confirmEndTurn={ui.confirmEndTurn} dispatch={dispatch} />
       {openColony !== null && <ColonyScreen game={game} colony={openColony} pickId={ui.colonyPickId} journal={ui.journal} dispatch={dispatch} />}
       {openSettlement !== null && (
         <SettlementDialog
@@ -171,10 +200,15 @@ export const App = () => {
           dispatch={dispatch}
         />
       )}
+      {ui.keyboardHelpOpen && <KeyboardHelp onClose={() => dispatch({ type: "closeKeyboardHelp" })} />}
       {hint !== null && <PilotHint hint={hint} onDismiss={() => markHintSeen(hint)} />}
       {menuOpen && (
         <GameMenu
           soundOn={soundOn}
+          onKeyboardHelp={() => {
+            setMenuOpen(false);
+            dispatch({ type: "openKeyboardHelp" });
+          }}
           onToggleSound={() => {
             setSoundEnabled(!soundOn);
             setSoundOn(!soundOn);

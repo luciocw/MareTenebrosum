@@ -348,7 +348,14 @@ export class MapRenderer {
       for (let i = 0; i < cargo; i++) pips.rect(unit.position.x * TILE + 2 + i * 3, unit.position.y * TILE + TILE - 2, 2, 2);
       for (let i = 1; i < stackSize; i++) pips.rect(unit.position.x * TILE + TILE - 3, unit.position.y * TILE + 1 + (i - 1) * 3, 2, 2);
       if (cargo > 0 || stackSize > 1) pips.fill({ color: INK });
-      if (unit.movesLeft === 0 && unit.owner === game.currentPlayerId) sprite.alpha = 0.7;
+      if (unit.movesLeft === 0 && unit.owner === game.currentPlayerId && !unit.fortified) sprite.alpha = 0.7;
+      // Fortificada: um pequeno escudo no canto superior esquerdo.
+      if (unit.fortified) {
+        const x = unit.position.x * TILE + 1;
+        const y = unit.position.y * TILE + 1;
+        pips.rect(x, y, 5, 4).rect(x + 1, y + 4, 3, 1).rect(x + 2, y + 5, 1, 1).fill({ color: INK });
+        pips.rect(x + 1, y + 1, 3, 2).fill({ color: 0xe9dcbc });
+      }
       this.unitLayer.addChild(pips);
     }
   }

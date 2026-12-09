@@ -7,11 +7,55 @@ import { moveAlongPath } from "./movement.ts";
 import { runNatives } from "./natives.ts";
 import { runColonies } from "./production.ts";
 import type { GameEvent, GameState, PlayerId, Unit } from "./types.ts";
+import { UNIT_INFO } from "./rules.ts";
 import { findUnit, maxMoves, replaceUnit } from "./units.ts";
 
 /** A unidade ainda pode agir neste turno e não está seguindo uma ordem. */
 export const isAwaitingOrders = (unit: Unit): boolean =>
-  unit.movesLeft > 0 && unit.destination === null && unit.work === null;
+  unit.movesLeft > 0 && unit.destination === null && unit.work === null && !unit.fortified;
+
+export type FortifyError = "no-unit" | "not-your-unit" | "is-ship" | "carried" | "working" | "in-europe";
+export type FortifyResult = { readonly ok: true; readonly state: GameState } | { readonly ok: false; readonly error: FortifyError };
+
+/**
+ * Fortifica uma unidade de terra: ela guarda a posição (por exemplo, como segurança da colônia),
+ * defende 50% melhor e sai da fila de unidades esperando ordens. Mover a unidade desfaz a fortificação.
+ */
+export const fortifyUnit = (state: GameState, unitId: string): FortifyResult => {
+  const unit = findUnit(state, unitId);
+  if (unit === null) return { ok: false, error: "no-unit" };
+  if (unit.owner !== state.currentPlayerId) return { ok: false, error: "not-your-unit" };
+  if (UNIT_INFO[unit.kind].domain === "sea") return { ok: false, error: "is-ship" };
+  if (unit.carriedBy !== null) return { ok: false, error: "carried" };
+  if (unit.work !== null) return { ok: false, error: "working" };
+  if (unit.europe !== null) return { ok: false, error: "in-europe" };
+  return { ok: true, state: replaceUnit(state, unitId, (u) => ({ ...u, fortified: true, destination: null, movesLeft: 0 })) };
+};
+
+/** Tira a unidade da fortificação: ela volta a receber ordens já neste turno. */
+export const unfortifyUnit = (state: GameState, unitId: string): FortifyResult => {
+  const unit = findUnit(state, unitId);
+  if (unit === null) return { ok: false, error: "no-unit" };
+  if (unit.owner !== state.currentPlayerId) return { ok: false, error: "not-your-unit" };
+  if (!unit.fortified) return { ok: true, state };
+  return { ok: true, state: replaceUnit(state, unitId, (u) => ({ ...u, fortified: false, movesLeft: maxMoves(state, u) })) };
+};
+
+/**
+ * Unidades do jogador atual paradas, esperando ordens neste turno.
+ * Passageiros não contam: viajam com o navio, que já entra na lista.
+ */
+export const idleUnits = (state: GameState): Unit[] => {
+  const first = nextUnitToMove(state, null);
+  if (first === null) return [];
+  const all: Unit[] = [];
+  let current: Unit | null = first;
+  while (current !== null && !all.some((u) => u.id === current?.id)) {
+    all.push(current);
+    current = nextUnitToMove(state, current.id);
+  }
+  return all.filter((unit) => unit.carriedBy === null);
+};
 
 /**
  * Próxima unidade do jogador atual esperando ordens, em ciclo depois de `afterId`.

@@ -72,7 +72,8 @@ export const addUnit = (state: GameState, spec: NewUnit): { state: GameState; un
     work: null,
     europe: spec.europe ?? null,
     goods: {},
-    skill: null
+    skill: null,
+    fortified: false
   };
   const withMoves: Unit = { ...unit, movesLeft: maxMoves(state, unit) };
   return {

@@ -4,6 +4,7 @@ import {
   colonyAt,
   foundColonyBlocker,
   GOODS,
+  idleUnits,
   isHighSeas,
   maxMoves,
   isWaterAt,
@@ -25,6 +26,7 @@ interface OrdersPanelProps {
   readonly game: GameState;
   readonly selected: Unit | null;
   readonly journal: readonly JournalEntry[];
+  readonly confirmEndTurn: boolean;
   readonly dispatch: Dispatch<UiAction>;
 }
 
@@ -36,7 +38,7 @@ const steps = (points: number): number => Math.ceil(points / MOVE_STEP);
  * selecionada e as ordens. O botão de fim de turno é um selo de cera,
  * sempre ao alcance do polegar.
  */
-export const OrdersPanel = ({ game, selected, journal, dispatch }: OrdersPanelProps) => {
+export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, dispatch }: OrdersPanelProps) => {
   const t = useTranslate();
   const terrain = selected === null ? null : terrainAt(game.map, selected.position);
   const cargo = selected === null ? [] : cargoOf(game, selected.id);
@@ -45,6 +47,8 @@ export const OrdersPanel = ({ game, selected, journal, dispatch }: OrdersPanelPr
   const canFound = selected !== null && foundColonyBlocker(game, selected.id) === null;
   const inPort = selected !== null && !isWaterAt(game.map, selected.position);
   const canSailToEurope = selected !== null && UNIT_INFO[selected.kind].domain === "sea" && isHighSeas(game, selected);
+  const idle = idleUnits(game);
+  const canFortify = selected !== null && UNIT_INFO[selected.kind].domain === "land" && selected.carriedBy === null && selected.work === null;
   const goodsAboard = selected === null ? [] : GOODS.filter((good) => amountOf(selected.goods, good) > 0);
   const shipsHere =
     selected === null || selected.carriedBy !== null || UNIT_INFO[selected.kind].domain !== "land"
@@ -76,6 +80,7 @@ export const OrdersPanel = ({ game, selected, journal, dispatch }: OrdersPanelPr
               )}
             </dl>
             {selected.destination !== null && <p className="ledger__note">{t("hud.onOrders")}</p>}
+            {selected.fortified && <p className="ledger__note">{t("hud.fortified")}</p>}
 
             {slots > 0 && (
               <div className="ledger__cargo">
@@ -135,6 +140,11 @@ export const OrdersPanel = ({ game, selected, journal, dispatch }: OrdersPanelPr
               {t("action.cancelOrder")}
             </button>
           )}
+          {canFortify && (
+            <button type="button" className="ink-button" onClick={() => dispatch({ type: "toggleFortify" })}>
+              {t(selected.fortified ? "action.unfortify" : "action.fortify")}
+            </button>
+          )}
           <button type="button" className="ink-button" onClick={() => dispatch({ type: "skipUnit" })} disabled={selected === null}>
             {t("action.skip")}
           </button>
@@ -143,13 +153,29 @@ export const OrdersPanel = ({ game, selected, journal, dispatch }: OrdersPanelPr
           </button>
         </div>
 
-        <button
-          type="button"
-          className={`wax-seal${selected === null ? " wax-seal--ready" : ""}`}
-          onClick={() => dispatch({ type: "endTurn" })}
-        >
-          {t("action.endTurn")}
-        </button>
+        <div className="ledger__seal">
+          <button
+            type="button"
+            className={`wax-seal${idle.length === 0 ? " wax-seal--ready" : ""}`}
+            onClick={() => dispatch({ type: "requestEndTurn" })}
+          >
+            {t("action.endTurn")}
+          </button>
+          {idle.length > 0 && <span className="ledger__idle numeral">{t("hud.idleCount", { count: idle.length })}</span>}
+        </div>
+        {confirmEndTurn && idle.length > 0 && (
+          <div className="end-turn-warning" role="alert">
+            <p>{t("endTurn.warning", { units: idle.map((unit) => t(UNIT_NAME_KEYS[unit.kind])).join(", ") })}</p>
+            <div className="end-turn-warning__actions">
+              <button type="button" className="ink-button" onClick={() => dispatch({ type: "cancelEndTurn" })}>
+                {t("endTurn.goTo")}
+              </button>
+              <button type="button" className="ink-button ink-button--primary" onClick={() => dispatch({ type: "endTurn" })}>
+                {t("endTurn.confirm")}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </footer>
   );

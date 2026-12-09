@@ -1,4 +1,8 @@
 import {
+  fortifyUnit,
+  idleUnits,
+  unfortifyUnit,
+  type FortifyError,
   chooseFather,
   declareIndependence,
   type FatherId,
@@ -113,6 +117,9 @@ export interface UiState {
   readonly confirmAttack: boolean;
   readonly diplomacyOpen: boolean;
   readonly councilOpen: boolean;
+  /** Pediu fim de turno com unidades ainda sem ordens: aguardando confirmação. */
+  readonly confirmEndTurn: boolean;
+  readonly keyboardHelpOpen: boolean;
   readonly confirmDeclare: boolean;
   /** O jogador já viu a tela de fim de partida e quis continuar no mapa. */
   readonly outcomeDismissed: boolean;
@@ -129,6 +136,11 @@ export type UiAction =
   | { readonly type: "skipUnit" }
   | { readonly type: "cancelOrder" }
   | { readonly type: "endTurn" }
+  | { readonly type: "requestEndTurn" }
+  | { readonly type: "cancelEndTurn" }
+  | { readonly type: "toggleFortify" }
+  | { readonly type: "openKeyboardHelp" }
+  | { readonly type: "closeKeyboardHelp" }
   | { readonly type: "foundColony" }
   | { readonly type: "unload"; readonly unitId: string }
   | { readonly type: "board"; readonly unitId: string; readonly shipId: string }
@@ -187,6 +199,8 @@ export const initialUiState: UiState = {
   confirmAttack: false,
   diplomacyOpen: false,
   councilOpen: false,
+  confirmEndTurn: false,
+  keyboardHelpOpen: false,
   confirmDeclare: false,
   outcomeDismissed: false
 };
@@ -199,6 +213,7 @@ type ActionError =
   | NativeError
   | CombatError
   | IndependenceError
+  | FortifyError
   | Exclude<DiplomacyError, "refused">;
 
 const nationKeyOf = (game: GameState, playerId: string) => NATION_NAME_KEYS[findPlayer(game, playerId)?.nation ?? "portugal"];
@@ -379,6 +394,10 @@ const colonyAction = (
 };
 
 export const uiReducer = (state: UiState, action: UiAction): UiState => {
+  // Qualquer outra ação desfaz o aviso de fim de turno: a confirmação vale só logo em seguida.
+  if (state.confirmEndTurn && action.type !== "requestEndTurn" && action.type !== "endTurn") {
+    return uiReducer({ ...state, confirmEndTurn: false }, action);
+  }
   if (action.type === "newGame") {
     const game = createGame({ seed: action.seed, nation: action.nation, campaign: action.campaign });
     const first = nextUnitToMove(game, null);
@@ -425,7 +444,7 @@ export const uiReducer = (state: UiState, action: UiAction): UiState => {
 
     case "skipUnit": {
       if (state.selectedUnitId === null) return state;
-      return selectNext({ ...state, journal: [] }, skipUnit(game, state.selectedUnitId), state.selectedUnitId);
+      return selectNext({ ...state, journal: [], confirmEndTurn: false }, skipUnit(game, state.selectedUnitId), state.selectedUnitId);
     }
 
     case "cancelOrder": {
@@ -433,10 +452,46 @@ export const uiReducer = (state: UiState, action: UiAction): UiState => {
       return { ...state, game: clearDestination(game, state.selectedUnitId) };
     }
 
+    case "requestEndTurn": {
+      // Primeiro pedido com unidades paradas: avisa. O segundo (ou "Encerrar mesmo assim") encerra.
+      if (state.confirmEndTurn || idleUnits(game).length === 0) return uiReducer(state, { type: "endTurn" });
+      const first = nextUnitToMove(game, null);
+      return {
+        ...state,
+        confirmEndTurn: true,
+        selectedUnitId: first?.id ?? state.selectedUnitId,
+        focus: first === null ? state.focus : focusOn(state, first.position)
+      };
+    }
+
+    case "cancelEndTurn":
+      return { ...state, confirmEndTurn: false };
+
+    case "toggleFortify": {
+      if (state.selectedUnitId === null) return state;
+      const unitId = state.selectedUnitId;
+      const unit = findUnit(game, unitId);
+      if (unit === null) return state;
+      if (unit.fortified) {
+        const released = unfortifyUnit(game, unitId);
+        if (!released.ok) return { ...state, journal: journalForError(released.error) };
+        return { ...state, game: released.state, journal: [{ key: "journal.unfortified" }] };
+      }
+      const result = fortifyUnit(game, unitId);
+      if (!result.ok) return { ...state, journal: journalForError(result.error) };
+      return { ...selectNext({ ...state, journal: [] }, result.state, unitId), journal: [{ key: "journal.fortified" }] };
+    }
+
+    case "openKeyboardHelp":
+      return { ...state, keyboardHelpOpen: true };
+
+    case "closeKeyboardHelp":
+      return { ...state, keyboardHelpOpen: false };
+
     case "endTurn": {
       const next = endTurn(game);
       const selected = selectNext(
-        { ...state, journal: [], openColonyId: null, colonyPickId: null, europeOpen: false, openSettlementId: null, confirmAttack: false },
+        { ...state, journal: [], openColonyId: null, colonyPickId: null, europeOpen: false, openSettlementId: null, confirmAttack: false, confirmEndTurn: false },
         next,
         null
       );

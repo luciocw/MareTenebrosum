@@ -153,9 +153,11 @@ npm run build      # gera a versão final em packages/client/dist
 | Mover | Tocar no destino (rotas longas continuam nos próximos turnos) | Clicar no destino, setas ou teclado numérico (diagonais) |
 | Desembarcar | Selecionar a carga no painel e tocar na terra vizinha | Igual, ou setas |
 | Embarcar | Mover a unidade de terra para o navio | Igual |
-| Aguardar | Botão "Aguardar" | `Espaço` |
-| Fim do turno | Selo de lacre | `Enter` |
-| Zoom | Pinça | Roda do mouse ou botões − / + |
+| Aguardar | Botão "Aguardar" | `W` |
+| Fortificar / sair da fortificação | Botão "Fortificar" (unidade de terra) | `F` |
+| Fim do turno | Selo de lacre (avisa se há unidades sem ordens) | `Espaço` ou `Enter` (aperte de novo para confirmar) |
+| Zoom | Pinça | Roda do mouse, `+` / `−` ou botões |
+| Ver todos os atalhos | Menu ☰ → Atalhos de teclado | `?` ou `H` |
 | Fundar colônia | Botão "Fundar colônia" com um colono ou soldado em terra | Igual |
 | Abrir colônia | Tocar na colônia | Clicar, `Esc` fecha |
 | Mudar trabalho | Na colônia: tocar no colono e depois no tile ou oficina | Igual |

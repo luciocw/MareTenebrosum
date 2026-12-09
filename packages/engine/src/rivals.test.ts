@@ -74,6 +74,24 @@ describe("combate", () => {
     expect(outcomes).toEqual(new Set(["won", "lost"]));
   });
 
+  it("soldado fortificado resiste mais aos ataques", () => {
+    const defenderWins = (fortified: boolean): number => {
+      let wins = 0;
+      for (let seed = 0; seed < 200; seed++) {
+        const soldier = addUnit({ ...atWarState(), seed }, { kind: "soldier", owner: "p1", position: { x: 1, y: 1 } });
+        const enemy = addUnit(soldier.state, { kind: "soldier", owner: "ai1", position: { x: 2, y: 1 } });
+        const guarded: GameState = {
+          ...enemy.state,
+          units: enemy.state.units.map((u) => (u.id === enemy.unitId ? { ...u, fortified } : u))
+        };
+        const result = attack(guarded, soldier.unitId, { x: 2, y: 1 });
+        if (result.ok && findUnit(result.state, enemy.unitId)?.kind === "soldier") wins++;
+      }
+      return wins;
+    };
+    expect(defenderWins(true)).toBeGreaterThan(defenderWins(false));
+  });
+
   it("colônia sem soldados cai e muda de dono com quem está nela", () => {
     let captured = false;
     for (let seed = 0; seed < 40 && !captured; seed++) {

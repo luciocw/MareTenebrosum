@@ -82,7 +82,7 @@ export const moveUnit = (state: GameState, unitId: string, to: Position): MoveRe
 
   if (domain === "sea") {
     if (!toWater && !isFriendlyPort(state, unit.owner, to)) return fail("impassable");
-    const moved = replaceUnit(state, unit.id, (u) => ({ ...u, position: to, movesLeft: Math.max(0, u.movesLeft - MOVE_STEP) }));
+    const moved = replaceUnit(state, unit.id, (u) => ({ ...u, position: to, fortified: false, movesLeft: Math.max(0, u.movesLeft - MOVE_STEP) }));
     const withCargo = cargoOf(moved, unit.id).reduce(
       (acc, cargo) => replaceUnit(acc, cargo.id, (c) => ({ ...c, position: to })),
       moved
@@ -93,7 +93,7 @@ export const moveUnit = (state: GameState, unitId: string, to: Position): MoveRe
   if (toWater) {
     const transport = transportWithSpaceAt(state, unit.owner, to);
     if (transport === null) return fail("no-transport");
-    const boarded = replaceUnit(state, unit.id, (u) => ({ ...u, position: to, movesLeft: 0, carriedBy: transport.id }));
+    const boarded = replaceUnit(state, unit.id, (u) => ({ ...u, position: to, fortified: false, movesLeft: 0, carriedBy: transport.id }));
     return { ok: true, state: boarded };
   }
 
@@ -103,7 +103,7 @@ export const moveUnit = (state: GameState, unitId: string, to: Position): MoveRe
   }
 
   const cost = stepCost(state, unit, to) ?? MOVE_STEP;
-  const walked = replaceUnit(state, unit.id, (u) => ({ ...u, position: to, movesLeft: Math.max(0, u.movesLeft - cost) }));
+  const walked = replaceUnit(state, unit.id, (u) => ({ ...u, position: to, fortified: false, movesLeft: Math.max(0, u.movesLeft - cost) }));
   return { ok: true, state: revealFor(walked, unit, to) };
 };
 
