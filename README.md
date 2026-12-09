@@ -265,6 +265,8 @@ Depois da revisão vieram os itens essenciais:
 
 ## Roteiro
 
+O plano da próxima atualização (celular primeiro, combate naval, corsários, tratados, troca de colônias, alianças nativas e equilíbrio) está em [`docs/PLANO-PROXIMA-ATUALIZACAO.md`](docs/PLANO-PROXIMA-ATUALIZACAO.md).
+
 Cada fase termina com algo jogável.
 
 1. **Fundação:** gerador de mapa, unidades andando, turnos, névoa de guerra.
