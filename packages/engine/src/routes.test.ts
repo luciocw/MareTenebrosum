@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { foundColony } from "./colony.ts";
 import { amountOf } from "./economy.ts";
 import { HUMAN_PLAYER_ID } from "./game.ts";
-import { setRoute } from "./routes.ts";
+import { sailHome, setRoute } from "./routes.ts";
 import { stateFromRows } from "./testing.ts";
 import { endTurn, isAwaitingOrders } from "./turn.ts";
 import type { GameState } from "./types.ts";
@@ -75,5 +75,24 @@ describe("rotas automáticas", () => {
         { target: "europe", load: [] }
       ])
     ).toEqual({ ok: false, error: "bad-stop" });
+  });
+});
+
+describe("voltar ao porto de origem", () => {
+  it("o navio vai até o alto-mar e zarpa sozinho, de qualquer lugar", () => {
+    const { state } = twoColonies();
+    const ship = addUnit(state, { kind: "caravel", owner: HUMAN_PLAYER_ID, position: { x: 4, y: 2 } });
+    const sent = sailHome(ship.state, ship.unitId);
+    if (!sent.ok) throw new Error(sent.error);
+    let current = sent.state;
+    for (let i = 0; i < 3 && findUnit(current, ship.unitId)?.europe === null; i++) current = endTurn(current);
+    expect(findUnit(current, ship.unitId)?.europe).not.toBe(null);
+    expect(findUnit(current, ship.unitId)?.sailHome).toBe(false);
+  });
+
+  it("só navios voltam para casa", () => {
+    const { state } = twoColonies();
+    const wagon = addUnit(state, { kind: "wagon", owner: HUMAN_PLAYER_ID, position: { x: 3, y: 1 } });
+    expect(sailHome(wagon.state, wagon.unitId)).toEqual({ ok: false, error: "not-a-ship" });
   });
 });

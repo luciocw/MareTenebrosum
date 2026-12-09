@@ -1,4 +1,4 @@
-import { pioneerBlocker, type Colony, type GameState, type Good, type PioneerWork, type Unit } from "@mare/engine";
+import { pioneerBlocker, UNIT_INFO, type Colony, type GameState, type Good, type PioneerWork, type Unit } from "@mare/engine";
 import type { Dispatch } from "react";
 import type { Translate } from "../i18n/i18n.tsx";
 import { GOOD_NAME_KEYS, UNIT_NAME_KEYS } from "../i18n/names.ts";
@@ -35,6 +35,7 @@ interface OrderContext {
   readonly inPort: boolean;
   readonly cargo: readonly Unit[];
   readonly canUndo: boolean;
+  readonly homePort: string;
 }
 
 const PIONEER_WORKS: readonly PioneerWork[] = ["road", "plow", "clear"];
@@ -50,7 +51,12 @@ export const orderActions = (c: OrderContext): OrderAction[] => {
     list.push(action);
   };
 
-  if (c.canSailToEurope) add({ key: "europe", group: "main", primary: true, label: t("action.sailToEurope"), run: () => dispatch({ type: "sailToEurope" }) });
+  if (c.canSailToEurope) {
+    add({ key: "europe", group: "main", primary: true, label: t("action.sailToEurope", { port: c.homePort }), run: () => dispatch({ type: "sailToEurope" }) });
+  } else if (selected !== null && UNIT_INFO[selected.kind].domain === "sea" && selected.europe === null && !selected.sailHome) {
+    // De qualquer lugar: o navio vai sozinho até o alto-mar e zarpa para casa.
+    add({ key: "home", group: "main", primary: true, label: t("action.sailHome", { port: c.homePort }), run: () => dispatch({ type: "sailHome" }) });
+  }
   if (c.canFound) add({ key: "found", group: "main", primary: true, label: t("colony.found"), run: () => dispatch({ type: "foundColony" }) });
   const colony = c.colonyHere;
   if (colony !== null && colony.owner === game.currentPlayerId) {

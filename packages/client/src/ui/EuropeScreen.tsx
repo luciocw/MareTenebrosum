@@ -85,7 +85,7 @@ export const EuropeScreen = ({ game, shipId, journal, dispatch }: EuropeScreenPr
         <div className="colony__columns">
           <section className="colony__section">
             <h2>{t("europe.docks")}</h2>
-            {docked.length === 0 && <p className="colony__hint">{t("europe.noShips")}</p>}
+            {docked.length === 0 && <p className="colony__hint">{t("europe.noShips", { port: t(EUROPE_PORT_KEYS[player.nation]) })}</p>}
             <ul className="dock">
               {docked.map((unit) => (
                 <li key={unit.id} className={`berth${unit.id === shipId ? " berth--chosen" : ""}`}>

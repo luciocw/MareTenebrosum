@@ -1,4 +1,6 @@
 import {
+  sailHome,
+  type SailHomeError,
   pathTurns,
   answerRivalDemand,
   openEmbassy,
@@ -171,6 +173,7 @@ export type UiAction =
   | { readonly type: "cancelEndTurn" }
   | { readonly type: "toggleFortify" }
   | { readonly type: "openActions" }
+  | { readonly type: "sailHome" }
   | { readonly type: "holdTile"; readonly position: Position }
   | { readonly type: "closeInspect" }
   | { readonly type: "dragMove"; readonly position: Position }
@@ -278,6 +281,7 @@ type ActionError =
   | FortifyError
   | PioneerError
   | RouteError
+  | SailHomeError
   | Exclude<DiplomacyError, "refused">;
 
 const nationKeyOf = (game: GameState, playerId: string) => NATION_NAME_KEYS[findPlayer(game, playerId)?.nation ?? "portugal"];
@@ -682,6 +686,15 @@ const reduce = (state: UiState, action: UiAction): UiState => {
 
     case "closeInspect":
       return { ...state, inspect: null };
+
+    case "sailHome": {
+      if (state.selectedUnitId === null) return state;
+      const unitId = state.selectedUnitId;
+      const result = sailHome(game, unitId);
+      if (!result.ok) return { ...state, journal: journalForError(result.error) };
+      const nation = findPlayer(game, game.currentPlayerId)?.nation ?? "portugal";
+      return { ...selectNext({ ...state, journal: [] }, result.state, unitId), journal: [{ key: "journal.sailingHome", keyParams: { port: EUROPE_PORT_KEYS[nation] } }] };
+    }
 
     case "openActions":
       return { ...state, actionSheetOpen: true };

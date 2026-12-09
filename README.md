@@ -159,11 +159,12 @@ npm run build      # gera a versão final em packages/client/dist
 | Fortificar / sair da fortificação | Botão "Fortificar" (unidade de terra) | `F` |
 | Fim do turno | Selo de lacre (avisa se há unidades sem ordens) | `Espaço` ou `Enter` (aperte de novo para confirmar) |
 | Zoom | Pinça | Roda do mouse, `+` / `−` ou botões |
+| Sair da partida | Menu ☰ → Sair para a tela inicial (a partida fica salva) | Igual |
 | Ver todos os atalhos | Menu ☰ → Atalhos de teclado | `?` ou `H` |
 | Fundar colônia | Botão "Fundar colônia" com um colono ou soldado em terra | Igual |
 | Abrir colônia | Tocar na colônia | Clicar, `Esc` fecha |
 | Mudar trabalho | Na colônia: tocar no colono e depois no tile ou oficina | Igual |
-| Ir à Europa | Levar o navio ao alto-mar (leste) e tocar em "Navegar para a Europa" | Igual |
+| Ir ao porto de origem | "Voltar a …" em qualquer lugar: o navio vai sozinho até o alto-mar e zarpa (ou "Navegar para …" já no alto-mar) | `O` |
 | Porto europeu | Botão "Europa" na barra do topo | Igual |
 | Aldeia nativa | Tocar na aldeia: a unidade selecionada vai até ela e o diálogo abre | Igual |
 | Diplomacia | Botão ⚔ / "Diplomacia" na barra do topo | Igual |

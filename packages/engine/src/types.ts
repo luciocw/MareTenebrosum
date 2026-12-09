@@ -127,6 +127,8 @@ export interface Unit {
   readonly origin: UnitOrigin;
   /** Rota automática (navios e carroças), ou null. */
   readonly route: Route | null;
+  /** Navio a caminho do alto-mar para zarpar sozinho rumo ao porto de origem. */
+  readonly sailHome: boolean;
 }
 
 /** Uma parada da rota: uma colônia (pelo id) ou a Europa, e o que carregar ali. */
@@ -228,7 +230,7 @@ export type GameEvent =
     };
 
 export interface GameState {
-  readonly version: 13;
+  readonly version: 14;
   /** Continente e época da partida. */
   readonly campaign: CampaignId;
   /** Tiles com estrada (índices do mapa). */
