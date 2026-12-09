@@ -153,6 +153,7 @@ export const en: Readonly<Record<MessageKey, string>> = {
   "route.empty": "No stops yet. Add at least two.",
   "route.add": "Add stop",
   "route.europe": "{port}",
+  "route.loadNothing": "loads nothing",
   "route.load": "Load here:",
   "route.remove": "Remove",
   "route.start": "Start route",

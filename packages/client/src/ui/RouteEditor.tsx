@@ -1,5 +1,5 @@
 import { GOODS, UNIT_INFO, findPlayer, findUnit, type GameState } from "@mare/engine";
-import type { Dispatch } from "react";
+import { useState, type Dispatch } from "react";
 import { goodIcon } from "../art/goods.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
 import { EUROPE_PORT_KEYS, GOOD_NAME_KEYS, unitNameKey } from "../i18n/names.ts";
@@ -16,6 +16,8 @@ interface RouteEditorProps {
 /** Montagem da rota automática: paradas em ordem e o que carregar em cada uma. */
 export const RouteEditor = ({ game, editor, journal, dispatch }: RouteEditorProps) => {
   const t = useTranslate();
+  // Uma parada aberta por vez: no celular, a lista não vira um paredão de botões.
+  const [open, setOpen] = useState<number | null>(null);
   const unit = findUnit(game, editor.unitId);
   if (unit === null) return null;
   const sea = UNIT_INFO[unit.kind].domain === "sea";
@@ -39,26 +41,40 @@ export const RouteEditor = ({ game, editor, journal, dispatch }: RouteEditorProp
           {editor.stops.map((stop, index) => (
             <li key={`${index}-${stop.target}`} className="route-stop">
               <div className="route-stop__head">
-                <strong>{stopName(stop.target)}</strong>
+                <button
+                  type="button"
+                  className="route-stop__toggle"
+                  aria-expanded={(open ?? editor.stops.length - 1) === index}
+                  onClick={() => setOpen((open ?? editor.stops.length - 1) === index ? -1 : index)}
+                >
+                  <span className="numeral">{index + 1}.</span> <strong>{stopName(stop.target)}</strong>
+                  <span className="route-stop__summary">
+                    {stop.load.length === 0
+                      ? t("route.loadNothing")
+                      : stop.load.map((good) => <img key={good} className="pixel-icon" src={goodIcon(good)} width={14} height={14} alt={t(GOOD_NAME_KEYS[good])} />)}
+                  </span>
+                </button>
                 <button type="button" className="ink-button ink-button--small" onClick={() => dispatch({ type: "removeRouteStop", index })}>
                   {t("route.remove")}
                 </button>
               </div>
-              <div className="tile-goods">
-                <span>{t("route.load")}</span>
-                {GOODS.map((good) => (
-                  <button
-                    key={good}
-                    type="button"
-                    className={`ink-button ink-button--small${stop.load.includes(good) ? " ink-button--primary" : ""}`}
-                    aria-pressed={stop.load.includes(good)}
-                    title={t(GOOD_NAME_KEYS[good])}
-                    onClick={() => dispatch({ type: "toggleRouteLoad", index, good })}
-                  >
-                    <img className="pixel-icon" src={goodIcon(good)} width={14} height={14} alt={t(GOOD_NAME_KEYS[good])} />
-                  </button>
-                ))}
-              </div>
+              {(open ?? editor.stops.length - 1) === index && (
+                <div className="route-goods">
+                  <span className="route-goods__label">{t("route.load")}</span>
+                  {GOODS.map((good) => (
+                    <button
+                      key={good}
+                      type="button"
+                      className={`route-good${stop.load.includes(good) ? " route-good--on" : ""}`}
+                      aria-pressed={stop.load.includes(good)}
+                      onClick={() => dispatch({ type: "toggleRouteLoad", index, good })}
+                    >
+                      <img className="pixel-icon" src={goodIcon(good)} width={20} height={20} alt="" />
+                      <span>{t(GOOD_NAME_KEYS[good])}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </li>
           ))}
         </ol>
@@ -66,12 +82,20 @@ export const RouteEditor = ({ game, editor, journal, dispatch }: RouteEditorProp
         <h2 className="docks__title">{t("route.add")}</h2>
         <div className="tile-goods">
           {colonies.map((colony) => (
-            <button key={colony.id} type="button" className="ink-button ink-button--small" onClick={() => dispatch({ type: "addRouteStop", target: colony.id })}>
+            <button key={colony.id} type="button" className="ink-button ink-button--small" onClick={() => {
+                dispatch({ type: "addRouteStop", target: colony.id });
+                setOpen(editor.stops.length);
+              }}
+            >
               + {colony.name}
             </button>
           ))}
           {sea && (
-            <button type="button" className="ink-button ink-button--small" onClick={() => dispatch({ type: "addRouteStop", target: "europe" })}>
+            <button type="button" className="ink-button ink-button--small" onClick={() => {
+                dispatch({ type: "addRouteStop", target: "europe" });
+                setOpen(editor.stops.length);
+              }}
+            >
               + {t("route.europe", { port: homePort })}
             </button>
           )}
