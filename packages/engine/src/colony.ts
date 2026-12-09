@@ -38,6 +38,8 @@ export type ColonyError =
   | "building-missing"
   | "building-full"
   | "not-a-soldier"
+  | "cannot-ordain"
+  | "not-a-missionary"
   | "not-enough-muskets"
   | "max-level";
 
@@ -254,6 +256,29 @@ export const armColonist = (state: GameState, unitId: string): ColonyResult => {
     ok: true,
     state: replaceColony(armed, colony.id, (c) => ({ ...c, storage: addAmounts(c.storage, { muskets: MUSKETS_PER_SOLDIER }, -1) }))
   };
+};
+
+/** Colono livre e parado numa colônia (com capela ou igreja) é ordenado missionário. */
+export const ordainMissionary = (state: GameState, unitId: string): ColonyResult => {
+  const unit = findUnit(state, unitId);
+  if (unit === null) return fail("unit-not-found");
+  if (unit.owner !== state.currentPlayerId) return fail("not-your-unit");
+  if (unit.kind !== "colonist" || unit.work !== null) return fail("not-a-colonist");
+  if (unit.origin !== "free") return fail("cannot-ordain");
+  const colony = colonyAt(state, unit.position);
+  if (colony === null || unit.carriedBy !== null) return fail("not-in-colony");
+  if (buildingLevel(colony.buildings, "church") < 1) return fail("building-missing");
+  return { ok: true, state: replaceUnit(state, unit.id, (u) => ({ ...u, kind: "missionary", skill: null, practice: null })) };
+};
+
+/** Missionário numa colônia deixa a missão e volta a ser colono. */
+export const releaseMissionary = (state: GameState, unitId: string): ColonyResult => {
+  const unit = findUnit(state, unitId);
+  if (unit === null) return fail("unit-not-found");
+  if (unit.owner !== state.currentPlayerId) return fail("not-your-unit");
+  if (unit.kind !== "missionary") return fail("not-a-missionary");
+  if (colonyAt(state, unit.position) === null || unit.carriedBy !== null) return fail("not-in-colony");
+  return { ok: true, state: replaceUnit(state, unit.id, (u) => ({ ...u, kind: "colonist" })) };
 };
 
 /** Escolhe a obra da colônia (ou null para nenhuma). */

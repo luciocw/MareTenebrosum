@@ -309,6 +309,25 @@ const UNIT_SPRITES: Readonly<Record<UnitKind, readonly string[]>> = {
     ".KDDKDDK....BB..",
     "..KDDDK.........",
     "...KKK.........."
+  ],
+  // Missionário: hábito marrom com cordão, cruz de madeira na mão. Desenho original.
+  missionary: [
+    "................",
+    "................",
+    "......KKKK......",
+    ".....KSSSSK.....",
+    ".....KSSSSK..B..",
+    "......KSSK..BBB.",
+    ".....DDDDDD..B..",
+    "....DDDDDDDD.B..",
+    "....DDPPDDDDSB..",
+    "....DDDDDDDD.B..",
+    ".....DDDDDD..B..",
+    ".....DDDDDD.....",
+    "....DDDDDDDD....",
+    "....DDDDDDDD....",
+    "....KK....KK....",
+    "................"
   ]
 };
 

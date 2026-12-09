@@ -53,7 +53,8 @@ export const UNIT_NAME_KEYS: Readonly<Record<UnitKind, MessageKey>> = {
   wagon: "unit.wagon",
   frigate: "unit.frigate",
   privateer: "unit.privateer",
-  artillery: "unit.artillery"
+  artillery: "unit.artillery",
+  missionary: "unit.missionary"
 };
 
 /** O navio muda de nome conforme a época: knörr dos nórdicos, caravela, brigue do século XIX. */
@@ -65,8 +66,9 @@ const SHIP_NAME_KEYS: Readonly<Record<CampaignId, MessageKey>> = {
 
 export const unitNameKey = (campaign: CampaignId, kind: UnitKind): MessageKey => {
   if (kind === "caravel") return SHIP_NAME_KEYS[campaign];
-  // Em Vinland o navio de guerra é o drakkar.
+  // Em Vinland o navio de guerra é o drakkar, e quem leva a fé é o monge.
   if (kind === "frigate" && campaign === "vinland") return "unit.drakkar";
+  if (kind === "missionary" && campaign === "vinland") return "unit.monk";
   return UNIT_NAME_KEYS[kind];
 };
 
@@ -231,7 +233,8 @@ export const RECRUIT_KEYS: Readonly<Record<RecruitProfile, { readonly name: Mess
   weaver: { name: "recruit.weaver", note: "recruit.weaver.note" },
   furTrader: { name: "recruit.furTrader", note: "recruit.furTrader.note" },
   blacksmith: { name: "recruit.blacksmith", note: "recruit.blacksmith.note" },
-  gunsmith: { name: "recruit.gunsmith", note: "recruit.gunsmith.note" }
+  gunsmith: { name: "recruit.gunsmith", note: "recruit.gunsmith.note" },
+  missionary: { name: "recruit.missionary", note: "recruit.missionary.note" }
 };
 
 interface EventKeys {

@@ -40,7 +40,7 @@ export const TERRAIN_INFO: Readonly<Record<Terrain, TerrainInfo>> = {
   mountains: { isWater: false, moveCost: MOVE_STEP * 3 }
 };
 
-export const UNIT_KINDS = ["colonist", "soldier", "scout", "caravel", "wagon", "frigate", "privateer", "artillery"] as const;
+export const UNIT_KINDS = ["colonist", "soldier", "scout", "caravel", "wagon", "frigate", "privateer", "artillery", "missionary"] as const;
 
 export type UnitKind = (typeof UNIT_KINDS)[number];
 
@@ -70,7 +70,9 @@ export const UNIT_INFO: Readonly<Record<UnitKind, UnitInfo>> = {
   // Corsário: navio sem bandeira que ataca o comércio de qualquer potência, sem guerra declarada.
   privateer: { domain: "sea", moves: MOVE_STEP * 5, sight: 2, cargoSlots: 2, passengers: false },
   // Artilharia: canhão de campanha, lento; feito no arsenal ou comprado na Europa.
-  artillery: { domain: "land", moves: MOVE_STEP, sight: 1, cargoSlots: 0, passengers: false }
+  artillery: { domain: "land", moves: MOVE_STEP, sight: 1, cargoSlots: 0, passengers: false },
+  // Missionário: o único que funda missões nas aldeias.
+  missionary: { domain: "land", moves: MOVE_STEP, sight: 1, cargoSlots: 0, passengers: false }
 };
 
 /** Nações jogáveis. Vikings (nórdicos) pensados para a campanha Vinland. */

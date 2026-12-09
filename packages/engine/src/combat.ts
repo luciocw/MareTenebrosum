@@ -31,7 +31,8 @@ export const DEFENSE_STRENGTH: Readonly<Record<UnitKind, number>> = {
   wagon: 1,
   frigate: 1,
   privateer: 1,
-  artillery: 1
+  artillery: 1,
+  missionary: 1
 };
 
 export type CombatError = "unit-not-found" | "not-your-unit" | "cannot-attack" | "no-moves-left" | "not-adjacent" | "no-target" | "not-at-war";

@@ -27,7 +27,8 @@ export const RECRUIT_PROFILES = [
   "weaver",
   "furTrader",
   "blacksmith",
-  "gunsmith"
+  "gunsmith",
+  "missionary"
 ] as const;
 
 export type RecruitProfile = (typeof RECRUIT_PROFILES)[number];
@@ -62,7 +63,9 @@ export const RECRUIT_INFO: Readonly<Record<RecruitProfile, RecruitInfo>> = {
   weaver: { priceFactor: 1.6, skill: "cloth", origin: "free", tools: 0, weight: 1 },
   furTrader: { priceFactor: 1.6, skill: "coats", origin: "free", tools: 0, weight: 1 },
   blacksmith: { priceFactor: 1.7, skill: "tools", origin: "free", tools: 0, weight: 1 },
-  gunsmith: { priceFactor: 1.8, skill: "muskets", origin: "free", tools: 0, weight: 1 }
+  gunsmith: { priceFactor: 1.8, skill: "muskets", origin: "free", tools: 0, weight: 1 },
+  // Missionário: chega pronto para fundar missões.
+  missionary: { priceFactor: 1.2, skill: null, origin: "free", tools: 0, weight: 2 }
 };
 
 /** Quantos candidatos esperam nas docas. */

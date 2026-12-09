@@ -222,8 +222,13 @@ describe("turno dos nativos", () => {
 });
 
 describe("relações com as aldeias", () => {
-  it("missão: o colono fica na aldeia, a amizade sobe e vêm convertidos", () => {
-    const missionary = addUnit(withVillage({ attitude: 50 }), { kind: "colonist", owner: "p1", position: { x: 1, y: 1 } });
+  it("missão: só o missionário funda", () => {
+    const colonist = addUnit(withVillage({ attitude: 50 }), { kind: "colonist", owner: "p1", position: { x: 1, y: 1 } });
+    expect(foundMission(colonist.state, colonist.unitId, "n1")).toEqual({ ok: false, error: "not-a-missionary" });
+  });
+
+  it("missão: o missionário fica na aldeia, a amizade sobe e vêm convertidos", () => {
+    const missionary = addUnit(withVillage({ attitude: 50 }), { kind: "missionary", owner: "p1", position: { x: 1, y: 1 } });
     const founded = ok(foundMission(missionary.state, missionary.unitId, "n1"));
     expect(founded.settlements[0]?.mission).toBe("p1");
     expect(founded.settlements[0]?.attitude).toBe(50 + MISSION_ATTITUDE);
