@@ -1,3 +1,5 @@
+import { Hotkey } from "./Hotkey.tsx";
+import { HOTKEY_HELP } from "../state/hotkeys.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
 import type { GameState } from "@mare/engine";
 import type { BattleMode } from "../state/battlePrefs.ts";
@@ -40,6 +42,7 @@ export const GameMenu = ({ soundOn, onToggleSound, battleMode, onBattleMode, onR
         </button>
         <button type="button" className="ink-button" onClick={onKeyboardHelp}>
           {t("keys.open")}
+          <Hotkey letter={HOTKEY_HELP} />
         </button>
         <SaveExport game={game} />
         <details className="game-menu__achievements">

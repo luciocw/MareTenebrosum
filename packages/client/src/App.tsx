@@ -11,7 +11,8 @@ import { TileCard } from "./ui/TileCard.tsx";
 import { PilotHint } from "./ui/PilotHint.tsx";
 import { MapView } from "./map/MapView.tsx";
 import { clearAutosave, dailyBest, loadAutosave, saveDailyScore, todayKey, writeAutosave } from "./state/storage.ts";
-import { initialUiState, uiReducer, type UiAction } from "./state/uiReducer.ts";
+import { initialUiState, uiReducer } from "./state/uiReducer.ts";
+import { LETTER_ACTIONS } from "./state/hotkeys.ts";
 import { ColonyScreen } from "./ui/ColonyScreen.tsx";
 import { CouncilScreen } from "./ui/CouncilScreen.tsx";
 import { DiplomacyScreen } from "./ui/DiplomacyScreen.tsx";
@@ -52,22 +53,6 @@ const KEY_STEPS: Readonly<Record<string, { readonly dx: number; readonly dy: num
 };
 
 /** Atalhos de uma letra (a tabela completa fica em KeyboardHelp). */
-const LETTER_ACTIONS: Readonly<Partial<Record<string, UiAction>>> = {
-  KeyW: { type: "skipUnit" },
-  KeyF: { type: "toggleFortify" },
-  KeyR: { type: "pioneerWork", work: "road" },
-  KeyP: { type: "pioneerWork", work: "plow" },
-  KeyL: { type: "pioneerWork", work: "clear" },
-  KeyT: { type: "equipPioneer" },
-  KeyA: { type: "openRouteEditor" },
-  KeyZ: { type: "undoMove" },
-  KeyO: { type: "sailHome" },
-  KeyX: { type: "explore" },
-  KeyB: { type: "foundColony" },
-  KeyE: { type: "openEurope" },
-  KeyC: { type: "openCouncil" },
-  KeyD: { type: "openDiplomacy" }
-};
 
 export const App = () => {
   const [ui, dispatch] = useReducer(uiReducer, initialUiState);
@@ -140,7 +125,19 @@ export const App = () => {
       // num botão faria a ação do botão e ainda encerraria o turno.
       const target = event.target;
       if (target instanceof HTMLElement && target.closest("button, input, select, textarea, a") !== null) return;
-      if (document.querySelector('[role="dialog"], [role="alertdialog"]') !== null) return;
+      // A folha "Mais" mostra as letras das ordens: com ela aberta, a letra fecha a folha e age.
+      const sheetOpen = document.querySelector(".sheet-backdrop") !== null;
+      if (document.querySelector('[role="dialog"]:not(.sheet-backdrop), [role="alertdialog"]') !== null) return;
+      if (sheetOpen) {
+        if (event.metaKey || event.ctrlKey || event.altKey) return;
+        const sheetAction = event.code === "KeyM" ? null : LETTER_ACTIONS[event.code];
+        if (event.code === "KeyM") dispatch({ type: "closeActions" });
+        if (sheetAction !== undefined && sheetAction !== null) {
+          dispatch({ type: "closeActions" });
+          dispatch(sheetAction);
+        }
+        return;
+      }
       const step = KEY_STEPS[event.code];
       if (step !== undefined) {
         event.preventDefault();
@@ -164,6 +161,10 @@ export const App = () => {
       }
       if (event.key === "+" || event.key === "=" || event.key === "-") {
         setZoomRequest((previous) => ({ step: event.key === "-" ? -1 : 1, id: (previous?.id ?? 0) + 1 }));
+        return;
+      }
+      if (event.code === "KeyM") {
+        dispatch({ type: "openActions" });
         return;
       }
       const action = LETTER_ACTIONS[event.code];

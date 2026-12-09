@@ -3,6 +3,7 @@ import type { Dispatch } from "react";
 import type { Translate } from "../i18n/i18n.tsx";
 import { GOOD_NAME_KEYS, unitNameKey } from "../i18n/names.ts";
 import type { UiAction } from "../state/uiReducer.ts";
+import { ORDER_HOTKEYS } from "../state/hotkeys.ts";
 
 /** Grupos da folha de ações, na ordem em que aparecem. */
 export type ActionGroup = "main" | "move" | "work" | "trade" | "military";
@@ -14,6 +15,8 @@ export interface OrderAction {
   readonly primary?: boolean;
   readonly disabled?: boolean;
   readonly run: () => void;
+  /** Letra do atalho de teclado, se houver. */
+  readonly hotkey?: string | undefined;
 }
 
 interface OrderContext {
@@ -51,7 +54,7 @@ export const orderActions = (c: OrderContext): OrderAction[] => {
     ship.route !== null ? t("escort.onRoute") : (colonyAt(game, ship.position)?.name ?? t("escort.atSea"));
   const list: OrderAction[] = [];
   const add = (action: OrderAction): void => {
-    list.push(action);
+    list.push({ ...action, hotkey: ORDER_HOTKEYS[action.key] });
   };
 
   if (c.canSailToEurope) {

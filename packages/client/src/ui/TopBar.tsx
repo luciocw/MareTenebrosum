@@ -1,3 +1,5 @@
+import { Hotkey } from "./Hotkey.tsx";
+import { HOTKEY_COUNCIL, HOTKEY_DIPLOMACY, HOTKEY_EUROPE } from "../state/hotkeys.ts";
 import type { NationId, Season, Weather } from "@mare/engine";
 import { goldIcon } from "../art/goods.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
@@ -58,26 +60,29 @@ export const TopBar = ({ nation, year, turn, season, weather, lastTurn, gold, ta
         <button type="button" className="ink-button ink-button--icon" onClick={() => onZoom(1)} aria-label="+">
           +
         </button>
-        <button type="button" className="ink-button" onClick={onEurope} aria-label={t("hud.europe", { port })}>
+        <button type="button" className="ink-button" onClick={onEurope} aria-keyshortcuts={HOTKEY_EUROPE} aria-label={t("hud.europe", { port })}>
           <span className="label-long">{t("hud.europe", { port })}</span>
           <span className="label-short topbar__short">
             <span className="topbar__glyph" aria-hidden="true">⚓</span>
             <span className="topbar__caption">{t("hud.short.europe")}</span>
           </span>
+          <Hotkey letter={HOTKEY_EUROPE} />
         </button>
-        <button type="button" className="ink-button" onClick={onCouncil} aria-label={t("hud.council")}>
+        <button type="button" className="ink-button" onClick={onCouncil} aria-keyshortcuts={HOTKEY_COUNCIL} aria-label={t("hud.council")}>
           <span className="label-long">{t("hud.council")}</span>
           <span className="label-short topbar__short">
             <span className="topbar__glyph" aria-hidden="true">⚜</span>
             <span className="topbar__caption">{t("hud.short.council")}</span>
           </span>
+          <Hotkey letter={HOTKEY_COUNCIL} />
         </button>
-        <button type="button" className="ink-button topbar__diplomacy" onClick={onDiplomacy} aria-label={t("hud.diplomacy")}>
+        <button type="button" className="ink-button topbar__diplomacy" onClick={onDiplomacy} aria-keyshortcuts={HOTKEY_DIPLOMACY} aria-label={t("hud.diplomacy")}>
           <span className="label-long">{t("hud.diplomacy")}</span>
           <span className="label-short topbar__short">
             <span className="topbar__glyph" aria-hidden="true">✉</span>
             <span className="topbar__caption">{t("hud.short.diplomacy")}</span>
           </span>
+          <Hotkey letter={HOTKEY_DIPLOMACY} />
         </button>
         <button type="button" className="ink-button topbar__new" onClick={onMenu} aria-label={t("menu.open")}>
           ☰

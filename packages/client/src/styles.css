@@ -2725,3 +2725,38 @@ kbd {
 .turn-agenda__item--famine::before {
   content: "⚠ ";
 }
+
+/* Letra do atalho nos botões: só com teclado e mouse; no celular fica escondida. */
+.hotkey {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hotkey {
+    display: inline-block;
+    margin-left: 0.4em;
+    min-width: 1.3em;
+    padding: 0.05rem 0.25rem;
+    font-family: var(--font-pixel);
+    font-size: 0.7rem;
+    line-height: 1.2;
+    text-align: center;
+    vertical-align: middle;
+    color: var(--ink-soft);
+    background: var(--parchment-deep);
+    border: 1px solid var(--ink-faint);
+  }
+
+  .ink-button--primary .hotkey,
+  .wax-seal .hotkey {
+    color: inherit;
+    background: transparent;
+    border-color: currentColor;
+  }
+
+  .wax-seal .hotkey {
+    display: block;
+    margin: 0.2rem auto 0;
+    font-size: 0.55rem;
+  }
+}

@@ -1,3 +1,5 @@
+import { Hotkey } from "./Hotkey.tsx";
+import { HOTKEY_MORE } from "../state/hotkeys.ts";
 import {
   SERVICE_TURNS,
   amountOf,
@@ -211,8 +213,10 @@ export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, actionShe
               className={`ink-button${action.primary ? " ink-button--primary" : ""}${index >= MOBILE_INLINE ? " action--overflow-mobile" : ""}${index >= DESKTOP_INLINE ? " action--overflow" : ""}`}
               onClick={action.run}
               disabled={action.disabled === true}
+              aria-keyshortcuts={action.hotkey}
             >
               {action.label}
+              <Hotkey letter={action.hotkey} />
             </button>
           ))}
           {actions.length > MOBILE_INLINE && (
@@ -221,8 +225,10 @@ export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, actionShe
               className={`ink-button ledger__more${actions.length <= DESKTOP_INLINE ? " ledger__more--mobile" : ""}`}
               onClick={() => dispatch({ type: "openActions" })}
               aria-haspopup="dialog"
+              aria-keyshortcuts={HOTKEY_MORE}
             >
               ⋯ {t("action.more")}
+              <Hotkey letter={HOTKEY_MORE} />
             </button>
           )}
         </div>
@@ -232,8 +238,10 @@ export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, actionShe
             type="button"
             className={`wax-seal${idle.length === 0 ? " wax-seal--ready" : ""}`}
             onClick={() => dispatch({ type: "requestEndTurn" })}
+            aria-keyshortcuts="Space"
           >
             {t("action.endTurn")}
+            <Hotkey letter={t("keys.space")} />
           </button>
           {idle.length > 0 && <span className="ledger__idle">{t("hud.idleCount", { count: idle.length })}</span>}
         </div>
