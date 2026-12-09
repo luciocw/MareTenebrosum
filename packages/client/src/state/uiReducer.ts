@@ -186,7 +186,7 @@ export type UiAction =
   | { readonly type: "takeTurn" }
   | { readonly type: "loadGame"; readonly game: GameState }
   | { readonly type: "abandonGame" }
-  | { readonly type: "select"; readonly unitId: string }
+  | { readonly type: "select"; readonly unitId: string; readonly focus?: boolean }
   | { readonly type: "tapTile"; readonly position: Position }
   | { readonly type: "step"; readonly dx: number; readonly dy: number }
   | { readonly type: "nextUnit" }
@@ -719,7 +719,7 @@ const reduce = (state: UiState, action: UiAction): UiState => {
     case "select": {
       const unit = findUnit(game, action.unitId);
       if (unit === null) return state;
-      return { ...state, selectedUnitId: unit.id, journal: [] };
+      return { ...state, selectedUnitId: unit.id, journal: [], focus: action.focus === true ? focusOn(state, unit.position) : state.focus };
     }
 
     case "tapTile":

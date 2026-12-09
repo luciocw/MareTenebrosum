@@ -1,7 +1,7 @@
 import { isExplored, nationRebelPercent, type GameState } from "@mare/engine";
 
 /** Dicas do piloto, na ordem em que costumam aparecer numa partida. */
-export const HINTS = ["welcome", "hold", "landfall", "colony", "trade", "natives", "council", "rivals", "declare"] as const;
+export const HINTS = ["welcome", "hold", "landfall", "colony", "trade", "natives", "roads", "council", "rivals", "declare"] as const;
 export type HintId = (typeof HINTS)[number];
 
 const HINTS_KEY = "mare-tenebrosum:hints";
@@ -37,6 +37,7 @@ const READY: Readonly<Record<HintId, (game: GameState) => boolean>> = {
   colony: (game) => ownColonies(game).length > 0,
   trade: (game) => ownColonies(game).some((c) => Object.values(c.storage).some((amount) => (amount ?? 0) >= 40)),
   natives: (game) => game.settlements.some((s) => isExplored(game, game.currentPlayerId, s.position)),
+  roads: (game) => ownColonies(game).length >= 2,
   council: (game) => ownColonies(game).length > 0 && game.turn >= 12,
   rivals: (game) => game.colonies.some((c) => c.owner !== game.currentPlayerId && isExplored(game, game.currentPlayerId, c.position)),
   declare: (game) => {

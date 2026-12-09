@@ -24,6 +24,7 @@ export * from "./movement.ts";
 export * from "./natives.ts";
 export * from "./outlook.ts";
 export * from "./agenda.ts";
+export * from "./roads.ts";
 export * from "./rumors.ts";
 export * from "./naval.ts";
 export * from "./pioneer.ts";

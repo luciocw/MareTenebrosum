@@ -2726,12 +2726,12 @@ kbd {
   content: "⚠ ";
 }
 
-/* Letra do atalho nos botões: só com teclado e mouse; no celular fica escondida. */
+/* Letra do atalho nos botões: só com teclado e mouse em tela larga; no celular fica escondida. */
 .hotkey {
   display: none;
 }
 
-@media (hover: hover) and (pointer: fine) {
+@media (hover: hover) and (pointer: fine) and (min-width: 720px) {
   .hotkey {
     display: inline-block;
     margin-left: 0.4em;
