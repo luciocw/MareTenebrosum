@@ -1,0 +1,128 @@
+# Plano: batalhas em estilo tower defense
+
+Proposta para trocar o combate instantâneo de colônias por uma batalha curta, em que o jogador posiciona as tropas e assiste (com uma ou duas intervenções) ao confronto. Vale para **defender** e também para **atacar**.
+
+Só as mecânicas vêm de outros jogos. Nomes, textos, sprites e sons continuam originais.
+
+## 1. O que outros jogos ensinam
+
+| Jogo | O que faz | O que aproveitamos |
+| --- | --- | --- |
+| **Bad North** | Defesa de ilhas contra invasores nórdicos, com no máximo quatro tropas; quase tudo é posicionamento, e o resto são poucas habilidades. Nasceu no celular. | É a referência mais próxima: campo pequeno, poucas unidades, decisão no posicionamento, sessões curtas. |
+| **Kingdom Rush** | Torres atiram sozinhas, e o quartel solta soldados que seguram o inimigo no corpo a corpo; o jogador muda o ponto de reunião deles. | Soldados como "quartel": seguram a passagem enquanto mosquetes atiram. Ponto de reunião arrastável. |
+| **Plants vs. Zombies** | Raias simples, leitura imediata no toque, última linha de defesa. | Poucas entradas e caminhos claros; a paliçada como última linha. |
+| **Into the Breach** | Campo 8×8, sem sorte nos ataques, e o inimigo anuncia o que vai fazer antes. | Antes de posicionar, o jogo mostra por onde cada onda vai entrar. Simulação sem surpresa escondida. |
+| **Anomaly: Warzone Earth** | "Tower defense ao contrário": o jogador comanda o comboio que avança contra as torres. | O modo de **ataque**: você escolhe a entrada e a ordem das ondas; a IA defende. |
+| **Clash of Clans** | No ataque, o jogador escolhe onde soltar as tropas, e elas agem sozinhas. | Ataque simples no celular: tocar no ponto de entrada e soltar as tropas. |
+| **Total War** | A resolução automática é uma fórmula à parte, e os jogadores reclamam que ela não bate com a batalha jogada. | Nossa resolução automática roda **a mesma simulação**, com posicionamento automático. O resultado é coerente. |
+| Simulação determinística (RTS e jogos em rede) | Passo de tempo fixo e números inteiros; para repetir uma partida basta guardar as ordens do jogador. | O motor já usa seed. A batalha vira uma simulação em passos fixos, testável e reproduzível. |
+
+## 2. Decisões de design (propostas)
+
+- **Estilo "posicionar e assistir", com duas habilidades.** Seguindo a proporção do Bad North, a maior parte da decisão está no posicionamento; durante a batalha há só duas habilidades com recarga.
+- **Defesa e ataque usam o mesmo campo e a mesma simulação**, com os papéis trocados.
+- **Quando abre a tela de batalha:** em ataques a colônias (defendendo ou atacando) com 3 ou mais unidades no total, e em toda a guerra contra o Rei. Escaramuças em campo aberto e ataques pequenos continuam instantâneos.
+- **Resolver automaticamente** está sempre disponível e usa a mesma simulação com posicionamento automático. Quem posiciona bem faz melhor que o automático, mas o automático nunca é "roubado".
+- **Ajuste no menu:** "Batalhas: sempre jogar / só as grandes / sempre automático".
+- **Duração:** de 45 a 90 segundos em velocidade normal, com 2× e "pular para o fim".
+- **Sem sangue:** quem perde recua ou cai, e não há gore. Segue o tom do GDD (temas sensíveis).
+
+## 3. O campo de batalha
+
+- **Grade em pé**, de 7 colunas por 11 linhas, pensada para o celular. Deitado, o painel lateral mostra as tropas.
+- **Gerada do mapa de verdade.** As casas em volta da colônia viram blocos do campo:
+  - a mata atrasa o inimigo e protege o defensor;
+  - a colina dá alcance;
+  - a água bloqueia;
+  - a estrada acelera;
+  - o campo arado é terreno aberto.
+- **A colônia fica embaixo, no centro.** A paliçada (ou o forte) é um muro com portão e pontos de vida.
+- **Entradas anunciadas:** o inimigo entra pelo lado de onde veio no mapa. Na preparação, setas mostram cada entrada e quantos vêm por ela.
+- **Caminhos:** os inimigos seguem a rota mais curta até o centro e recalculam quando alguém bloqueia a passagem.
+
+## 4. Unidades na batalha
+
+Os números partem das forças que o jogo já usa, para a batalha conversar com o resto.
+
+| Unidade | Papel na batalha |
+| --- | --- |
+| Soldado | Mosquete: alcance de 3 casas, tiro lento. Fortificado, aguenta mais; veterano, acerta mais. |
+| Colono | Milícia fraca, só perto do centro (ou mais forte com o personagem da milícia). |
+| Paliçada e forte | Muro com portão; os defensores atrás dele ganham proteção. |
+| Guerreiros de aldeia aliada | Emboscada: aparecem na mata no meio da batalha. |
+| Batedor | No ataque, é rápido e distrai; na defesa, revela a composição das ondas antes. |
+| Regulares do Rei | Mais fortes e disciplinados (entram em formação). |
+| Guerreiros nativos (atacando) | Rápidos, fracos e numerosos. |
+| **Artilharia (unidade nova, opcional)** | Dano em área, lenta. Compra na metrópole ou construção no arsenal. |
+
+## 5. Como joga
+
+**Defesa**
+1. No mapa aparece o alerta: "Espanha ataca Porto Seguro".
+2. **Preparação:**
+   - o campo mostra as entradas e as ondas;
+   - você arrasta os defensores para os pontos livres;
+   - os botões "Posição automática" e "Resolver automaticamente" estão sempre à mão.
+3. **Batalha** de 45 a 90 segundos, com duas habilidades:
+   - "Salva": todos os mosquetes atiram juntos, com recarga longa;
+   - "Chamar milícia": os colonos lutam por 20 segundos e a colônia perde a produção do turno.
+4. **Resultado de volta ao mapa:**
+   - quem perdeu as armas vira colono;
+   - se o inimigo chega ao centro com força, a colônia cai;
+   - quem se destaca vira veterano.
+
+**Ataque**
+1. Você escolhe as unidades vizinhas que vão atacar a colônia.
+2. **Preparação:**
+   - você vê as defesas que seus batedores enxergam;
+   - escolhe até 3 entradas e a ordem das ondas (tocando no ponto de entrada, como no Clash of Clans).
+3. **Batalha** com duas habilidades:
+   - "Carga": suas tropas correm por alguns segundos;
+   - "Recuar": salva as unidades que restam e a batalha termina.
+4. Se vencer, a colônia é tomada e há saque.
+
+**IA contra IA:** a mesma simulação roda sem tela, num instante.
+
+## 6. Como funciona por dentro
+
+- **Motor** (`packages/engine/src/battle/`):
+  - `setupBattle(state, atacantes, alvo)` monta o campo e as unidades;
+  - `autoPlace(setup, lado)` faz o posicionamento automático;
+  - `simulateBattle(setup, posições, ordens, seed)` devolve o resultado e os quadros para a tela;
+  - `applyBattleResult(state, resultado)` leva tudo de volta ao mapa.
+- **Passo fixo:** 10 passos por segundo, só números inteiros (o mesmo resultado em qualquer aparelho) e sorteio pela seed.
+- **Ordens com hora marcada:** "Salva no passo 230" entra numa lista de ordens. A simulação é barata, então dá para rodar de novo do início com as ordens novas.
+- **Tela** (`packages/client`, PixiJS): preparação com arrastar e soltar. A batalha é a reprodução dos quadros, com movimento suavizado entre eles.
+- **Sem fugir pelo recarregar:** a batalha pendente fica salva no jogo. Fechar o app no meio e abrir de novo oferece "continuar" ou "resolver automaticamente", com o mesmo resultado garantido pela seed.
+- **Desempenho:** até uns 60 combatentes a 10 passos por segundo é pouco trabalho, mesmo num celular antigo.
+
+## 7. Etapas (um PR cada)
+
+| # | Etapa | Entrega |
+| --- | --- | --- |
+| T1 | Simulação no motor | Batalha completa sem tela; a resolução automática substitui o combate atual de colônias; testes; simulações IA contra IA para manter o equilíbrio |
+| T2 | Assistir | Tela que reproduz a batalha, com 2× e "pular para o fim" |
+| T3 | Preparar a defesa | Entradas anunciadas, arrastar defensores, posição automática, batalha pendente salva |
+| T4 | Atacar | Escolha de entradas e ordem das ondas; a IA posiciona a defesa dela |
+| T5 | Habilidades e terreno | Salva, milícia, carga, recuo; mata, colina, estrada; emboscada dos aliados; artilharia (se aprovada) |
+| T6 | Equilíbrio e guerra do Rei | Ajuste por simulação; a guerra de independência passa a usar batalhas; ajuste "Batalhas" no menu |
+
+O tamanho total fica parecido com seis PRs da série B (combate naval, corsários e afins).
+
+## 8. Riscos e como evitar
+
+| Risco | Como evitar |
+| --- | --- |
+| Batalhas demais na guerra contra o Rei cansam | Só batalhas grandes abrem a tela; o resto se resolve sozinho, e o menu permite "sempre automático" |
+| Resolução automática diferente da batalha jogada (o problema do Total War) | É a mesma simulação, com posicionamento automático |
+| Tela pequena demais para ler a batalha | Campo pequeno, no máximo uns 12 por lado, entradas e intenções mostradas antes (lição do Into the Breach) |
+| Resultados diferentes em aparelhos diferentes | Só números inteiros na simulação e sorteio pela seed |
+| Muito desenho novo | Reaproveitar os sprites das unidades; acrescentar só fumaça de mosquete, flechas e muros |
+| Tom em batalhas com povos nativos | Sem sangue; ataques do jogador a aldeias continuam instantâneos (sugestão), e as aldeias atacando colônias usam a batalha |
+
+## 9. Perguntas para o Lucio
+
+1. Habilidades durante a batalha (estilo "posicionar e assistir, com duas habilidades") ou só assistir?
+2. Os ataques do jogador a **aldeias** também viram batalha, ou ficam instantâneos?
+3. Entra a **artilharia** como unidade nova?
+4. Qual deve ser o padrão do ajuste "Batalhas": sempre jogar ou só as grandes?
