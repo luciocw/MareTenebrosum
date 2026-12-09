@@ -517,6 +517,10 @@ export const ptBR = {
 
   "journal.colonyFounded": "Fundada a colônia de {colony}.",
   "journal.colonyGrew": "{colony} cresceu: um novo colono está no cais.",
+  "colony.needsMet": "Os colonos pedem {demand} de rum, charutos, pano ou casacos por turno. Atendidos: +{bells} sinos.",
+  "colony.needsWanting": "Faltam rum, charutos, pano ou casacos ({demand} por turno). Sem eles, a colônia não cresce.",
+  "journal.colonyWants": "Os colonos de {colony} reclamam: querem {demand} de rum, charutos, pano ou casacos por turno. Até lá, a colônia não cresce.",
+  "journal.colonyContent": "{colony} recebeu os bens que pedia e voltou a crescer.",
   "journal.colonistStarved": "Fome em {colony}: um colono morreu.",
   "journal.buildingCompleted": "{colony} concluiu: {building}.",
   "journal.constructionNeedsTools": "{colony} precisa de {tools} ferramentas para terminar a obra.",

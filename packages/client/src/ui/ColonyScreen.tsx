@@ -1,4 +1,5 @@
 import {
+  CONTENT_BELLS,
   TEACH_TURNS,
   amountOf,
   BUILDING_INFO,
@@ -266,6 +267,11 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
           <section className="colony__section" data-pane="storage">
             <h2>{t("colony.storage")}</h2>
             <p className="colony__hint">{t("colony.capacity", { cap: capacity })}</p>
+            {production.needs.demand > 0 && (
+              <p className={`colony__needs${production.needs.met ? "" : " colony__needs--wanting"}`}>
+                {t(production.needs.met ? "colony.needsMet" : "colony.needsWanting", { demand: production.needs.demand, bells: production.needs.demand * CONTENT_BELLS })}
+              </p>
+            )}
             <table className="ledger-table">
               <thead>
                 <tr>

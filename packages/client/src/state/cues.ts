@@ -11,6 +11,7 @@ const JOURNAL_CUES: Partial<Record<MessageKey, Cue | null>> = {
   "journal.colonyFounded": "found",
   "journal.colonyGrew": "bell",
   "journal.colonistStarved": "defeat",
+  "journal.colonyWants": "defeat",
   "journal.buildingCompleted": "build",
   "journal.constructionNeedsTools": null,
   "journal.goodsSpoiled": null,

@@ -445,6 +445,10 @@ const journalForEvent = (game: GameState, event: GameEvent): JournalEntry => {
       return { key: "journal.colonyFounded", params: { colony } };
     case "colonyGrew":
       return { key: "journal.colonyGrew", params: { colony } };
+    case "colonyWants":
+      return { key: "journal.colonyWants", params: { colony, demand: event.demand } };
+    case "colonyContent":
+      return { key: "journal.colonyContent", params: { colony } };
     case "colonistStarved":
       return { key: "journal.colonistStarved", params: { colony } };
     case "buildingCompleted":

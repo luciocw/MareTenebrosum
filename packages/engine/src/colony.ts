@@ -138,7 +138,8 @@ export const foundColony = (state: GameState, unitId: string): ColonyResult => {
     construction: null,
     hammers: 0,
     liberty: 0,
-    lessons: 0
+    lessons: 0,
+    wanting: false
   };
 
   const founded: GameState = {

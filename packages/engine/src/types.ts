@@ -264,6 +264,8 @@ export interface Colony {
   readonly liberty: number;
   /** Turnos de aula acumulados na escola. */
   readonly lessons: number;
+  /** A colônia ficou sem os bens manufaturados que pede (D3). */
+  readonly wanting: boolean;
 }
 
 /** Acontecimentos do último fim de turno, para o diário de bordo. */
@@ -271,6 +273,8 @@ export type GameEvent =
   | { readonly kind: "colonyFounded"; readonly colonyId: string }
   | { readonly kind: "colonyGrew"; readonly colonyId: string; readonly unitId: string }
   | { readonly kind: "colonistStarved"; readonly colonyId: string }
+  | { readonly kind: "colonyWants"; readonly colonyId: string; readonly demand: number }
+  | { readonly kind: "colonyContent"; readonly colonyId: string }
   | { readonly kind: "buildingCompleted"; readonly colonyId: string; readonly building: BuildingKind; readonly level: number }
   | { readonly kind: "explorationDone"; readonly unitId: string }
   | { readonly kind: "rivalDemand"; readonly from: PlayerId; readonly gold: number }
@@ -328,7 +332,7 @@ export type GameEvent =
     };
 
 export interface GameState {
-  readonly version: 26;
+  readonly version: 27;
   /** Continente e época da partida. */
   readonly campaign: CampaignId;
   /** Tiles com estrada (índices do mapa). */

@@ -519,6 +519,10 @@ export const en: Readonly<Record<MessageKey, string>> = {
 
   "journal.colonyFounded": "The colony of {colony} has been founded.",
   "journal.colonyGrew": "{colony} has grown: a new colonist waits on the docks.",
+  "colony.needsMet": "The colonists want {demand} rum, cigars, cloth or coats per turn. Supplied: +{bells} bells.",
+  "colony.needsWanting": "Short of rum, cigars, cloth or coats ({demand} per turn). Without them, the colony won't grow.",
+  "journal.colonyWants": "The colonists of {colony} are complaining: they want {demand} rum, cigars, cloth or coats per turn. Until then, the colony won't grow.",
+  "journal.colonyContent": "{colony} got the goods it wanted and is growing again.",
   "journal.colonistStarved": "Famine in {colony}: a colonist has died.",
   "journal.buildingCompleted": "{colony} has completed: {building}.",
   "journal.constructionNeedsTools": "{colony} needs {tools} tools to finish its project.",
