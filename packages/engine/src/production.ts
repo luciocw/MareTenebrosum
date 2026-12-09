@@ -350,3 +350,24 @@ export const runColonies = (state: GameState, playerId: PlayerId): ColonyTurn =>
       { state, events: [], bells: 0, crosses: 0 }
     );
 
+
+export interface FoodForecast {
+  /** Comida no armazém agora. */
+  readonly stored: number;
+  /** Saldo de comida por turno. */
+  readonly net: number;
+  /** Turnos até alguém morrer de fome (1 = no fim deste turno), ou null se a comida não falta. */
+  readonly starvesIn: number | null;
+}
+
+/** Previsão de fome: com saldo negativo, quando o armazém zera, um colono morre por turno. */
+export const foodForecast = (state: GameState, colony: Colony): FoodForecast => {
+  const stored = amountOf(colony.storage, "food");
+  const net = amountOf(colonyProduction(state, colony).net, "food");
+  if (net >= 0) return { stored, net, starvesIn: null };
+  return { stored, net, starvesIn: Math.floor(stored / -net) + 1 };
+};
+
+/** Colônias do jogador onde alguém morre de fome no fim deste turno. */
+export const starvingColonies = (state: GameState, owner: PlayerId): Colony[] =>
+  state.colonies.filter((c) => c.owner === owner && foodForecast(state, c).starvesIn === 1);

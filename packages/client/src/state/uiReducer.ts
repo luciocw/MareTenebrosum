@@ -1,4 +1,4 @@
-import { type AttackPlan, type BattleOrder, lockDefense, assaultPreview, colonyAssault, type BattleRecord, type DefenderPlacement, type PendingError, resolvePendingBattle, answerCrownRequest, type CrownError, humanPlayers, startEscort, type EscortError, resolveEvent, type EventError, type GameMode, ALLY_UPKEEP, formAlliance, giftAlly, buyColony, sellColony, swapColonies, type DealError, proposeTreaty, renounceTreaty, TREATY_RADIUS, treatyPartnerAt } from "@mare/engine";
+import { starvingColonies, type AttackPlan, type BattleOrder, lockDefense, assaultPreview, colonyAssault, type BattleRecord, type DefenderPlacement, type PendingError, resolvePendingBattle, answerCrownRequest, type CrownError, humanPlayers, startEscort, type EscortError, resolveEvent, type EventError, type GameMode, ALLY_UPKEEP, formAlliance, giftAlly, buyColony, sellColony, swapColonies, type DealError, proposeTreaty, renounceTreaty, TREATY_RADIUS, treatyPartnerAt } from "@mare/engine";
 import {
   startExploring,
   type ExploreError,
@@ -740,7 +740,9 @@ const reduce = (state: UiState, action: UiAction): UiState => {
 
     case "requestEndTurn": {
       // Primeiro pedido com unidades paradas: avisa. O segundo (ou "Encerrar mesmo assim") encerra.
-      if (state.confirmEndTurn || idleUnits(game).length === 0) return uiReducer(state, { type: "endTurn" });
+      if (state.confirmEndTurn || (idleUnits(game).length === 0 && starvingColonies(game, game.currentPlayerId).length === 0)) {
+        return uiReducer(state, { type: "endTurn" });
+      }
       const first = nextUnitToMove(game, null);
       return {
         ...state,

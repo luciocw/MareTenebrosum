@@ -10,6 +10,7 @@ import {
   relationOf,
   toolsCarried,
   idleUnits,
+  starvingColonies,
   isHighSeas,
   maxMoves,
   isWaterAt,
@@ -63,6 +64,7 @@ export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, actionShe
   const inPort = selected !== null && !isWaterAt(game.map, selected.position);
   const canSailToEurope = selected !== null && UNIT_INFO[selected.kind].domain === "sea" && isHighSeas(game, selected);
   const idle = idleUnits(game);
+  const starving = starvingColonies(game, game.currentPlayerId);
   const homePort = t(EUROPE_PORT_KEYS[findPlayer(game, game.currentPlayerId)?.nation ?? "portugal"]);
   // Colônias rivais vizinhas, em paz: dá para vender a elas.
   const rivalColonies =
@@ -232,9 +234,10 @@ export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, actionShe
           </button>
           {idle.length > 0 && <span className="ledger__idle numeral">{t("hud.idleCount", { count: idle.length })}</span>}
         </div>
-        {confirmEndTurn && idle.length > 0 && (
+        {confirmEndTurn && (idle.length > 0 || starving.length > 0) && (
           <div className="end-turn-warning" role="alert">
-            <p>{t("endTurn.warning", { units: idle.map((unit) => t(unitTitleKey(game.campaign, unit))).join(", ") })}</p>
+            {starving.length > 0 && <p className="end-turn-warning__famine">{t("endTurn.famine", { colonies: starving.map((c) => c.name).join(", ") })}</p>}
+            {idle.length > 0 && <p>{t("endTurn.warning", { units: idle.map((unit) => t(unitTitleKey(game.campaign, unit))).join(", ") })}</p>}
             <div className="end-turn-warning__actions">
               <button type="button" className="ink-button" onClick={() => dispatch({ type: "cancelEndTurn" })}>
                 {t("endTurn.goTo")}
