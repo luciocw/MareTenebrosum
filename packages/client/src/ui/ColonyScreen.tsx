@@ -1,4 +1,5 @@
 import {
+  foodForecast,
   CONTENT_BELLS,
   TEACH_TURNS,
   amountOf,
@@ -65,6 +66,7 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
   const [tab, setTab] = useState<"lands" | "workshops" | "storage" | "construction">("lands");
   const nation: NationId = findPlayer(game, colony.owner)?.nation ?? "portugal";
   const production = colonyProduction(game, colony);
+  const food = foodForecast(game, colony);
   const workers = workersOf(game, colony.id);
   const visitors = visitorsOf(game, colony);
   const ships = visitors.filter((unit) => UNIT_INFO[unit.kind].cargoSlots > 0);
@@ -104,6 +106,13 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
             <span className="colony__population">
               {t("colony.population", { count: workers.length })} · {t("colony.rebels", { percent: rebelPercent(game, colony) })}
             </span>
+            {food.starvesIn !== null && (
+              <span className="colony__famine" role="alert">
+                {food.starvesIn === 1
+                  ? t("colony.famineNow", { deficit: -food.net })
+                  : t("colony.famineSoon", { turns: food.starvesIn, deficit: -food.net })}
+              </span>
+            )}
           </div>
           <button type="button" className="ink-button" onClick={() => dispatch({ type: "closeColony" })}>
             {t("colony.back")}

@@ -2543,3 +2543,16 @@ kbd {
 .battle__ability {
   border-color: var(--wax);
 }
+
+/* Aviso de fome no cabeçalho da colônia e no fim do turno */
+.colony__famine {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--wax);
+  font-size: 0.85rem;
+}
+
+.end-turn-warning__famine {
+  color: var(--wax);
+  font-weight: bold;
+}
