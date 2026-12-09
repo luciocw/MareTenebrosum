@@ -83,7 +83,9 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   // v24: escolta. Nenhum navio escoltava outro.
   23: (save) => ({ ...save, units: mapObjects(save["units"], (unit) => ({ ...unit, escort: null })) }),
   // v25: caixa de entrada por jogador, vazia.
-  24: (save) => ({ ...save, players: mapObjects(save["players"], (p) => ({ ...p, inbox: [], history: [] })) })
+  24: (save) => ({ ...save, players: mapObjects(save["players"], (p) => ({ ...p, inbox: [], history: [] })) }),
+  // v26: pedidos da Coroa. Nenhum em andamento.
+  25: (save) => ({ ...save, players: mapObjects(save["players"], (p) => ({ ...p, crownRequest: null, lastCrownRequest: 0 })) })
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {

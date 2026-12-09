@@ -34,8 +34,9 @@ import type { GameState } from "./types.ts";
  * v23: modo Expedição e desafio do dia.
  * v24: escolta de navios.
  * v25: dois jogadores no mesmo aparelho (caixa de entrada por jogador) e histórico para o gráfico final.
+ * v26: pedidos da Coroa.
  */
-export const SAVE_VERSION = 25;
+export const SAVE_VERSION = 26;
 
 const positionSchema = z.object({ x: z.number().int(), y: z.number().int() });
 const amountsSchema = z.record(z.enum(GOODS), z.number().int());
@@ -83,6 +84,8 @@ const eventSchema = z.discriminatedUnion("kind", [
     amount: z.number().int()
   }),
   z.object({ kind: z.literal("allyGiftDue"), settlementId: z.string() }),
+  z.object({ kind: z.literal("crownRequestDone"), playerId: z.string(), gold: z.number().int(), tax: z.number().int() }),
+  z.object({ kind: z.literal("crownRequestFailed"), playerId: z.string(), tax: z.number().int() }),
   z.object({
     kind: z.literal("rumorExplored"),
     owner: z.string(),
@@ -165,6 +168,20 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
         .nullable(),
       lastEventTurn: z.number().int(),
       inbox: z.array(eventSchema),
+      crownRequest: z
+        .object({
+          kind: z.enum(["ship", "found", "grow", "explore"]),
+          good: z.enum(GOODS).nullable(),
+          target: z.number().int().positive(),
+          baseline: z.number().int().nonnegative(),
+          progress: z.number().int().nonnegative(),
+          due: z.number().int(),
+          rewardGold: z.number().int().nonnegative(),
+          rewardTax: z.number().int().nonnegative(),
+          accepted: z.boolean()
+        })
+        .nullable(),
+      lastCrownRequest: z.number().int(),
       history: z.array(
         z.object({
           turn: z.number().int(),

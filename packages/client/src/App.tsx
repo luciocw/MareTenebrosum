@@ -20,6 +20,7 @@ import { EuropeScreen } from "./ui/EuropeScreen.tsx";
 import { KingLetter } from "./ui/KingLetter.tsx";
 import { RivalLetter } from "./ui/RivalLetter.tsx";
 import { EventLetter } from "./ui/EventLetter.tsx";
+import { CrownBanner, CrownLetter } from "./ui/CrownLetter.tsx";
 import { HandoffScreen } from "./ui/HandoffScreen.tsx";
 import { SettlementDialog } from "./ui/SettlementDialog.tsx";
 import { NewGameScreen } from "./ui/NewGameScreen.tsx";
@@ -311,6 +312,10 @@ export const App = () => {
       {player?.taxDemand != null && <KingLetter demand={player.taxDemand} currentRate={player.taxRate} dispatch={dispatch} />}
       {player?.taxDemand == null && player?.rivalDemand != null && <RivalLetter game={game} demand={player.rivalDemand} dispatch={dispatch} />}
       {ui.handoff && <HandoffScreen game={game} dispatch={dispatch} />}
+      {player?.taxDemand == null && player?.crownRequest != null && !player.crownRequest.accepted && (
+        <CrownLetter request={player.crownRequest} dispatch={dispatch} />
+      )}
+      {player != null && <CrownBanner game={game} player={player} />}
       {player?.taxDemand == null && player?.rivalDemand == null && player?.pendingEvent != null && (
         <EventLetter game={game} event={player.pendingEvent} gold={player.gold} dispatch={dispatch} />
       )}

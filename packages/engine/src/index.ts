@@ -3,6 +3,7 @@ export * from "./campaigns.ts";
 export * from "./cargo.ts";
 export * from "./colony.ts";
 export * from "./combat.ts";
+export * from "./crown.ts";
 export * from "./deals.ts";
 export * from "./diplomacy.ts";
 export * from "./economy.ts";

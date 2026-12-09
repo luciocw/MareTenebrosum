@@ -4,6 +4,7 @@ import { exploreStep } from "./explore.ts";
 import { runPioneers } from "./pioneer.ts";
 import { runTraining } from "./training.ts";
 import { drawEvent } from "./events.ts";
+import { runCrownRequests } from "./crown.ts";
 import { runEscorts } from "./escort.ts";
 import { continueSailHome, runRoutes } from "./routes.ts";
 import { runDiplomacy } from "./diplomacy.ts";
@@ -112,6 +113,7 @@ const concerns = (state: GameState, event: GameEvent, human: PlayerId): boolean 
   // No modo de dois jogadores, cada um só vê o que é seu.
   if (event.kind === "rivalDemand") return state.players.find((p) => p.id === human)?.rivalDemand?.from === event.from;
   if (event.kind === "convertJoined") return event.playerId === human;
+  if (event.kind === "crownRequestDone" || event.kind === "crownRequestFailed") return event.playerId === human;
   if (event.kind === "rumorExplored") return event.owner === human;
   if (event.kind === "allyGiftDue" || event.kind === "allyRaid") return state.settlements.find((s) => s.id === event.settlementId)?.ally === human;
   return true;
@@ -189,6 +191,8 @@ const beginTurn = (state: GameState, human: PlayerId): GameState => {
   const voyages = advanceVoyages(current, human);
   current = queue(voyages.state, human, voyages.events);
   current = drawEvent(current, human);
+  const crown = runCrownRequests(current, human);
+  current = queue(crown.state, human, crown.events);
   current = recordHistory(current, human);
   const inbox = current.players.find((p) => p.id === human)?.inbox ?? [];
   current = {
