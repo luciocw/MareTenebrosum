@@ -16,7 +16,8 @@ import {
   type GameState,
   type Unit
 } from "@mare/engine";
-import type { Dispatch } from "react";
+import { useState, type Dispatch } from "react";
+import { ScreenTabs } from "./ScreenTabs.tsx";
 import { goldIcon, goodIcon } from "../art/goods.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
 import { EUROPE_PORT_KEYS, GOOD_NAME_KEYS, RECRUIT_KEYS, SKILL_KEYS, unitNameKey } from "../i18n/names.ts";
@@ -49,6 +50,7 @@ const unitLabel = (game: GameState, unit: Unit): MessageKey => {
 
 export const EuropeScreen = ({ game, shipId, journal, dispatch }: EuropeScreenProps) => {
   const t = useTranslate();
+  const [tab, setTab] = useState<"docks" | "market" | "recruits">(shipId === null ? "docks" : "market");
   const player = findPlayer(game, game.currentPlayerId);
   if (player === null) return null;
 
@@ -82,8 +84,17 @@ export const EuropeScreen = ({ game, shipId, journal, dispatch }: EuropeScreenPr
 
         <Journal entries={journal} className="colony__journal" />
 
-        <div className="colony__columns">
-          <section className="colony__section">
+        <ScreenTabs
+          tabs={[
+            { id: "docks", label: t("europe.docks") },
+            { id: "market", label: t("europe.market") },
+            { id: "recruits", label: t("europe.recruits") }
+          ]}
+          active={tab}
+          onChange={setTab}
+        />
+        <div className="colony__columns" data-tab={tab}>
+          <section className="colony__section" data-pane="docks">
             <h2>{t("europe.docks")}</h2>
             {docked.length === 0 && <p className="colony__hint">{t("europe.noShips", { port: t(EUROPE_PORT_KEYS[player.nation]) })}</p>}
             <ul className="dock">
@@ -96,7 +107,11 @@ export const EuropeScreen = ({ game, shipId, journal, dispatch }: EuropeScreenPr
                     {unit.id === shipId ? (
                       <span className="berth__chosen">{t("europe.chosen")}</span>
                     ) : (
-                      <button type="button" className="ink-button ink-button--small" onClick={() => dispatch({ type: "chooseEuropeShip", shipId: unit.id })}>
+                      <button type="button" className="ink-button ink-button--small" onClick={() => {
+                          dispatch({ type: "chooseEuropeShip", shipId: unit.id });
+                          setTab("market");
+                        }}
+                      >
                         {t("europe.selectShip")}
                       </button>
                     )}
@@ -142,7 +157,7 @@ export const EuropeScreen = ({ game, shipId, journal, dispatch }: EuropeScreenPr
             )}
           </section>
 
-          <section className="colony__section">
+          <section className="colony__section" data-pane="market">
             <h2>{t("europe.market")}</h2>
             {ship === null && <p className="colony__hint">{t("europe.marketHint")}</p>}
             <div className="market-scroll">
@@ -194,7 +209,7 @@ export const EuropeScreen = ({ game, shipId, journal, dispatch }: EuropeScreenPr
             </div>
           </section>
 
-          <section className="colony__section">
+          <section className="colony__section" data-pane="recruits">
             <h2>{t("europe.recruits")}</h2>
             {recruits.length === 0 && <p className="colony__hint">{t("europe.noRecruits")}</p>}
             <ul className="dock">

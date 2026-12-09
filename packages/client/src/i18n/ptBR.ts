@@ -151,6 +151,7 @@ export const ptBR = {
   "route.empty": "Nenhuma parada ainda. Adicione pelo menos duas.",
   "route.add": "Adicionar parada",
   "route.europe": "{port}",
+  "route.loadNothing": "não carrega nada",
   "route.load": "Carregar aqui:",
   "route.remove": "Tirar",
   "route.start": "Iniciar rota",

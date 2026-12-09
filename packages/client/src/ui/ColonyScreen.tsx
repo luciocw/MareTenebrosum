@@ -29,7 +29,8 @@ import {
   type Position,
   type Unit
 } from "@mare/engine";
-import type { Dispatch } from "react";
+import { useState, type Dispatch } from "react";
+import { ScreenTabs } from "./ScreenTabs.tsx";
 import { goodIcon } from "../art/goods.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
 import { buildingNameKey, GOOD_NAME_KEYS, SKILL_KEYS, TERRAIN_NAME_KEYS, unitNameKey } from "../i18n/names.ts";
@@ -56,6 +57,7 @@ const OFFSETS: readonly Position[] = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((
 /** Tela da colônia: terras, oficinas, armazém, obra e cais. */
 export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: ColonyScreenProps) => {
   const t = useTranslate();
+  const [tab, setTab] = useState<"lands" | "workshops" | "storage" | "construction">("lands");
   const nation: NationId = findPlayer(game, colony.owner)?.nation ?? "portugal";
   const production = colonyProduction(game, colony);
   const workers = workersOf(game, colony.id);
@@ -132,8 +134,18 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
           </div>
         )}
 
-        <div className="colony__columns">
-          <section className="colony__section">
+        <ScreenTabs
+          tabs={[
+            { id: "lands", label: t("colony.lands") },
+            { id: "workshops", label: t("colony.workshops") },
+            { id: "storage", label: t("colony.storage") },
+            { id: "construction", label: t("colony.construction") }
+          ]}
+          active={tab}
+          onChange={setTab}
+        />
+        <div className="colony__columns" data-tab={tab}>
+          <section className="colony__section" data-pane="lands">
             <h2>{t("colony.lands")}</h2>
             <div className="lands">
               {OFFSETS.map((offset) => {
@@ -189,7 +201,7 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
             <p className="colony__hint">{t("colony.landsHint")}</p>
           </section>
 
-          <section className="colony__section">
+          <section className="colony__section" data-pane="workshops">
             <h2>{t("colony.workshops")}</h2>
             <ul className="workshops">
               {WORKSHOPS.filter((kind) => buildingLevel(colony.buildings, kind) > 0).map((kind) => {
@@ -245,7 +257,7 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
             </ul>
           </section>
 
-          <section className="colony__section">
+          <section className="colony__section" data-pane="storage">
             <h2>{t("colony.storage")}</h2>
             <p className="colony__hint">{t("colony.capacity", { cap: capacity })}</p>
             <table className="ledger-table">
@@ -282,7 +294,7 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
             </table>
           </section>
 
-          <section className="colony__section">
+          <section className="colony__section" data-pane="construction">
             <h2>{t("colony.construction")}</h2>
             {colony.construction === null ? (
               <p className="colony__hint">{t("colony.noConstruction")}</p>
@@ -330,7 +342,7 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
           </section>
 
           {ships.length > 0 && (
-            <section className="colony__section">
+            <section className="colony__section" data-pane="storage">
               <h2>{t("colony.ships")}</h2>
               {ships.map((ship) => (
                 <div key={ship.id} className="berth">
@@ -371,7 +383,7 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
             </section>
           )}
 
-          <section className="colony__section">
+          <section className="colony__section" data-pane="storage">
             <h2>{t("colony.dock")}</h2>
             {visitors.length === 0 && <p className="colony__hint">{t("colony.dockEmpty")}</p>}
             <ul className="dock">
