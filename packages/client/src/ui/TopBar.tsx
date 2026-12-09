@@ -60,15 +60,24 @@ export const TopBar = ({ nation, year, turn, season, weather, lastTurn, gold, ta
         </button>
         <button type="button" className="ink-button" onClick={onEurope} aria-label={t("hud.europe", { port })}>
           <span className="label-long">{t("hud.europe", { port })}</span>
-          <span className="label-short">⚓</span>
+          <span className="label-short topbar__short">
+            <span className="topbar__glyph" aria-hidden="true">⚓</span>
+            <span className="topbar__caption">{t("hud.short.europe")}</span>
+          </span>
         </button>
         <button type="button" className="ink-button" onClick={onCouncil} aria-label={t("hud.council")}>
           <span className="label-long">{t("hud.council")}</span>
-          <span className="label-short">⚜</span>
+          <span className="label-short topbar__short">
+            <span className="topbar__glyph" aria-hidden="true">⚜</span>
+            <span className="topbar__caption">{t("hud.short.council")}</span>
+          </span>
         </button>
         <button type="button" className="ink-button topbar__diplomacy" onClick={onDiplomacy} aria-label={t("hud.diplomacy")}>
           <span className="label-long">{t("hud.diplomacy")}</span>
-          <span className="label-short">⚔</span>
+          <span className="label-short topbar__short">
+            <span className="topbar__glyph" aria-hidden="true">✉</span>
+            <span className="topbar__caption">{t("hud.short.diplomacy")}</span>
+          </span>
         </button>
         <button type="button" className="ink-button topbar__new" onClick={onMenu} aria-label={t("menu.open")}>
           ☰

@@ -2556,3 +2556,24 @@ kbd {
   color: var(--wax);
   font-weight: bold;
 }
+
+/* Botões curtos do topo: ícone com um rótulo pequeno embaixo, para ninguém precisar adivinhar. */
+@media (max-width: 900px), (orientation: landscape) and (max-height: 520px) {
+  .topbar__tools .label-short.topbar__short {
+    display: inline-flex;
+  }
+}
+
+.label-short.topbar__short {
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+  gap: 2px;
+}
+
+.topbar__caption {
+  font-family: var(--font-hand);
+  font-size: 0.6rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
