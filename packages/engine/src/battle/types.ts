@@ -14,6 +14,18 @@ export const TICKS_PER_SECOND = 10;
 export const MAX_TICKS = 90 * TICKS_PER_SECOND;
 /** Tempo que um atacante precisa ficar no centro para tomar a colônia. */
 export const HOLD_TICKS = 3 * TICKS_PER_SECOND;
+/** A emboscada dos aliados chega depois de 20 segundos. */
+export const AMBUSH_DELAY = 20 * TICKS_PER_SECOND;
+/** Guerreiros aliados na emboscada. */
+export const AMBUSH_WARRIORS = 2;
+/** Salva: recarga longa e mira melhor. */
+export const VOLLEY_COOLDOWN = 30 * TICKS_PER_SECOND;
+export const VOLLEY_ACCURACY = 15;
+/** Milícia: os colonos lutam por 20 segundos, uma vez por batalha. */
+export const MILITIA_TICKS = 20 * TICKS_PER_SECOND;
+/** Carga: as tropas do ataque correm por 5 segundos. */
+export const CHARGE_TICKS = 5 * TICKS_PER_SECOND;
+export const CHARGE_COOLDOWN = 25 * TICKS_PER_SECOND;
 /** Intervalo entre as ondas de ataque. */
 export const WAVE_GAP = 8 * TICKS_PER_SECOND;
 /** Linha da paliçada (as linhas abaixo dela são a vila). */
@@ -81,8 +93,10 @@ export interface Combatant {
   readonly step: number;
   /** Dano em área: também atinge quem está em volta do alvo. */
   readonly splash: boolean;
-  /** Só entra em campo se for chamado (milícia e emboscada). */
+  /** Só entra em campo se for chamado (a milícia). */
   readonly reserve: boolean;
+  /** Passos de espera antes de entrar em campo (a emboscada dos aliados chega no meio da batalha). */
+  readonly delay: number;
 }
 
 export interface BattleSetup {
@@ -181,6 +195,10 @@ export interface PendingBattle {
   readonly setup: BattleSetup;
   /** Como o ataque vai entrar (entradas e ondas), já decidido por quem ataca. */
   readonly attack: readonly AttackerPlacement[];
+  /** Posição da defesa, quando já está travada (null: o defensor ainda vai posicionar). */
+  readonly defense: readonly DefenderPlacement[] | null;
+  /** Jogador humano que joga esta batalha (o defensor, ou o atacante contra a IA). */
+  readonly resolver: PlayerId;
 }
 
 /** Tudo o que é preciso para repetir uma batalha. */

@@ -5,6 +5,7 @@
 import type { BattleRole, BattleSetup, CampaignId, CellKind, NationId, Terrain, UnitKind } from "@mare/engine";
 import { colonyCanvas, hash, terrainCanvas, TERRAIN_VARIANTS, TILE, unitCanvas } from "../../map/textures.ts";
 import { PALETTE } from "../../map/palette.ts";
+import { drawPixels, paintRows } from "../../art/pixels.ts";
 import { frameAt, positionAt, type Tracks } from "./replay.ts";
 import type { BattleFrame } from "@mare/engine";
 
@@ -15,6 +16,43 @@ export const ROLE_SPRITE: Readonly<Record<BattleRole, UnitKind>> = {
   rider: "scout",
   artillery: "soldier",
   warrior: "colonist"
+};
+
+/** Guerreiro de aldeia aliada: arco, pena e pintura nos ombros. Desenho original. */
+const WARRIOR_ROWS: readonly string[] = [
+  "................",
+  "......F.........",
+  "......F.........",
+  ".....HHH........",
+  ".....SSS.....B..",
+  ".....SSS....B.B.",
+  "....RSSSR..B...B",
+  "...S.SSS.S.B...B",
+  "...S.LLL..SB...B",
+  ".....LLL...B...B",
+  ".....L.L....B.B.",
+  ".....L.L.....B..",
+  ".....S.S........",
+  "....SS.SS.......",
+  "................",
+  "................"
+];
+
+const WARRIOR_PALETTE: Readonly<Record<string, string>> = {
+  F: "#b4483a",
+  H: "#2b2118",
+  S: PALETTE.skin,
+  R: "#b4483a",
+  L: "#8a6a3f",
+  B: PALETTE.woodDark
+};
+
+let warriorSprite: HTMLCanvasElement | null = null;
+
+const spriteFor = (role: BattleRole, nation: NationId, campaign: CampaignId): HTMLCanvasElement => {
+  if (role !== "warrior") return unitCanvas(ROLE_SPRITE[role], nation, campaign);
+  warriorSprite ??= drawPixels(TILE, TILE, (paint) => paintRows(paint, WARRIOR_ROWS, WARRIOR_PALETTE));
+  return warriorSprite;
 };
 
 const CELL_TERRAIN: Readonly<Record<CellKind, Terrain>> = {
@@ -114,7 +152,7 @@ export const drawBattle = (
     const py = Math.round(at.y * TILE);
     positions.set(f.id, { x: px + TILE / 2, y: py + TILE / 2 });
     const nation = combatant.side === "attack" ? art.attackerNation : art.defenderNation;
-    const sprite = unitCanvas(ROLE_SPRITE[combatant.role], nation, art.campaign);
+    const sprite = spriteFor(combatant.role, nation, art.campaign);
     if (f.action === "down") {
       ctx.globalAlpha = 0.35;
       ctx.drawImage(sprite, px, py + 4, TILE, TILE - 4);

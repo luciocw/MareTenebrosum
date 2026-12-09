@@ -30,6 +30,7 @@ import { TopBar } from "./ui/TopBar.tsx";
 import { BattleScreen } from "./ui/battle/BattleScreen.tsx";
 import { DefensePrep } from "./ui/battle/DefensePrep.tsx";
 import { AttackPrep } from "./ui/battle/AttackPrep.tsx";
+import { ResumeBattle } from "./ui/battle/ResumeBattle.tsx";
 
 /** Teclas de direção (setas e teclado numérico) → passo no mapa. */
 const KEY_STEPS: Readonly<Record<string, { readonly dx: number; readonly dy: number }>> = {
@@ -221,10 +222,13 @@ export const App = () => {
     player?.taxDemand != null ||
     player?.rivalDemand != null ||
     (game.outcome !== null && !ui.outcomeDismissed);
-  // Ataque a uma colônia nossa esperando a defesa ser posicionada.
-  const defense = ui.handoff || ui.battle !== null ? null : (game.pendingBattles.find((b) => b.setup.defender === game.currentPlayerId) ?? null);
+  // Batalha marcada que este jogador precisa jogar (defender a colônia, ou um ataque começado).
+  const pending = ui.handoff || ui.battle !== null ? null : (game.pendingBattles.find((b) => b.resolver === game.currentPlayerId) ?? null);
+  const playing = pending !== null && ui.live === pending.setup.colonyId ? pending : null;
+  const defense = pending !== null && playing === null && pending.defense === null ? pending : null;
+  const resume = pending !== null && playing === null && pending.defense !== null ? pending : null;
   const assault = ui.assault === null ? null : assaultPreview(game, ui.assault.attackerId, ui.assault.target);
-  const hint = screenOpen || defense !== null || assault !== null ? null : nextHint(game, seenHints);
+  const hint = screenOpen || pending !== null || assault !== null ? null : nextHint(game, seenHints);
 
   return (
     <div className="game">
@@ -333,15 +337,31 @@ export const App = () => {
       {ui.battle !== null && (
         <BattleScreen
           game={game}
-          record={ui.battle}
+          setup={ui.battle.setup}
+          placement={ui.battle.placement}
+          orders={ui.battle.orders}
           viewer={game.currentPlayerId}
+          live={false}
           startAtEnd={ui.battleAtEnd}
           onClose={() => dispatch({ type: "closeBattle" })}
         />
       )}
+      {playing !== null && (
+        <BattleScreen
+          key={playing.setup.colonyId}
+          game={game}
+          setup={playing.setup}
+          placement={{ defense: playing.defense ?? [], attack: playing.attack }}
+          orders={[]}
+          viewer={game.currentPlayerId}
+          live
+          onClose={(orders) => dispatch({ type: "finishBattle", colonyId: playing.setup.colonyId, orders })}
+        />
+      )}
+      {resume !== null && <ResumeBattle game={game} battle={resume} dispatch={dispatch} />}
       {assault !== null && <AttackPrep key={assault.colonyId} game={game} preview={assault} dispatch={dispatch} />}
       {defense !== null && <DefensePrep key={defense.setup.colonyId} game={game} battle={defense} dispatch={dispatch} />}
-      {!screenOpen && defense === null && hint === null && <FirstSteps game={game} resetToken={stepsReset} />}
+      {!screenOpen && pending === null && hint === null && <FirstSteps game={game} resetToken={stepsReset} />}
       {player?.taxDemand == null && player?.rivalDemand == null && player?.pendingEvent != null && (
         <EventLetter game={game} event={player.pendingEvent} gold={player.gold} dispatch={dispatch} />
       )}

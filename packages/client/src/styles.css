@@ -2532,3 +2532,14 @@ kbd {
   background: var(--ink);
   color: var(--parchment);
 }
+
+.battle__abilities {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.battle__ability {
+  border-color: var(--wax);
+}

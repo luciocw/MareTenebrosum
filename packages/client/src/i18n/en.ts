@@ -1000,5 +1000,20 @@ export const en: Readonly<Record<MessageKey, string>> = {
   "assault.wave.1": "2nd wave",
   "assault.wave.2": "3rd wave",
   "assault.cancel": "Cancel",
-  "assault.go": "Attack!"
+  "assault.go": "Attack!",
+  "battle.abilities": "Abilities",
+  "battle.ability.volley": "Volley",
+  "battle.ability.volley.hint": "Every musket fires at once, with better aim. 30 s cooldown.",
+  "battle.ability.militia": "Call the militia",
+  "battle.ability.militia.hint": "Colonists fight for 20 s. The colony loses this turn's production.",
+  "battle.ability.charge": "Charge",
+  "battle.ability.charge.hint": "Your troops run for 5 s. 25 s cooldown.",
+  "battle.ability.retreat": "Retreat",
+  "battle.ability.retreat.hint": "Save whoever is still standing and end the battle.",
+  "battle.ability.used": "{name} (used)",
+  "battle.militiaCost": "The colonists left their work: the colony loses this turn's production.",
+  "resume.title": "Battle for {colony}",
+  "resume.body": "The battle against {nation} at {colony} started and was left halfway. Continue where you stopped or auto-resolve; the same placement always gives the same result.",
+  "resume.continue": "Continue",
+  "journal.defense-locked": "The defense is already in place."
 };

@@ -269,6 +269,8 @@ export interface Colony {
   readonly lessons: number;
   /** A colônia ficou sem os bens manufaturados que pede (D3). */
   readonly wanting: boolean;
+  /** Os colonos pegaram em armas numa batalha: a colônia perde a produção do próximo fim de turno. */
+  readonly mustered: boolean;
 }
 
 /** Acontecimentos do último fim de turno, para o diário de bordo. */
@@ -337,7 +339,7 @@ export type GameEvent =
     };
 
 export interface GameState {
-  readonly version: 29;
+  readonly version: 30;
   /** Continente e época da partida. */
   readonly campaign: CampaignId;
   /** Tiles com estrada (índices do mapa). */

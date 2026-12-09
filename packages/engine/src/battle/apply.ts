@@ -40,7 +40,11 @@ export const applyBattleResult = (state: GameState, setup: BattleSetup, result: 
     if (armed && !after.down && after.knockouts >= VETERAN_KNOCKOUTS) return { ...spent, veteran: true };
     return spent;
   });
-  const updated: GameState = { ...state, units };
+  // Milícia chamada: os colonos largaram o trabalho e a colônia perde a produção do turno.
+  const mustered = result.militiaCalled
+    ? state.colonies.map((c) => (c.id === setup.colonyId ? { ...c, mustered: true } : c))
+    : state.colonies;
+  const updated: GameState = { ...state, units, colonies: mustered };
   const colony = updated.colonies.find((c) => c.id === setup.colonyId);
   if (result.winner !== "attack" || colony === undefined) return updated;
   return captureColony(updated, colony, setup.attacker);

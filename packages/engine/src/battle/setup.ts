@@ -18,6 +18,8 @@ import {
   type BattleSide,
   type Combatant,
   type DefenderPlacement,
+  AMBUSH_DELAY,
+  AMBUSH_WARRIORS,
   MAX_PER_SIDE,
   TOWN_ROW,
   WALL_ROW
@@ -96,7 +98,7 @@ const combatant = (
   unit: Unit | null,
   side: BattleSide,
   role: BattleRole,
-  mods: { readonly hpPct: number; readonly damagePct: number; readonly reserve: boolean }
+  mods: { readonly hpPct: number; readonly damagePct: number; readonly reserve: boolean; readonly delay?: number }
 ): Combatant => {
   const base = ROLE_STATS[role];
   const veteran = unit?.veteran === true ? VETERAN_ACCURACY : 0;
@@ -112,7 +114,8 @@ const combatant = (
     reload: base.reload,
     step: base.step,
     splash: role === "artillery",
-    reserve: mods.reserve
+    reserve: mods.reserve,
+    delay: mods.delay ?? 0
   };
 };
 
@@ -136,8 +139,10 @@ export const setupBattle = (state: GameState, attackerIds: readonly string[], co
   // Regulares do Rei e nações guerreiras atacam mais forte.
   const warlike = hasNationBonus(attackerPlayer?.nation, "conquest") || hasNationBonus(attackerPlayer?.nation, "raider");
   const attackDamage = 100 + (warlike ? 25 : 0) + (attackerPlayer?.crown === true ? 25 : 0);
-  // A rebeldia e a aldeia aliada por perto fortalecem a defesa.
-  const defenseDamage = 100 + Math.floor(rebelPercent(state, colony, defenderPlayer) / 2) + (hasAllyNear(state, colony) ? 25 : 0);
+  // A rebeldia fortalece a defesa.
+  const defenseDamage = 100 + Math.floor(rebelPercent(state, colony, defenderPlayer) / 2);
+  // Uma aldeia aliada por perto manda guerreiros que emboscam na mata no meio da batalha.
+  const ambush = hasAllyNear(state, colony) ? AMBUSH_WARRIORS : 0;
   // Com o personagem da milícia, colonos lutam quase como soldados.
   const militiaPct = hasEffect(defenderPlayer, "militia") ? 160 : 100;
 
@@ -160,6 +165,9 @@ export const setupBattle = (state: GameState, attackerIds: readonly string[], co
     }),
     ...workers.map((u, i) =>
       combatant(`m${i + 1}`, u, "defense", "militia", { hpPct: militiaPct, damagePct: Math.trunc((defenseDamage * militiaPct) / 100), reserve: armed })
+    ),
+    ...Array.from({ length: ambush }, (_, i) =>
+      combatant(`w${i + 1}`, null, "defense", "warrior", { hpPct: 100, damagePct: 100, reserve: false, delay: AMBUSH_DELAY })
     )
   ];
 
@@ -191,6 +199,23 @@ export const defenderCells = (setup: BattleSetup, role: BattleRole): Position[] 
   return cells;
 };
 
+/** Defensores que o jogador posiciona (os aliados da emboscada chegam sozinhos). */
+export const placeableDefenders = (setup: BattleSetup): Combatant[] =>
+  setup.combatants.filter((c) => c.side === "defense" && c.role !== "warrior");
+
+/** Casas da emboscada: mata dos lados primeiro, depois as bordas do meio do campo. */
+export const ambushCells = (setup: BattleSetup): Position[] => {
+  const { field } = setup;
+  const cells: Position[] = [];
+  for (let y = 2; y < WALL_ROW; y++) {
+    for (let x = 0; x < field.width; x++) {
+      const kind = cellAt(field, { x, y });
+      if (kind === "forest" || ((x === 0 || x === field.width - 1) && kind !== "water" && kind !== null)) cells.push({ x, y });
+    }
+  }
+  return cells.sort((a, b) => Number(cellAt(field, b) === "forest") - Number(cellAt(field, a) === "forest") || b.y - a.y || a.x - b.x);
+};
+
 /** Confere um posicionamento da defesa: casas permitidas e sem repetir. */
 export const isValidDefense = (setup: BattleSetup, defense: readonly DefenderPlacement[]): boolean => {
   const used = new Set<number>();
@@ -198,7 +223,7 @@ export const isValidDefense = (setup: BattleSetup, defense: readonly DefenderPla
   for (const spot of defense) {
     if (ids.has(spot.id)) return false;
     ids.add(spot.id);
-    const fighter = setup.combatants.find((c) => c.id === spot.id && c.side === "defense");
+    const fighter = placeableDefenders(setup).find((c) => c.id === spot.id);
     if (fighter === undefined) return false;
     const allowed = defenderCells(setup, fighter.role).some((c) => c.x === spot.cell.x && c.y === spot.cell.y);
     const index = cellIndex(setup.field, spot.cell);
@@ -216,7 +241,7 @@ const autoDefense = (setup: BattleSetup, fixed: readonly DefenderPlacement[] = [
   const { field } = setup;
   const distance = distanceToCenter(field);
   const used = new Set<number>(fixed.map((p) => cellIndex(field, p.cell)));
-  const defenders = setup.combatants.filter((c) => c.side === "defense" && !fixed.some((p) => p.id === c.id));
+  const defenders = placeableDefenders(setup).filter((c) => !fixed.some((p) => p.id === c.id));
   const ranged = defenders.filter((c) => c.range > 1);
   const close = defenders.filter((c) => c.range <= 1);
   const frontRow = field.gateHp > 0 ? WALL_ROW + 1 : TOWN_ROW;

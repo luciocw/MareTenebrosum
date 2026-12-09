@@ -86,9 +86,16 @@ const placementFor = (setup: BattleSetup, plan: readonly AttackPlan[]): Attacker
 
 /**
  * Lança o ataque com as tropas escolhidas. Sem plano, entradas e ondas automáticas.
- * Contra a IA, a batalha é simulada na hora; contra um jogador humano, fica marcada.
+ * Contra um jogador humano, a batalha fica marcada para ele defender. Contra a IA, é simulada
+ * na hora — ou, com `live`, fica marcada para o atacante jogar (com habilidades) e salva no jogo.
  */
-export const launchAssault = (state: GameState, attackerIds: readonly string[], colonyId: string, plan: readonly AttackPlan[] | null): AssaultResult => {
+export const launchAssault = (
+  state: GameState,
+  attackerIds: readonly string[],
+  colonyId: string,
+  plan: readonly AttackPlan[] | null,
+  live = false
+): AssaultResult => {
   const colony = state.colonies.find((c) => c.id === colonyId);
   if (colony === undefined || colony.owner === state.currentPlayerId) return fail("no-target");
   if (attackerIds.length === 0) return fail("unit-not-found");
@@ -103,8 +110,9 @@ export const launchAssault = (state: GameState, attackerIds: readonly string[], 
   if (setup === null) return fail("no-target");
   const attack = plan === null ? autoPlace(setup, "attack").attack : placementFor(setup, plan);
 
-  if (defendsInPerson(angered, colony.owner)) {
-    const scheduled = schedulePendingBattle(angered, ids, colonyId, attack);
+  if (defendsInPerson(angered, colony.owner) || live) {
+    const options = defendsInPerson(angered, colony.owner) ? { attack } : { attack, resolver: state.currentPlayerId, lockedDefense: true };
+    const scheduled = schedulePendingBattle(angered, ids, colonyId, options);
     if (scheduled === null) return fail("no-target");
     return { ok: true, state: scheduled, record: null, pending: true };
   }
