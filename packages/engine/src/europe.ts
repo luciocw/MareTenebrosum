@@ -68,6 +68,8 @@ export const newPlayer = (id: PlayerId, player: Pick<Player, "nation" | "explore
   immigrantsArrived: 0,
   embassies: [],
   rivalDemand: null,
+  pendingEvent: null,
+  lastEventTurn: 0,
   crown: false,
   fathers: [],
   fatherCandidates: [],

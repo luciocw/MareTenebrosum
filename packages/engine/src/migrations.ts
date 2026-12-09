@@ -75,7 +75,9 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   // v20: alianças com aldeias. Nenhuma nas partidas antigas.
   19: (save) => ({ ...save, settlements: mapObjects(save["settlements"], (s) => ({ ...s, ally: null, allyDue: 0 })) }),
   // v21: rumores e escola. Partidas antigas seguem sem rumores; nenhuma colônia tinha aulas.
-  20: (save) => ({ ...save, rumors: [], colonies: mapObjects(save["colonies"], (c) => ({ ...c, lessons: 0 })) })
+  20: (save) => ({ ...save, rumors: [], colonies: mapObjects(save["colonies"], (c) => ({ ...c, lessons: 0 })) }),
+  // v22: cartas de evento. Nenhuma pendente.
+  21: (save) => ({ ...save, players: mapObjects(save["players"], (p) => ({ ...p, pendingEvent: null, lastEventTurn: 0 })) })
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {

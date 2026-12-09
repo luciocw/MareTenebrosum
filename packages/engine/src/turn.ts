@@ -3,6 +3,7 @@ import { runAiTurn } from "./ai.ts";
 import { exploreStep } from "./explore.ts";
 import { runPioneers } from "./pioneer.ts";
 import { runTraining } from "./training.ts";
+import { drawEvent } from "./events.ts";
 import { continueSailHome, runRoutes } from "./routes.ts";
 import { runDiplomacy } from "./diplomacy.ts";
 import { advanceVoyages, progressImmigration } from "./europe.ts";
@@ -158,6 +159,7 @@ export const endTurn = (state: GameState): GameState => {
     current.turn % MARKET_RECOVERY_TURNS === 0
       ? { ...voyages.state, players: voyages.state.players.map((p) => ({ ...p, market: recoverMarket(p.market) })) }
       : voyages.state;
+  current = drawEvent(current, human);
   current = { ...current, reports: events.filter((event) => concerns(current, event, human)) };
   current = { ...current, outcome: current.outcome ?? checkOutcome(current, human) };
 
