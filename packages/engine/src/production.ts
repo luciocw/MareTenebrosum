@@ -150,7 +150,11 @@ export const colonyProduction = (state: GameState, colony: Colony): ColonyProduc
     if (info.output === "bells" || info.output === "crosses") continue;
     // Servos e condenados rendem menos nas oficinas.
     const industry = hasNationBonus(owner?.nation, "industry") ? 1.25 : 1;
-    const capacity = inside.reduce((sum, w) => sum + Math.floor((info.perWorker[level - 1] ?? 0) * WORKSHOP_FACTOR[w.origin] * industry), 0);
+    // Mestre do ofício rende o dobro na sua oficina.
+    const capacity = inside.reduce((sum, w) => {
+      const expertise = w.skill !== null && w.skill === info.output ? 2 : 1;
+      return sum + Math.floor((info.perWorker[level - 1] ?? 0) * WORKSHOP_FACTOR[w.origin] * industry * expertise);
+    }, 0);
     const available =
       amountOf(colony.storage, info.input) + amountOf(harvested, info.input) + amountOf(made, info.input) - amountOf(used, info.input);
     const consumed = Math.max(0, Math.min(capacity, available));

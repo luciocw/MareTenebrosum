@@ -2,8 +2,11 @@
  * Aprender com o trabalho: quem colhe o mesmo bem por vários turnos pode virar
  * especialista nele; condenados e servos ganham a liberdade cumprindo serviço.
  */
+import { BUILDING_INFO, GOODS, type Good } from "./economy.ts";
 import { hashToUnit, idNumber } from "./rng.ts";
-import type { GameEvent, GameState, PlayerId, Unit, UnitOrigin } from "./types.ts";
+import type { GameEvent, GameState, Job, PlayerId, Unit, UnitOrigin } from "./types.ts";
+
+const isGood = (value: string): value is Good => GOODS.some((good) => good === value);
 
 /** Turnos seguidos no mesmo ofício antes de poder aprendê-lo. */
 export const LEARN_AFTER = 8;
@@ -23,19 +26,26 @@ const NEXT_ORIGIN: Readonly<Record<UnitOrigin, UnitOrigin>> = {
   convert: "convert"
 };
 
+/** O bem que este trabalho ensina: o do campo, ou o que a oficina fabrica. */
+const practicedGood = (job: Job): Good | null => {
+  if (job.kind === "tile") return job.good;
+  const output = BUILDING_INFO[job.building].output;
+  return output !== null && isGood(output) ? output : null;
+};
+
 const train = (state: GameState, unit: Unit, events: GameEvent[]): Unit => {
   if (unit.work === null) return unit;
   let next = unit;
 
-  // Prática: só no campo, onde o ofício dobra a colheita.
-  const job = unit.work.job;
-  if (job.kind === "tile") {
-    const turns = unit.practice?.good === job.good ? unit.practice.turns + 1 : 1;
-    next = { ...next, practice: { good: job.good, turns } };
-    const lucky = hashToUnit(state.seed, state.turn, idNumber(unit.id), turns, job.good.length) < LEARN_CHANCE;
+  // Prática: no campo e nas oficinas, onde o ofício dobra o rendimento.
+  const good = practicedGood(unit.work.job);
+  if (good !== null) {
+    const turns = unit.practice?.good === good ? unit.practice.turns + 1 : 1;
+    next = { ...next, practice: { good, turns } };
+    const lucky = hashToUnit(state.seed, state.turn, idNumber(unit.id), turns, good.length) < LEARN_CHANCE;
     if (unit.skill === null && turns >= LEARN_AFTER && lucky) {
-      next = { ...next, skill: job.good };
-      events.push({ kind: "skillLearned", unitId: unit.id, good: job.good });
+      next = { ...next, skill: good };
+      events.push({ kind: "skillLearned", unitId: unit.id, good });
     }
   }
 

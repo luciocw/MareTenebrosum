@@ -21,7 +21,13 @@ export const RECRUIT_PROFILES = [
   "tobaccoPlanter",
   "cottonPlanter",
   "sugarPlanter",
-  "pioneer"
+  "pioneer",
+  "distiller",
+  "tobacconist",
+  "weaver",
+  "furTrader",
+  "blacksmith",
+  "gunsmith"
 ] as const;
 
 export type RecruitProfile = (typeof RECRUIT_PROFILES)[number];
@@ -49,7 +55,14 @@ export const RECRUIT_INFO: Readonly<Record<RecruitProfile, RecruitInfo>> = {
   tobaccoPlanter: { priceFactor: 1.4, skill: "tobacco", origin: "free", tools: 0, weight: 1 },
   cottonPlanter: { priceFactor: 1.4, skill: "cotton", origin: "free", tools: 0, weight: 1 },
   sugarPlanter: { priceFactor: 1.4, skill: "sugar", origin: "free", tools: 0, weight: 1 },
-  pioneer: { priceFactor: 1.5, skill: null, origin: "free", tools: 60, weight: 2 }
+  pioneer: { priceFactor: 1.5, skill: null, origin: "free", tools: 60, weight: 2 },
+  // Mestres de oficina: rendem o dobro na oficina do seu ofício.
+  distiller: { priceFactor: 1.6, skill: "rum", origin: "free", tools: 0, weight: 1 },
+  tobacconist: { priceFactor: 1.6, skill: "cigars", origin: "free", tools: 0, weight: 1 },
+  weaver: { priceFactor: 1.6, skill: "cloth", origin: "free", tools: 0, weight: 1 },
+  furTrader: { priceFactor: 1.6, skill: "coats", origin: "free", tools: 0, weight: 1 },
+  blacksmith: { priceFactor: 1.7, skill: "tools", origin: "free", tools: 0, weight: 1 },
+  gunsmith: { priceFactor: 1.8, skill: "muskets", origin: "free", tools: 0, weight: 1 }
 };
 
 /** Quantos candidatos esperam nas docas. */
