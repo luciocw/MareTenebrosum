@@ -167,6 +167,7 @@ export type NativeError =
   | "already-skilled"
   | "refused"
   | "wrong-unit"
+  | "not-a-missionary"
   | "no-goods"
   | "no-space"
   | "no-stock"
@@ -411,7 +412,8 @@ export const foundMission = (state: GameState, unitId: string, settlementId: str
   const met = encounter(state, unitId, settlementId);
   if (typeof met === "string") return fail(met);
   const { unit, settlement } = met;
-  if (unit.kind !== "colonist") return fail("wrong-unit");
+  // Só missionários fundam missões.
+  if (unit.kind !== "missionary") return fail("not-a-missionary");
   if (settlement.mission !== null) return fail("has-mission");
   if (settlement.attitude < ATTITUDE_WARY) return fail("refused");
   const withoutMissionary = { ...state, units: state.units.filter((u) => u.id !== unit.id) };

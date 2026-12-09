@@ -432,6 +432,16 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
                       {t("colony.disarm")}
                     </button>
                   )}
+                  {unit.kind === "colonist" && unit.origin === "free" && (
+                    <button type="button" className="ink-button ink-button--small" onClick={() => dispatch({ type: "ordain", unitId: unit.id })}>
+                      {t("colony.ordain")}
+                    </button>
+                  )}
+                  {unit.kind === "missionary" && (
+                    <button type="button" className="ink-button ink-button--small" onClick={() => dispatch({ type: "releaseMissionary", unitId: unit.id })}>
+                      {t("colony.releaseMissionary")}
+                    </button>
+                  )}
                   {unit.kind === "colonist" && amountOf(colony.storage, "muskets") >= MUSKETS_PER_SOLDIER && (
                     <button type="button" className="ink-button ink-button--small" onClick={() => dispatch({ type: "arm", unitId: unit.id })}>
                       {t("colony.arm", { muskets: MUSKETS_PER_SOLDIER })}

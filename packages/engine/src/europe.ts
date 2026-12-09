@@ -301,7 +301,8 @@ const landImmigrant = (state: GameState, playerId: PlayerId, profile: RecruitPro
   const info = RECRUIT_INFO[profile];
   const returnTo = startingSeaPosition(state.map);
   const added = addUnit(state, {
-    kind: "colonist",
+    // A IA não funda missões: o missionário dela chega como colono comum.
+    kind: profile === "missionary" && state.players.find((p) => p.id === playerId)?.ai !== true ? "missionary" : "colonist",
     owner: playerId,
     position: returnTo,
     europe: { status: "docked", turnsLeft: 0, returnTo },

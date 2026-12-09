@@ -68,6 +68,8 @@ import {
   createGame,
   defaultTileGood,
   disarmSoldier,
+  ordainMissionary,
+  releaseMissionary,
   endTurn,
   findColony,
   findUnit,
@@ -241,6 +243,8 @@ export type UiAction =
   | { readonly type: "releaseWork"; readonly unitId: string }
   | { readonly type: "arm"; readonly unitId: string }
   | { readonly type: "disarm"; readonly unitId: string }
+  | { readonly type: "ordain"; readonly unitId: string }
+  | { readonly type: "releaseMissionary"; readonly unitId: string }
   | { readonly type: "setConstruction"; readonly building: ConstructionTarget | null }
   | { readonly type: "loadGoods"; readonly shipId: string; readonly good: Good; readonly amount: number }
   | { readonly type: "unloadGoods"; readonly shipId: string; readonly good: Good; readonly amount: number }
@@ -995,6 +999,12 @@ const reduce = (state: UiState, action: UiAction): UiState => {
 
     case "disarm":
       return colonyAction(state, disarmSoldier(game, action.unitId));
+
+    case "ordain":
+      return colonyAction(state, ordainMissionary(game, action.unitId));
+
+    case "releaseMissionary":
+      return colonyAction(state, releaseMissionary(game, action.unitId));
 
     case "setConstruction": {
       if (state.openColonyId === null) return state;

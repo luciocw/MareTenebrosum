@@ -111,11 +111,12 @@ export const SettlementDialog = ({ game, settlement, unit, confirmAttack, journa
                 {t("settlement.buy", { good: t(GOOD_NAME_KEYS[info.sells]).toLowerCase(), price: nativeAsk(game, settlement) })}
               </button>
             )}
-            {unit.kind === "colonist" && settlement.mission === null && (
+            {unit.kind === "missionary" && settlement.mission === null && (
               <button type="button" className="ink-button" onClick={() => dispatch({ type: "foundMission" })}>
                 {t("settlement.mission")}
               </button>
             )}
+            {unit.kind === "colonist" && settlement.mission === null && <p className="colony__hint">{t("settlement.missionNeedsMissionary")}</p>}
             {isShip &&
               goodsAboard.map((good) => (
                 <button key={`gift-${good}`} type="button" className="ink-button" onClick={() => dispatch({ type: "giveGoods", good })}>
