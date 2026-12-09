@@ -666,7 +666,11 @@ export const ptBR = {
   "attitude.tense": "Tensa",
   "attitude.hostile": "Hostil",
 
-  "skill.food": "Mestre da roça",
+  "skill.food": "Mestre da comida",
+  "title.servant": "Servo contratado",
+  "title.convict": "Condenado",
+  "title.convert": "Convertido",
+  "title.pioneer": "Pioneiro",
   "skill.sugar": "Mestre do açúcar",
   "skill.tobacco": "Mestre do tabaco",
   "skill.cotton": "Mestre do algodão",

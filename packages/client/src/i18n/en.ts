@@ -668,7 +668,11 @@ export const en: Readonly<Record<MessageKey, string>> = {
   "attitude.tense": "Tense",
   "attitude.hostile": "Hostile",
 
-  "skill.food": "Master farmer",
+  "skill.food": "Master food producer",
+  "title.servant": "Indentured servant",
+  "title.convict": "Convict",
+  "title.convert": "Convert",
+  "title.pioneer": "Pioneer",
   "skill.sugar": "Master sugar planter",
   "skill.tobacco": "Master tobacco planter",
   "skill.cotton": "Master cotton planter",

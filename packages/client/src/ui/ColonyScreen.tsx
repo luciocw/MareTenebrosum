@@ -38,7 +38,7 @@ import { useState, type Dispatch } from "react";
 import { ScreenTabs } from "./ScreenTabs.tsx";
 import { goodIcon } from "../art/goods.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
-import { buildingNameKey, GOOD_NAME_KEYS, SKILL_KEYS, TERRAIN_NAME_KEYS, unitNameKey } from "../i18n/names.ts";
+import { buildingNameKey, GOOD_NAME_KEYS, TERRAIN_NAME_KEYS, unitNameKey, unitTitleKey } from "../i18n/names.ts";
 import { colonyImage, hash, TERRAIN_VARIANTS, terrainImage, unitImage } from "../map/textures.ts";
 import type { JournalEntry, UiAction } from "../state/uiReducer.ts";
 import { Journal } from "./Journal.tsx";
@@ -83,7 +83,7 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
         event.stopPropagation();
         dispatch({ type: "pickColonist", unitId: unit.id });
       }}
-      title={unit.skill === null ? t(unitNameKey(game.campaign, unit.kind)) : t(SKILL_KEYS[unit.skill])}
+      title={t(unitTitleKey(game.campaign, unit))}
     >
       <Icon src={unitImage(unit.kind, nation, game.campaign)} size={32} label={t(unitNameKey(game.campaign, unit.kind))} />
       {unit.skill !== null && (
@@ -417,7 +417,7 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
               {visitors.map((unit) => (
                 <li key={unit.id} className="dock__row">
                   {unitButton(unit)}
-                  <span>{unit.skill === null ? t(unitNameKey(game.campaign, unit.kind)) : t(SKILL_KEYS[unit.skill])}</span>
+                  <span>{t(unitTitleKey(game.campaign, unit))}</span>
                   {unit.kind === "soldier" && (
                     <button type="button" className="ink-button ink-button--small" onClick={() => dispatch({ type: "disarm", unitId: unit.id })}>
                       {t("colony.disarm")}

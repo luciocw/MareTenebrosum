@@ -20,7 +20,7 @@ import { useState, type Dispatch } from "react";
 import { ScreenTabs } from "./ScreenTabs.tsx";
 import { goldIcon, goodIcon } from "../art/goods.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
-import { EUROPE_PORT_KEYS, GOOD_NAME_KEYS, RECRUIT_KEYS, SKILL_KEYS, unitNameKey } from "../i18n/names.ts";
+import { EUROPE_PORT_KEYS, GOOD_NAME_KEYS, RECRUIT_KEYS, unitNameKey, unitTitleKey } from "../i18n/names.ts";
 import type { MessageKey } from "../i18n/ptBR.ts";
 import { unitImage } from "../map/textures.ts";
 import type { JournalEntry, UiAction } from "../state/uiReducer.ts";
@@ -40,13 +40,7 @@ const Icon = ({ src, size = 16 }: { readonly src: string; readonly size?: number
 
 /** O porto da metrópole: navios no cais, mercado e recrutas. */
 /** Nome do colono no cais: o ofício, a origem (servo, condenado) ou só o tipo de unidade. */
-const unitLabel = (game: GameState, unit: Unit): MessageKey => {
-  if (unit.skill !== null) return SKILL_KEYS[unit.skill];
-  if (unit.origin === "servant") return RECRUIT_KEYS.servant.name;
-  if (unit.origin === "convict") return RECRUIT_KEYS.convict.name;
-  if (unit.origin === "convert") return "recruit.convert";
-  return unitNameKey(game.campaign, unit.kind);
-};
+const unitLabel = (game: GameState, unit: Unit): MessageKey => unitTitleKey(game.campaign, unit);
 
 export const EuropeScreen = ({ game, shipId, journal, dispatch }: EuropeScreenProps) => {
   const t = useTranslate();

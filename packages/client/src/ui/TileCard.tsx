@@ -19,7 +19,7 @@ import {
 import { goodIcon } from "../art/goods.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
 import { useSafeBackdrop } from "./useSafeBackdrop.ts";
-import { ATTITUDE_KEYS, NATION_NAME_KEYS, TERRAIN_NAME_KEYS, TRIBE_NAME_KEYS, unitNameKey } from "../i18n/names.ts";
+import { ATTITUDE_KEYS, NATION_NAME_KEYS, TERRAIN_NAME_KEYS, TRIBE_NAME_KEYS, unitTitleKey } from "../i18n/names.ts";
 
 interface TileCardProps {
   readonly game: GameState;
@@ -89,7 +89,7 @@ export const TileCard = ({ game, position, onClose }: TileCardProps) => {
                   const nation = nationOf(unit.owner);
                   return (
                     <li key={unit.id}>
-                      {t(unitNameKey(game.campaign, unit.kind))}
+                      {t(unitTitleKey(game.campaign, unit))}
                       {nation !== null && unit.owner !== me
                         ? ` · ${unit.kind === "privateer" ? t("inspect.flagless") : t(NATION_NAME_KEYS[nation])}`
                         : ""}
