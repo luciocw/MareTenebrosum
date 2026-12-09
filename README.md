@@ -199,6 +199,14 @@ A partida é salva automaticamente no navegador a cada ação.
 - Fundar dentro da zona do outro quebra o tratado: o jogo avisa antes, e confirmando, a tensão sobe 40. O cartão do toque longo mostra quando uma casa está na zona.
 - O tratado também pode ser rompido formalmente (a tensão sobe 10). Uma guerra encerra o tratado.
 
+## Troca e venda de colônias
+
+- No gabinete de diplomacia, **Negociar colônias** com uma rival em paz (tensão abaixo de 50).
+- **Vender:** a rival oferece um preço por cada colônia sua, pelo tamanho (colonos, prédios, armazém) e pela distância das colônias dela: perto vale mais, longe vale menos. A colônia vai com quem trabalha nela e as unidades de terra no lugar; os navios ficam com você. A última colônia não se vende.
+- **Comprar:** a rival pede 50% a mais do que a colônia vale para ela e nunca vende a última.
+- **Trocar:** marque uma colônia sua e uma deles. A rival só aceita se o que recebe valer pelo menos 20% a mais.
+- Cada negócio fechado baixa um pouco a tensão.
+
 ## Funções dos personagens
 
 - **Quem funda colônias:** só colonos livres. Soldados guardam e conquistam; numa colônia podem dar baixa e virar colonos.

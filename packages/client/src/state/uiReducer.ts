@@ -1,4 +1,4 @@
-import { proposeTreaty, renounceTreaty, TREATY_RADIUS, treatyPartnerAt } from "@mare/engine";
+import { buyColony, sellColony, swapColonies, type DealError, proposeTreaty, renounceTreaty, TREATY_RADIUS, treatyPartnerAt } from "@mare/engine";
 import {
   startExploring,
   type ExploreError,
@@ -187,6 +187,9 @@ export type UiAction =
   | { readonly type: "closeActions" }
   | { readonly type: "openEmbassy"; readonly rivalId: string }
   | { readonly type: "proposeTreaty"; readonly rivalId: string }
+  | { readonly type: "sellColony"; readonly colonyId: string; readonly rivalId: string }
+  | { readonly type: "buyColony"; readonly colonyId: string }
+  | { readonly type: "swapColonies"; readonly mineId: string; readonly theirsId: string }
   | { readonly type: "renounceTreaty"; readonly rivalId: string }
   | { readonly type: "sendGold"; readonly rivalId: string; readonly gold: number }
   | { readonly type: "answerRivalDemand"; readonly accept: boolean }
@@ -281,6 +284,7 @@ export const initialUiState: UiState = {
 };
 
 type ActionError =
+  | DealError
   | MoveError
   | ColonyError
   | CargoError
@@ -1017,6 +1021,52 @@ const reduce = (state: UiState, action: UiAction): UiState => {
         ...state,
         game: result.state,
         journal: [{ key: "journal.warDeclared", keyParams: { nation: nationKeyOf(game, game.currentPlayerId), target: nationKeyOf(game, action.rivalId) } }]
+      };
+    }
+
+    case "sellColony": {
+      const name = findColony(game, action.colonyId)?.name ?? "";
+      const before = findPlayer(game, game.currentPlayerId)?.gold ?? 0;
+      const result = sellColony(game, action.colonyId, action.rivalId);
+      if (!result.ok) return { ...state, journal: journalForError(result.error) };
+      const gold = (findPlayer(result.state, game.currentPlayerId)?.gold ?? 0) - before;
+      return {
+        ...state,
+        game: result.state,
+        selectedUnitId: findUnit(result.state, state.selectedUnitId ?? "")?.owner === game.currentPlayerId ? state.selectedUnitId : null,
+        journal: [{ key: "journal.colonySold", params: { colony: name, gold }, keyParams: { nation: nationKeyOf(game, action.rivalId) } }]
+      };
+    }
+
+    case "buyColony": {
+      const colony = findColony(game, action.colonyId);
+      const before = findPlayer(game, game.currentPlayerId)?.gold ?? 0;
+      const result = buyColony(game, action.colonyId);
+      if (!result.ok) return { ...state, journal: journalForError(result.error) };
+      const gold = before - (findPlayer(result.state, game.currentPlayerId)?.gold ?? 0);
+      return {
+        ...state,
+        game: result.state,
+        journal: [
+          {
+            key: "journal.colonyBought",
+            params: { colony: colony?.name ?? "", gold },
+            keyParams: { nation: nationKeyOf(game, colony?.owner ?? "") }
+          }
+        ]
+      };
+    }
+
+    case "swapColonies": {
+      const mine = findColony(game, action.mineId);
+      const theirs = findColony(game, action.theirsId);
+      const result = swapColonies(game, action.mineId, action.theirsId);
+      if (!result.ok) return { ...state, journal: journalForError(result.error) };
+      return {
+        ...state,
+        game: result.state,
+        selectedUnitId: findUnit(result.state, state.selectedUnitId ?? "")?.owner === game.currentPlayerId ? state.selectedUnitId : null,
+        journal: [{ key: "journal.coloniesSwapped", params: { mine: mine?.name ?? "", theirs: theirs?.name ?? "" } }]
       };
     }
 

@@ -1,9 +1,10 @@
 import { EMBASSY_PRICE, isExplored, relationOf, type GameState } from "@mare/engine";
-import type { Dispatch } from "react";
+import { useState, type Dispatch } from "react";
 import { useTranslate } from "../i18n/i18n.tsx";
 import { NATION_NAME_KEYS } from "../i18n/names.ts";
 import type { JournalEntry, UiAction } from "../state/uiReducer.ts";
 import { Flag } from "./Flag.tsx";
+import { ColonyDeals } from "./ColonyDeals.tsx";
 import { Journal } from "./Journal.tsx";
 import { KnownWorld } from "./KnownWorld.tsx";
 
@@ -19,6 +20,7 @@ const GOLD_GIFT = 200;
 
 export const DiplomacyScreen = ({ game, journal, dispatch }: DiplomacyScreenProps) => {
   const t = useTranslate();
+  const [dealsWith, setDealsWith] = useState<string | null>(null);
   const me = game.players.find((p) => p.id === game.currentPlayerId);
   // Só aparecem as potências já encontradas: colônia avistada, guerra declarada ou embaixada.
   const rivals = game.players.filter(
@@ -76,6 +78,11 @@ export const DiplomacyScreen = ({ game, journal, dispatch }: DiplomacyScreenProp
                 <button type="button" className="ink-button" onClick={() => dispatch({ type: "sendGold", rivalId: rival.id, gold: GOLD_GIFT })}>
                   {t("diplomacy.gift", { gold: GOLD_GIFT })}
                 </button>
+                {!atWar && (
+                  <button type="button" className="ink-button" aria-expanded={dealsWith === rival.id} onClick={() => setDealsWith(dealsWith === rival.id ? null : rival.id)}>
+                    {t("deals.open")}
+                  </button>
+                )}
                 {atWar ? (
                   <button type="button" className="ink-button" onClick={() => dispatch({ type: "proposePeace", rivalId: rival.id })}>
                     {t("diplomacy.proposePeace")}
@@ -86,6 +93,7 @@ export const DiplomacyScreen = ({ game, journal, dispatch }: DiplomacyScreenProp
                   </button>
                 )}
                 </div>
+                {dealsWith === rival.id && !atWar && <ColonyDeals game={game} rivalId={rival.id} dispatch={dispatch} />}
               </li>
             );
           })}
