@@ -211,7 +211,13 @@ export const RECRUIT_KEYS: Readonly<Record<RecruitProfile, { readonly name: Mess
   tobaccoPlanter: { name: "recruit.tobaccoPlanter", note: "recruit.tobaccoPlanter.note" },
   cottonPlanter: { name: "recruit.cottonPlanter", note: "recruit.cottonPlanter.note" },
   sugarPlanter: { name: "recruit.sugarPlanter", note: "recruit.sugarPlanter.note" },
-  pioneer: { name: "recruit.pioneer", note: "recruit.pioneer.note" }
+  pioneer: { name: "recruit.pioneer", note: "recruit.pioneer.note" },
+  distiller: { name: "recruit.distiller", note: "recruit.distiller.note" },
+  tobacconist: { name: "recruit.tobacconist", note: "recruit.tobacconist.note" },
+  weaver: { name: "recruit.weaver", note: "recruit.weaver.note" },
+  furTrader: { name: "recruit.furTrader", note: "recruit.furTrader.note" },
+  blacksmith: { name: "recruit.blacksmith", note: "recruit.blacksmith.note" },
+  gunsmith: { name: "recruit.gunsmith", note: "recruit.gunsmith.note" }
 };
 
 interface EventKeys {
