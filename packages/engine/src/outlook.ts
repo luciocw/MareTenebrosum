@@ -2,10 +2,10 @@
  * Previsões da colônia, em turnos: quando cresce, quando termina a obra, o que falta
  * para ela e que bens vão transbordar do armazém. Só lê o estado; não muda nada.
  */
-import { ARTILLERY_HAMMERS, ARTILLERY_TOOLS, WAGON_HAMMERS } from "./colony.ts";
+import { ARTILLERY_HAMMERS, ARTILLERY_TOOLS, assignWork, findColony, WAGON_HAMMERS } from "./colony.ts";
 import { amountOf, GOODS, nextLevelCost, storageCapacity, type Good } from "./economy.ts";
 import { colonyProduction, growthFood } from "./production.ts";
-import type { Colony, GameState } from "./types.ts";
+import type { Colony, GameState, Job } from "./types.ts";
 
 /** Até quantos turnos à frente vale avisar que o armazém enche. */
 export const OVERFLOW_HORIZON = 5;
@@ -64,4 +64,44 @@ export const colonyOutlook = (state: GameState, colony: Colony): ColonyOutlook =
   });
 
   return { growthIn, wanting, construction, overflow };
+};
+
+/** O que muda no saldo da colônia: um bem, martelos, sinos ou cruzes. */
+export type PreviewKey = Good | "hammers" | "bells" | "crosses";
+
+export interface PreviewChange {
+  readonly key: PreviewKey;
+  readonly before: number;
+  readonly after: number;
+}
+
+const balanceOf = (state: GameState, colony: Colony): ReadonlyMap<PreviewKey, number> => {
+  const production = colonyProduction(state, colony);
+  const balance = new Map<PreviewKey, number>();
+  for (const good of GOODS) balance.set(good, amountOf(production.net, good));
+  balance.set("hammers", production.hammers);
+  balance.set("bells", production.bells);
+  balance.set("crosses", production.crosses);
+  return balance;
+};
+
+/**
+ * Prévia de realocação: o que muda no saldo da colônia se este colono for para
+ * este trabalho. Devolve só o que muda; null se a troca não é permitida.
+ */
+export const previewAssignment = (state: GameState, unitId: string, colonyId: string, job: Job): readonly PreviewChange[] | null => {
+  const colony = findColony(state, colonyId);
+  if (colony === null) return null;
+  const moved = assignWork(state, unitId, colonyId, job);
+  if (!moved.ok) return null;
+  const after = findColony(moved.state, colonyId);
+  if (after === null) return null;
+  const before = balanceOf(state, colony);
+  const next = balanceOf(moved.state, after);
+  const changes: PreviewChange[] = [];
+  for (const [key, value] of before) {
+    const nextValue = next.get(key) ?? 0;
+    if (nextValue !== value) changes.push({ key, before: value, after: nextValue });
+  }
+  return changes;
 };

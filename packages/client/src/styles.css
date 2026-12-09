@@ -2594,3 +2594,54 @@ kbd {
   color: var(--wax);
   opacity: 1;
 }
+
+/* Prévia de realocação */
+.preview {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  font-family: var(--font-pixel);
+  font-size: 0.7rem;
+  background: var(--parchment);
+  border: 1px dotted var(--ink);
+  padding: 0 0.2rem;
+  line-height: 1.3;
+}
+
+.preview span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
+}
+
+.preview__up {
+  color: #2f5d2a;
+}
+
+.preview__up::before {
+  content: "▲";
+  font-size: 0.55rem;
+}
+
+.preview__down {
+  color: #8a2a1c;
+}
+
+.preview__down::before {
+  content: "▼";
+  font-size: 0.55rem;
+}
+
+.preview--none {
+  font-style: italic;
+}
+
+.workshop__preview {
+  grid-column: 1 / -1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+}
