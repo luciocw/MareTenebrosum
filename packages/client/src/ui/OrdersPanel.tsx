@@ -23,7 +23,7 @@ import {
 import type { Dispatch } from "react";
 import { goodIcon } from "../art/goods.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
-import { EUROPE_PORT_KEYS, GOOD_NAME_KEYS, SKILL_KEYS, TERRAIN_NAME_KEYS, UNIT_NAME_KEYS } from "../i18n/names.ts";
+import { EUROPE_PORT_KEYS, GOOD_NAME_KEYS, SKILL_KEYS, TERRAIN_NAME_KEYS, unitNameKey } from "../i18n/names.ts";
 import type { JournalEntry, UiAction } from "../state/uiReducer.ts";
 import { Journal } from "./Journal.tsx";
 import { ActionSheet } from "./ActionSheet.tsx";
@@ -115,7 +115,7 @@ export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, actionShe
           <p className="ledger__empty">{t("hud.noSelection")}</p>
         ) : (
           <div className="ledger__unit">
-            <h2 className="ledger__unit-name">{selected.skill === null ? t(UNIT_NAME_KEYS[selected.kind]) : t(SKILL_KEYS[selected.skill])}</h2>
+            <h2 className="ledger__unit-name">{selected.skill === null ? t(unitNameKey(game.campaign, selected.kind)) : t(SKILL_KEYS[selected.skill])}</h2>
             <dl className="ledger__rows">
               <dt>{t("hud.moves")}</dt>
               <dd className="numeral">
@@ -183,9 +183,9 @@ export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, actionShe
                       type="button"
                       className="ink-button ink-button--small"
                       onClick={() => dispatch({ type: "select", unitId: unit.id })}
-                      aria-label={`${t(UNIT_NAME_KEYS[unit.kind])} · ${t("action.select")}`}
+                      aria-label={`${t(unitNameKey(game.campaign, unit.kind))} · ${t("action.select")}`}
                     >
-                      {t(UNIT_NAME_KEYS[unit.kind])}
+                      {t(unitNameKey(game.campaign, unit.kind))}
                     </button>
                   ))
                 )}
@@ -230,7 +230,7 @@ export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, actionShe
         </div>
         {confirmEndTurn && idle.length > 0 && (
           <div className="end-turn-warning" role="alert">
-            <p>{t("endTurn.warning", { units: idle.map((unit) => t(UNIT_NAME_KEYS[unit.kind])).join(", ") })}</p>
+            <p>{t("endTurn.warning", { units: idle.map((unit) => t(unitNameKey(game.campaign, unit.kind))).join(", ") })}</p>
             <div className="end-turn-warning__actions">
               <button type="button" className="ink-button" onClick={() => dispatch({ type: "cancelEndTurn" })}>
                 {t("endTurn.goTo")}
@@ -244,7 +244,7 @@ export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, actionShe
       </div>
       {actionSheetOpen && (
         <ActionSheet
-          title={selected === null ? t("action.more") : t(UNIT_NAME_KEYS[selected.kind])}
+          title={selected === null ? t("action.more") : t(unitNameKey(game.campaign, selected.kind))}
           actions={actions}
           onClose={() => dispatch({ type: "closeActions" })}
         />

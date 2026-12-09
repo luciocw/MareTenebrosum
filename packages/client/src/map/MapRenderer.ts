@@ -402,7 +402,7 @@ export class MapRenderer {
       if (unit === undefined) continue;
       const stackSize = stack.length;
 
-      const sprite = new Sprite(unitTexture(unit.kind, nationOf(unit.owner)));
+      const sprite = new Sprite(unitTexture(unit.kind, nationOf(unit.owner), game.campaign));
       sprite.position.set(unit.position.x * TILE, unit.position.y * TILE);
       this.unitLayer.addChild(sprite);
 

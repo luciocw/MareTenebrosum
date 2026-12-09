@@ -19,7 +19,7 @@ import {
 import type { Dispatch } from "react";
 import { goldIcon, goodIcon } from "../art/goods.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
-import { EUROPE_PORT_KEYS, GOOD_NAME_KEYS, RECRUIT_KEYS, SKILL_KEYS, UNIT_NAME_KEYS } from "../i18n/names.ts";
+import { EUROPE_PORT_KEYS, GOOD_NAME_KEYS, RECRUIT_KEYS, SKILL_KEYS, unitNameKey } from "../i18n/names.ts";
 import type { MessageKey } from "../i18n/ptBR.ts";
 import { unitImage } from "../map/textures.ts";
 import type { JournalEntry, UiAction } from "../state/uiReducer.ts";
@@ -39,12 +39,12 @@ const Icon = ({ src, size = 16 }: { readonly src: string; readonly size?: number
 
 /** O porto da metrópole: navios no cais, mercado e recrutas. */
 /** Nome do colono no cais: o ofício, a origem (servo, condenado) ou só o tipo de unidade. */
-const unitLabel = (unit: Unit): MessageKey => {
+const unitLabel = (game: GameState, unit: Unit): MessageKey => {
   if (unit.skill !== null) return SKILL_KEYS[unit.skill];
   if (unit.origin === "servant") return RECRUIT_KEYS.servant.name;
   if (unit.origin === "convict") return RECRUIT_KEYS.convict.name;
   if (unit.origin === "convert") return "recruit.convert";
-  return UNIT_NAME_KEYS[unit.kind];
+  return unitNameKey(game.campaign, unit.kind);
 };
 
 export const EuropeScreen = ({ game, shipId, journal, dispatch }: EuropeScreenProps) => {
@@ -90,8 +90,8 @@ export const EuropeScreen = ({ game, shipId, journal, dispatch }: EuropeScreenPr
               {docked.map((unit) => (
                 <li key={unit.id} className={`berth${unit.id === shipId ? " berth--chosen" : ""}`}>
                   <div className="berth__head">
-                    <Icon src={unitImage(unit.kind, player.nation)} size={32} />
-                    <span className="berth__name">{t(UNIT_NAME_KEYS[unit.kind])}</span>
+                    <Icon src={unitImage(unit.kind, player.nation, game.campaign)} size={32} />
+                    <span className="berth__name">{t(unitNameKey(game.campaign, unit.kind))}</span>
                     <span className="numeral berth__hold">{hold(unit)}</span>
                     {unit.id === shipId ? (
                       <span className="berth__chosen">{t("europe.chosen")}</span>
@@ -109,7 +109,7 @@ export const EuropeScreen = ({ game, shipId, journal, dispatch }: EuropeScreenPr
                     ))}
                     {cargoOf(game, unit.id).map((passenger) => (
                       <span key={passenger.id} className="cargo-chip">
-                        <Icon src={unitImage(passenger.kind, player.nation)} size={20} />
+                        <Icon src={unitImage(passenger.kind, player.nation, game.campaign)} size={20} />
                         <button type="button" className="ink-button ink-button--small" onClick={() => dispatch({ type: "leaveShipInEurope", unitId: passenger.id })}>
                           {t("europe.disembark")}
                         </button>
@@ -128,10 +128,10 @@ export const EuropeScreen = ({ game, shipId, journal, dispatch }: EuropeScreenPr
                 <ul className="dock">
                   {sailing.map((unit) => (
                     <li key={unit.id} className="dock__row">
-                      <Icon src={unitImage(unit.kind, player.nation)} size={24} />
+                      <Icon src={unitImage(unit.kind, player.nation, game.campaign)} size={24} />
                       <span className="colony__hint">
                         {t(unit.europe?.status === "outbound" ? "europe.outbound" : "europe.inbound", {
-                          ship: t(UNIT_NAME_KEYS[unit.kind]),
+                          ship: t(unitNameKey(game.campaign, unit.kind)),
                           turns: unit.europe?.turnsLeft ?? 0
                         })}
                       </span>
@@ -200,8 +200,8 @@ export const EuropeScreen = ({ game, shipId, journal, dispatch }: EuropeScreenPr
             <ul className="dock">
               {recruits.map((unit) => (
                 <li key={unit.id} className="dock__row">
-                  <Icon src={unitImage(unit.kind, player.nation)} size={32} />
-                  <span>{t(unitLabel(unit))}</span>
+                  <Icon src={unitImage(unit.kind, player.nation, game.campaign)} size={32} />
+                  <span>{t(unitLabel(game, unit))}</span>
                   {ship !== null && (
                     <button type="button" className="ink-button ink-button--small" onClick={() => dispatch({ type: "boardInEurope", unitId: unit.id, shipId: ship.id })}>
                       {t("europe.board")}
@@ -251,7 +251,7 @@ export const EuropeScreen = ({ game, shipId, journal, dispatch }: EuropeScreenPr
                   disabled={player.gold < unitPrice(player, kind)}
                 >
                   <span>
-                    <Icon src={unitImage(kind, player.nation)} size={24} /> {t("europe.hire")}: {t(UNIT_NAME_KEYS[kind])}
+                    <Icon src={unitImage(kind, player.nation, game.campaign)} size={24} /> {t("europe.hire")}: {t(unitNameKey(game.campaign, kind))}
                   </span>
                   <span className="numeral project__cost">
                     <Icon src={goldIcon()} size={12} /> {unitPrice(player, kind)}

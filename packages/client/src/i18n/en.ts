@@ -67,6 +67,8 @@ export const en: Readonly<Record<MessageKey, string>> = {
   "unit.colonist": "Colonist",
   "unit.soldier": "Soldier",
   "unit.scout": "Scout",
+  "unit.knorr": "Knarr",
+  "unit.brig": "Brig",
   "unit.caravel": "Caravel",
   "unit.wagon": "Wagon train",
   "action.equip": "Take tools",

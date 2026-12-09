@@ -1,4 +1,4 @@
-import { TRIBE_INFO, type NationId, type Terrain, type TribeId, type UnitKind } from "@mare/engine";
+import { TRIBE_INFO, type CampaignId, type NationId, type Terrain, type TribeId, type UnitKind } from "@mare/engine";
 import { Texture, TextureStyle } from "pixi.js";
 import { cachedImage, drawPixels, paintRows, type Paint } from "../art/pixels.ts";
 import { NATION_STYLES } from "../nations.ts";
@@ -271,23 +271,70 @@ const nationPalette = (nation: NationId): Readonly<Record<string, string>> => {
   };
 };
 
-const paintUnit = (kind: UnitKind, nation: NationId): ((paint: Paint) => void) => (paint) =>
-  paintRows(paint, UNIT_SPRITES[kind], nationPalette(nation));
+/** Knörr: vela quadrada listrada, proa e popa curvas, escudos na borda. Desenho original. */
+const KNORR_SPRITE: readonly string[] = [
+  "................",
+  ".......K........",
+  ".....WCWCWC.....",
+  ".....WCWCWC.....",
+  ".....WCWCWC.....",
+  ".....WCWCWC.....",
+  ".....WCWCWC.....",
+  ".......K........",
+  ".B.....K......B.",
+  ".BB....K.....BB.",
+  "..BACBACBACBAB..",
+  "...BBBBBBBBBB...",
+  "....DDDDDDDD....",
+  "................",
+  "................",
+  "................"
+];
+
+/** Brigue: dois mastros com velas redondas e casco longo. Desenho original. */
+const BRIG_SPRITE: readonly string[] = [
+  "....KCC..K......",
+  "....K....K......",
+  "...WWW..WWW.....",
+  "...WWW..WWW.....",
+  "....K....K......",
+  "..WWWWW.WWWW....",
+  "..WWWWW.WWWWW...",
+  "....K....K....W.",
+  "....K....K...WW.",
+  "BBBBBBBBBBBBBBBB",
+  ".BKBKBKBKBKBKBB.",
+  "..BBBBBBBBBBBB..",
+  "...KKKKKKKKKK...",
+  "................",
+  "................",
+  "................"
+];
+
+const spriteRows = (kind: UnitKind, campaign: CampaignId): readonly string[] => {
+  if (kind !== "caravel") return UNIT_SPRITES[kind];
+  if (campaign === "vinland") return KNORR_SPRITE;
+  if (campaign === "oceania") return BRIG_SPRITE;
+  return UNIT_SPRITES.caravel;
+};
+
+const paintUnit = (kind: UnitKind, nation: NationId, campaign: CampaignId): ((paint: Paint) => void) => (paint) =>
+  paintRows(paint, spriteRows(kind, campaign), nationPalette(nation));
 
 const unitCache = new Map<string, Texture>();
 
-export const unitTexture = (kind: UnitKind, nation: NationId): Texture => {
-  const key = `${kind}:${nation}`;
+export const unitTexture = (kind: UnitKind, nation: NationId, campaign: CampaignId = "americas"): Texture => {
+  const key = `${kind}:${nation}:${campaign}`;
   const cached = unitCache.get(key);
   if (cached !== undefined) return cached;
-  const texture = createTexture(TILE, TILE, paintUnit(kind, nation));
+  const texture = createTexture(TILE, TILE, paintUnit(kind, nation, campaign));
   unitCache.set(key, texture);
   return texture;
 };
 
 /** A unidade como imagem, para a interface em React. */
-export const unitImage = (kind: UnitKind, nation: NationId): string =>
-  cachedImage(`unit:${kind}:${nation}`, TILE, TILE, paintUnit(kind, nation));
+export const unitImage = (kind: UnitKind, nation: NationId, campaign: CampaignId = "americas"): string =>
+  cachedImage(`unit:${kind}:${nation}:${campaign}`, TILE, TILE, paintUnit(kind, nation, campaign));
 
 /** Vila com paliçada; telhados e bandeira na cor da nação. Desenho original. */
 const COLONY_SPRITE: readonly string[] = [

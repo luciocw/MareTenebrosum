@@ -108,7 +108,7 @@ import {
   GOOD_NAME_KEYS,
   NATION_NAME_KEYS,
   SKILL_KEYS,
-  UNIT_NAME_KEYS
+  unitNameKey
 } from "../i18n/names.ts";
 
 export interface JournalEntry {
@@ -300,7 +300,7 @@ const journalForEvent = (game: GameState, event: GameEvent): JournalEntry => {
   if (event.kind === "fatherJoined") return { key: "journal.fatherJoined", keyParams: { father: FATHER_KEYS[event.father].name } };
   if (event.kind === "explorationDone") {
     const unit = findUnit(game, event.unitId);
-    return { key: "journal.explorationDone", keyParams: { unit: UNIT_NAME_KEYS[unit?.kind ?? "scout"] } };
+    return { key: "journal.explorationDone", keyParams: { unit: unitNameKey(game.campaign, unit?.kind ?? "scout") } };
   }
   if (event.kind === "rivalDemand") return { key: "journal.rivalDemand", params: { gold: event.gold }, keyParams: { nation: nationKeyOf(game, event.from) } };
   if (event.kind === "convertJoined") return { key: "journal.convertJoined" };
@@ -343,7 +343,7 @@ const journalForEvent = (game: GameState, event: GameEvent): JournalEntry => {
     const nation = findPlayer(game, game.currentPlayerId)?.nation ?? "portugal";
     return {
       key: event.kind === "shipReachedEurope" ? "journal.shipReachedEurope" : "journal.shipReachedNewWorld",
-      keyParams: { ship: UNIT_NAME_KEYS[ship?.kind ?? "caravel"], port: EUROPE_PORT_KEYS[nation] }
+      keyParams: { ship: unitNameKey(game.campaign, ship?.kind ?? "caravel"), port: EUROPE_PORT_KEYS[nation] }
     };
   }
   const colony = findColony(game, event.colonyId)?.name ?? "";
