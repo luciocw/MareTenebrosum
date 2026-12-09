@@ -46,13 +46,14 @@ import { goodIcon } from "../art/goods.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
 import { buildingNameKey, GOOD_NAME_KEYS, TERRAIN_NAME_KEYS, unitNameKey, unitTitleKey } from "../i18n/names.ts";
 import { colonyImage, hash, TERRAIN_VARIANTS, terrainImage, unitImage } from "../map/textures.ts";
-import type { JournalEntry, UiAction } from "../state/uiReducer.ts";
+import type { ColonyTab, JournalEntry, UiAction } from "../state/uiReducer.ts";
 import { Journal } from "./Journal.tsx";
 
 interface ColonyScreenProps {
   readonly game: GameState;
   readonly colony: Colony;
   readonly pickId: string | null;
+  readonly initialTab: ColonyTab;
   readonly journal: readonly JournalEntry[];
   readonly dispatch: Dispatch<UiAction>;
 }
@@ -87,9 +88,9 @@ const previewText = (t: ReturnType<typeof useTranslate>, changes: readonly Previ
     ? t("colony.previewNone")
     : changes.map((c) => `${t(GOOD_NAME_KEYS[c.key])} ${c.before}→${c.after}`).join(" · ");
 
-export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: ColonyScreenProps) => {
+export const ColonyScreen = ({ game, colony, pickId, initialTab, journal, dispatch }: ColonyScreenProps) => {
   const t = useTranslate();
-  const [tab, setTab] = useState<"lands" | "workshops" | "storage" | "construction">("lands");
+  const [tab, setTab] = useState<ColonyTab>(initialTab);
   const nation: NationId = findPlayer(game, colony.owner)?.nation ?? "portugal";
   const production = colonyProduction(game, colony);
   const food = foodForecast(game, colony);

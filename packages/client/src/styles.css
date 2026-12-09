@@ -2645,3 +2645,59 @@ kbd {
   gap: 0.35rem;
   font-size: 0.8rem;
 }
+
+/* Pendências do turno */
+.turn-agenda {
+  position: absolute;
+  top: calc(var(--safe-top) + 78px);
+  right: 12px;
+  z-index: 14;
+  max-width: min(22rem, 46vw);
+  padding: 0.35rem 0.6rem;
+  background: var(--parchment);
+  border: 1px solid var(--ink);
+  font-size: 0.85rem;
+}
+
+.turn-agenda--urgent {
+  border-color: #8a2a1c;
+  outline: 1px solid #8a2a1c;
+}
+
+.turn-agenda summary {
+  cursor: pointer;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+}
+
+.turn-agenda__list {
+  list-style: none;
+  margin: 0.3rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.turn-agenda__item {
+  width: 100%;
+  min-height: 32px;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  background: none;
+  border: 1px dashed var(--ink-faint);
+  padding: 0.2rem 0.4rem;
+  cursor: pointer;
+}
+
+.turn-agenda__item:hover,
+.turn-agenda__item:focus-visible {
+  border-style: solid;
+}
+
+.turn-agenda__item--famine {
+  color: #8a2a1c;
+  font-weight: bold;
+}
