@@ -2356,3 +2356,107 @@ kbd {
     left: 8px;
   }
 }
+
+/* Tela de batalha: o campo em pé ocupa a altura disponível, controles embaixo. */
+.battle-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(0.5rem + var(--safe-top)) 0.5rem calc(0.5rem + var(--safe-bottom));
+  background: rgba(43, 33, 24, 0.85);
+}
+
+.battle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  max-height: 100%;
+  padding: 0.75rem;
+  background: var(--parchment);
+  border: 1px solid var(--ink);
+  outline: 1px solid var(--ink);
+  outline-offset: -5px;
+  box-shadow: 6px 8px 0 rgba(0, 0, 0, 0.45);
+}
+
+.battle__header {
+  text-align: center;
+}
+
+.battle__title {
+  margin: 0;
+  font-weight: normal;
+  font-style: italic;
+  font-size: 1.4rem;
+}
+
+.battle__sides {
+  margin: 0.1rem 0 0;
+  font-family: var(--font-pixel);
+  font-size: 0.75rem;
+}
+
+.battle__field {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.battle__canvas {
+  display: block;
+  height: min(64vh, 616px);
+  max-width: calc(100vw - 2.5rem);
+  aspect-ratio: 7 / 11;
+  object-fit: contain;
+  image-rendering: pixelated;
+  border: 1px solid var(--ink);
+}
+
+.battle__result {
+  position: absolute;
+  left: 0.5rem;
+  right: 0.5rem;
+  bottom: 30%;
+  padding: 0.75rem;
+  text-align: center;
+  background: var(--parchment);
+  border: 1px solid var(--ink);
+  box-shadow: 4px 5px 0 rgba(0, 0, 0, 0.4);
+}
+
+.battle__result h2 {
+  margin: 0 0 0.35rem;
+  font-weight: normal;
+  font-size: 1.5rem;
+}
+
+.battle__result--won h2 {
+  color: var(--gold);
+}
+
+.battle__result--lost h2 {
+  color: var(--wax);
+}
+
+.battle__result p {
+  margin: 0.2rem 0;
+}
+
+.battle__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.battle__clock {
+  min-width: 3.5rem;
+  font-family: var(--font-pixel);
+  font-size: 0.8rem;
+  text-align: center;
+}

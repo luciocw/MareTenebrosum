@@ -943,7 +943,26 @@ export const ptBR = {
   "journal.not-enough-rebels": "Ainda não há rebeldes suficientes.",
   "journal.already-declared": "A independência já foi declarada.",
   "journal.not-a-candidate": "Esse personagem não está entre os candidatos.",
-  "journal.not-your-turn": "Não é a sua vez."
+  "journal.not-your-turn": "Não é a sua vez.",
+  "battle.title": "Batalha em {colony}",
+  "battle.fieldLabel": "Campo de batalha visto de cima: o ataque entra por cima, a colônia fica embaixo.",
+  "battle.won": "Vitória!",
+  "battle.lost": "Derrota",
+  "battle.end.center.attack": "As tropas do ataque ocuparam o centro de {colony}.",
+  "battle.end.routed.attack": "Os defensores de {colony} caíram.",
+  "battle.end.time.attack": "{colony} caiu.",
+  "battle.end.retreat.attack": "{colony} caiu.",
+  "battle.end.center.defense": "{colony} resistiu.",
+  "battle.end.routed.defense": "O ataque a {colony} foi repelido.",
+  "battle.end.time.defense": "O ataque perdeu o fôlego e recuou de {colony}.",
+  "battle.end.retreat.defense": "O ataque recuou de {colony}.",
+  "battle.fallen": "Perderam as armas: {ours} dos nossos e {theirs} do inimigo.",
+  "battle.veterans": "Veteranos novos entre os nossos: {count}.",
+  "battle.clock": "{seconds} s",
+  "battle.pause": "Pausar",
+  "battle.play": "Continuar",
+  "battle.skip": "Pular para o fim",
+  "battle.close": "Voltar ao mapa"
 } as const;
 
 export type MessageKey = keyof typeof ptBR;
