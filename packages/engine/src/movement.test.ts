@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isExplored } from "./fog.ts";
-import { findPath, moveAlongPath, moveUnit } from "./movement.ts";
+import { findPath, moveAlongPath, moveUnit, pathTurns } from "./movement.ts";
 import { MOVE_STEP } from "./rules.ts";
 import { stateFromRows } from "./testing.ts";
 import type { GameState } from "./types.ts";
@@ -134,5 +134,15 @@ describe("névoa de guerra", () => {
     expect(isExplored(state, "p1", { x: 2, y: 2 })).toBe(false);
     const next = expectOk(moveUnit(state, unitId, { x: 1, y: 1 }));
     expect(isExplored(next, "p1", { x: 2, y: 2 })).toBe(true);
+  });
+});
+
+describe("estimativa de turnos", () => {
+  it("conta o movimento de hoje e os turnos seguintes", () => {
+    const state = stateFromRows(["~~~~~~~~~~", "~........~", "~~~~~~~~~~"]);
+    const colonist = addUnit(state, { kind: "colonist", owner: "p1", position: { x: 1, y: 1 } });
+    expect(pathTurns(colonist.state, colonist.unitId, { x: 2, y: 1 })).toBe(1);
+    expect(pathTurns(colonist.state, colonist.unitId, { x: 4, y: 1 })).toBe(3);
+    expect(pathTurns(colonist.state, colonist.unitId, { x: 0, y: 0 })).toBe(null);
   });
 });
