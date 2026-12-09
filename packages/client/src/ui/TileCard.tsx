@@ -10,6 +10,7 @@ import {
   tileGoods,
   tileYield,
   treatyPartnerAt,
+  rumorAt,
   unitsAt,
   visibleTiles,
   type GameState,
@@ -99,6 +100,7 @@ export const TileCard = ({ game, position, onClose }: TileCardProps) => {
               </ul>
             )}
             {!seen && <p className="ledger__note">{t("inspect.notSeen")}</p>}
+            {isExplored(game, me, position) && rumorAt(game, position) && <p className="ledger__note">{t("inspect.rumor")}</p>}
             {(() => {
               const partner = treatyPartnerAt(game, me, position);
               const nation = partner === null ? null : nationOf(partner);

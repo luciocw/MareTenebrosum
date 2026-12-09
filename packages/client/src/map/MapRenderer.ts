@@ -44,6 +44,8 @@ const DEFAULT_ZOOM_INDEX = 1;
 const DRAG_THRESHOLD = 8;
 const PINCH_STEP = 1.35;
 
+/** Pedra das ruínas dos rumores. */
+const RUIN_STONE = 0xe4dcc4;
 const INK = toPixiColor(PALETTE.ink);
 const PARCHMENT = toPixiColor(PALETTE.parchment);
 
@@ -375,6 +377,21 @@ export class MapRenderer {
 
   private drawColonies(game: GameState): void {
     this.colonyLayer.removeChildren().forEach((child) => child.destroy());
+
+    // Rumores já avistados: duas colunas quebradas, desenho original.
+    const ruins = new Graphics();
+    for (const rumor of game.rumors) {
+      if (!isExplored(game, game.currentPlayerId, rumor)) continue;
+      const x = rumor.x * TILE;
+      const y = rumor.y * TILE;
+      ruins.rect(x + 3, y + 12, 10, 2).fill({ color: INK });
+      ruins.rect(x + 4, y + 5, 3, 7).fill({ color: RUIN_STONE });
+      ruins.rect(x + 3, y + 4, 5, 2).fill({ color: RUIN_STONE });
+      ruins.rect(x + 9, y + 8, 3, 4).fill({ color: RUIN_STONE });
+      ruins.rect(x + 12, y + 11, 2, 1).fill({ color: RUIN_STONE });
+      ruins.rect(x + 5, y + 6, 1, 5).fill({ color: INK, alpha: 0.35 });
+    }
+    this.colonyLayer.addChild(ruins);
 
     // Aldeias nativas já descobertas, com um sinal da atitude ao lado.
     const pips = new Graphics();

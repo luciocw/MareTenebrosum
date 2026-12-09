@@ -13,9 +13,14 @@ import { findUnit, replaceUnit } from "./units.ts";
 
 /** Quantos destinos candidatos testar com o caminho completo (os mais próximos). */
 const CANDIDATES = 12;
+/** Até onde o explorador desvia para checar um rumor, e quanto ele prefere rumores. */
+const RUMOR_REACH = 8;
+const RUMOR_PULL = 6;
 
 export type ExploreError = "no-unit" | "not-your-unit" | "carried" | "working" | "in-europe" | "nothing-to-explore";
-export type ExploreResult = { readonly ok: true; readonly state: GameState } | { readonly ok: false; readonly error: ExploreError };
+export type ExploreResult =
+  | { readonly ok: true; readonly state: GameState; readonly discovery?: GameEvent }
+  | { readonly ok: false; readonly error: ExploreError };
 
 /** Tiles conhecidos, que a unidade pode pisar, com algo desconhecido ao lado. */
 const frontier = (state: GameState, unit: Unit): Position[] => {
@@ -31,18 +36,25 @@ const frontier = (state: GameState, unit: Unit): Position[] => {
   return result;
 };
 
-/** Próximo destino: um dos pontos de fronteira mais próximos que tenha caminho (com um toque de acaso). */
+/** Próximo destino: um dos pontos de fronteira mais próximos que tenha caminho (com um toque de acaso). Rumores à vista vêm primeiro. */
 const nextTarget = (state: GameState, unit: Unit): Position | null => {
-  const ranked = frontier(state, unit)
+  const rumors =
+    UNIT_INFO[unit.kind].domain === "land" && unit.kind !== "wagon"
+      ? state.rumors.filter((p) => isExplored(state, unit.owner, p) && chebyshevDistance(p, unit.position) <= RUMOR_REACH)
+      : [];
+  const ranked = [...frontier(state, unit), ...rumors.map((p) => ({ ...p, rumor: true }))]
     .map((position, i) => ({
       position,
-      score: chebyshevDistance(position, unit.position) + hashToUnit(state.seed, state.turn, i, idNumber(unit.id)) * 2
+      score:
+        chebyshevDistance(position, unit.position) +
+        hashToUnit(state.seed, state.turn, i, idNumber(unit.id)) * 2 -
+        ("rumor" in position ? RUMOR_PULL : 0)
     }))
     .sort((a, b) => a.score - b.score)
     .slice(0, CANDIDATES);
   for (const { position } of ranked) {
     const path = findPath(state, unit.id, position);
-    if (path !== null && path.length > 0) return position;
+    if (path !== null && path.length > 0) return { x: position.x, y: position.y };
   }
   return null;
 };
@@ -60,8 +72,11 @@ export const exploreStep = (state: GameState, unitId: string): { state: GameStat
   }
   const moved = moveAlongPath(state, unitId, target);
   if (!moved.ok) return { state: replaceUnit(state, unitId, (u) => ({ ...u, exploring: false, destination: null })), events: [] };
+  const found = moved.discovery === undefined ? [] : [moved.discovery];
+  // Perdida numa emboscada: não há mais unidade para atualizar.
+  if (findUnit(moved.state, unitId) === null) return { state: moved.state, events: found };
   // O destino é refeito a cada turno: a fronteira muda conforme o mapa é revelado.
-  return { state: replaceUnit(moved.state, unitId, (u) => ({ ...u, destination: null })), events: [] };
+  return { state: replaceUnit(moved.state, unitId, (u) => ({ ...u, destination: null })), events: found };
 };
 
 /** Põe a unidade para explorar sozinha (e já dá o primeiro passo). */
@@ -82,6 +97,7 @@ export const startExploring = (state: GameState, unitId: string): ExploreResult 
     destination: null
   }));
   const step = exploreStep(marked, unitId);
-  if (step.events.length > 0) return { ok: false, error: "nothing-to-explore" };
-  return { ok: true, state: step.state };
+  if (step.events.some((e) => e.kind === "explorationDone")) return { ok: false, error: "nothing-to-explore" };
+  const discovery = step.events.find((e) => e.kind === "rumorExplored");
+  return discovery === undefined ? { ok: true, state: step.state } : { ok: true, state: step.state, discovery };
 };

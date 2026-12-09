@@ -320,12 +320,38 @@ const navalEntry = (
   return { key: sunk ? "journal.navalLostSunk" : "journal.navalLostDamaged", params: { plunder }, keyParams };
 };
 
+/** O que a unidade achou num rumor. */
+const rumorEntry = (outcome: Extract<GameEvent, { kind: "rumorExplored" }>["outcome"], amount: number): JournalEntry => {
+  switch (outcome) {
+    case "gold":
+      return { key: "journal.rumor.gold", params: { gold: amount } };
+    case "ruins":
+      return { key: "journal.rumor.ruins", params: { gold: amount } };
+    case "colonist":
+      return { key: "journal.rumor.colonist" };
+    case "map":
+      return { key: "journal.rumor.map" };
+    case "ambush":
+      return { key: "journal.rumor.ambush" };
+    case "ambushRepelled":
+      return { key: "journal.rumor.ambushRepelled" };
+    default:
+      return { key: "journal.rumor.nothing" };
+  }
+};
+
 /** Traduz um evento do motor numa linha do diário de bordo. */
 const journalForEvent = (game: GameState, event: GameEvent): JournalEntry => {
   if (event.kind === "fatherJoined") return { key: "journal.fatherJoined", keyParams: { father: FATHER_KEYS[event.father].name } };
   if (event.kind === "explorationDone") {
     const unit = findUnit(game, event.unitId);
     return { key: "journal.explorationDone", keyParams: { unit: unitNameKey(game.campaign, unit?.kind ?? "scout") } };
+  }
+  if (event.kind === "rumorExplored") return rumorEntry(event.outcome, event.amount);
+  if (event.kind === "taught") {
+    const colony = findColony(game, event.colonyId)?.name ?? "";
+    if (event.change === "skill" && event.good !== null) return { key: "journal.taughtSkill", params: { colony }, keyParams: { good: GOOD_NAME_KEYS[event.good] } };
+    return { key: event.change === "freed" ? "journal.taughtFreed" : "journal.taughtPardoned", params: { colony } };
   }
   if (event.kind === "rivalDemand") return { key: "journal.rivalDemand", params: { gold: event.gold }, keyParams: { nation: nationKeyOf(game, event.from) } };
   if (event.kind === "convertJoined") return { key: "journal.convertJoined" };
@@ -557,6 +583,10 @@ const tapTile = (state: UiState, game: GameState, position: Position): UiState =
   // Ordem manual tira a unidade da rota automática.
   const result = moveAlongPath(clearRoute(game, selected.id), selected.id, position);
   if (!result.ok) return { ...state, pendingMove: null, journal: journalForError(result.error) };
+  // Achou algo num rumor: mostra no diário (e não dá para desfazer).
+  if (result.discovery?.kind === "rumorExplored") {
+    return { ...afterAction(state, result.state, selected.id), pendingMove: null, journal: [rumorEntry(result.discovery.outcome, result.discovery.amount)] };
+  }
   return withUndo({ ...afterAction(state, result.state, selected.id), pendingMove: null }, game, result.state, selected.id);
 };
 
@@ -769,7 +799,8 @@ const reduce = (state: UiState, action: UiAction): UiState => {
       const unitId = state.selectedUnitId;
       const result = startExploring(game, unitId);
       if (!result.ok) return { ...state, journal: journalForError(result.error) };
-      return { ...selectNext({ ...state, journal: [] }, result.state, unitId), journal: [{ key: "journal.exploring" }] };
+      const found = result.discovery?.kind === "rumorExplored" ? [rumorEntry(result.discovery.outcome, result.discovery.amount)] : [];
+      return { ...selectNext({ ...state, journal: [] }, result.state, unitId), journal: [{ key: "journal.exploring" }, ...found] };
     }
 
     case "sailHome": {

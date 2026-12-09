@@ -166,6 +166,8 @@ export const endTurn = (state: GameState): GameState => {
     .reduce((acc, unit) => {
       if (unit.destination === null) return acc;
       const result = moveAlongPath(acc, unit.id, unit.destination);
+      // Rumor achado no caminho vai para o relatório do turno.
+      if (result.ok && result.discovery !== undefined) return { ...result.state, reports: [...result.state.reports, result.discovery] };
       if (result.ok) return result.state;
       return replaceUnit(acc, unit.id, (u) => ({ ...u, destination: null }));
     }, current);

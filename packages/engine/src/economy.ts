@@ -97,7 +97,8 @@ export const BUILDINGS = [
   "warehouse",
   "stockade",
   "printingPress",
-  "church"
+  "church",
+  "schoolhouse"
 ] as const;
 
 export type BuildingKind = (typeof BUILDINGS)[number];
@@ -196,6 +197,16 @@ export const BUILDING_INFO: Readonly<Record<BuildingKind, BuildingInfo>> = {
     input: null,
     output: "crosses",
     perWorker: [2, 4]
+  },
+  // Escola: um especialista dá aulas e, de tempos em tempos, forma um colono da colônia.
+  schoolhouse: {
+    startLevel: 0,
+    maxLevel: 1,
+    costs: [{ hammers: 64, tools: 30 }],
+    workerSlots: 1,
+    input: null,
+    output: null,
+    perWorker: []
   }
 };
 

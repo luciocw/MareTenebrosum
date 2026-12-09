@@ -1,3 +1,4 @@
+import { resolveRumor } from "./rumors.ts";
 import { hasRoad, ROAD_COST } from "./pioneer.ts";
 import { playerHasEffect } from "./fathers.ts";
 import { colonyAt, isCoastal } from "./colony.ts";
@@ -5,7 +6,7 @@ import { isExplored, revealForPlayer } from "./fog.ts";
 import { settlementAt } from "./natives.ts";
 import { chebyshevDistance, inBounds, isAdjacent, isWaterAt, neighbors, samePosition, terrainAt, tileIndex } from "./map.ts";
 import { MOVE_STEP, TERRAIN_INFO, UNIT_INFO } from "./rules.ts";
-import type { GameState, Position, Unit } from "./types.ts";
+import type { GameEvent, GameState, Position, Unit } from "./types.ts";
 import { cargoOf, findUnit, freeSlots, maxMoves, replaceUnit, transportWithSpaceAt } from "./units.ts";
 
 export type MoveError =
@@ -21,7 +22,16 @@ export type MoveError =
   | "busy"
   | "occupied";
 
-export type MoveResult = { readonly ok: true; readonly state: GameState } | { readonly ok: false; readonly error: MoveError };
+/** discovery: o que a unidade achou num rumor ao chegar (se achou). */
+export type MoveResult =
+  | { readonly ok: true; readonly state: GameState; readonly discovery?: GameEvent }
+  | { readonly ok: false; readonly error: MoveError };
+
+/** Depois de pisar em terra: resolve o rumor do tile, se houver. */
+const withRumor = (state: GameState, unitId: string): MoveResult => {
+  const found = resolveRumor(state, unitId);
+  return found.event === null ? { ok: true, state } : { ok: true, state: found.state, discovery: found.event };
+};
 
 const fail = (error: MoveError): MoveResult => ({ ok: false, error });
 
@@ -104,12 +114,12 @@ export const moveUnit = (state: GameState, unitId: string, to: Position): MoveRe
 
   if (unit.carriedBy !== null) {
     const landed = replaceUnit(state, unit.id, (u) => ({ ...u, position: to, movesLeft: 0, carriedBy: null }));
-    return { ok: true, state: revealFor(landed, unit, to) };
+    return withRumor(revealFor(landed, unit, to), unit.id);
   }
 
   const cost = stepCost(state, unit, to) ?? MOVE_STEP;
   const walked = replaceUnit(state, unit.id, (u) => ({ ...u, position: to, fortified: false, task: null, movesLeft: Math.max(0, u.movesLeft - cost) }));
-  return { ok: true, state: revealFor(walked, unit, to) };
+  return withRumor(revealFor(walked, unit, to), unit.id);
 };
 
 interface HeapItem {
@@ -254,17 +264,25 @@ export const moveAlongPath = (state: GameState, unitId: string, to: Position): M
   if (path === null) return fail("no-path");
 
   let current = state;
+  let discovery: GameEvent | undefined;
   for (const step of path) {
     const result = moveUnit(current, unitId, step);
     if (!result.ok) break;
     current = result.state;
+    if (result.discovery !== undefined) {
+      // Achou algo no caminho: para ali, para o jogador ver.
+      discovery = result.discovery;
+      break;
+    }
   }
 
   const unit = findUnit(current, unitId);
-  if (unit === null) return fail("unit-not-found");
+  // Unidade perdida numa emboscada: o movimento aconteceu, e o diário conta o que houve.
+  if (unit === null) return discovery === undefined ? fail("unit-not-found") : { ok: true, state: current, discovery };
   const arrived = samePosition(unit.position, to);
   return {
     ok: true,
+    ...(discovery === undefined ? {} : { discovery }),
     state: replaceUnit(current, unitId, (u) => ({ ...u, destination: arrived ? null : to }))
   };
 };

@@ -29,8 +29,9 @@ import type { GameState } from "./types.ts";
  * v18: corsários.
  * v19: tratados de fronteira.
  * v20: alianças com aldeias.
+ * v21: rumores no mapa e escola.
  */
-export const SAVE_VERSION = 20;
+export const SAVE_VERSION = 21;
 
 const positionSchema = z.object({ x: z.number().int(), y: z.number().int() });
 const amountsSchema = z.record(z.enum(GOODS), z.number().int());
@@ -78,6 +79,19 @@ const eventSchema = z.discriminatedUnion("kind", [
     amount: z.number().int()
   }),
   z.object({ kind: z.literal("allyGiftDue"), settlementId: z.string() }),
+  z.object({
+    kind: z.literal("rumorExplored"),
+    owner: z.string(),
+    outcome: z.enum(["nothing", "gold", "ruins", "colonist", "map", "ambush", "ambushRepelled"]),
+    amount: z.number().int()
+  }),
+  z.object({
+    kind: z.literal("taught"),
+    colonyId: z.string(),
+    unitId: z.string(),
+    change: z.enum(["skill", "freed", "pardoned"]),
+    good: z.enum(GOODS).nullable()
+  }),
   z.object({ kind: z.literal("allianceEnded"), settlementId: z.string() }),
   z.object({ kind: z.literal("warDeclared"), by: z.string(), against: z.string() }),
   z.object({ kind: z.literal("peaceSigned"), with: z.string() }),
@@ -194,7 +208,8 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
       storage: amountsSchema,
       construction: z.union([z.enum(BUILDINGS), z.literal("wagon")]).nullable(),
       hammers: z.number().int().min(0),
-      liberty: z.number().int().min(0)
+      liberty: z.number().int().min(0),
+      lessons: z.number().int().min(0)
     })
   ),
   nextColonyId: z.number().int().positive(),
@@ -226,7 +241,8 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
       allyDue: z.number().int()
     })
   ),
-  reports: z.array(eventSchema)
+  reports: z.array(eventSchema),
+  rumors: z.array(positionSchema)
 });
 
 export type LoadResult = { readonly ok: true; readonly state: GameState } | { readonly ok: false; readonly error: string };
