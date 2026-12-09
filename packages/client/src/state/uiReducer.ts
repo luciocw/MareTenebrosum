@@ -2,6 +2,8 @@ import { starvingColonies, type AttackPlan, type BattleOrder, lockDefense, assau
 import {
   startExploring,
   type ExploreError,
+  type RoadRouteError,
+  startRoadRoute,
   sailHome,
   type SailHomeError,
   pathTurns,
@@ -241,6 +243,7 @@ export type UiAction =
   | { readonly type: "board"; readonly unitId: string; readonly shipId: string }
   | { readonly type: "openColony"; readonly colonyId: string; readonly tab?: ColonyTab }
   | { readonly type: "openSelectedColony" }
+  | { readonly type: "roadRoute"; readonly colonyId: string }
   | { readonly type: "closeColony" }
   | { readonly type: "pickColonist"; readonly unitId: string | null }
   | { readonly type: "workTile"; readonly position: Position }
@@ -340,6 +343,7 @@ type ActionError =
   | RouteError
   | SailHomeError
   | ExploreError
+  | RoadRouteError
   | PendingError
   | Exclude<DiplomacyError, "refused">;
 
@@ -388,6 +392,8 @@ const journalForEvent = (game: GameState, event: GameEvent): JournalEntry => {
     const unit = findUnit(game, event.unitId);
     return { key: "journal.explorationDone", keyParams: { unit: unitNameKey(game.campaign, unit?.kind ?? "scout") } };
   }
+  if (event.kind === "roadRouteDone") return { key: "journal.roadRouteDone" };
+  if (event.kind === "roadRouteStopped") return { key: event.reason === "no-tools" ? "journal.roadRouteNoTools" : "journal.roadRouteNoPath" };
   if (event.kind === "rumorExplored") return rumorEntry(event.outcome, event.amount);
   if (event.kind === "crownRequestDone") {
     return event.gold > 0 ? { key: "journal.crownDoneGold", params: { gold: event.gold } } : { key: "journal.crownDoneTax", params: { tax: event.tax } };
@@ -745,7 +751,7 @@ const reduce = (state: UiState, action: UiAction): UiState => {
 
     case "cancelOrder": {
       if (state.selectedUnitId === null) return state;
-      return { ...state, game: clearDestination(game, state.selectedUnitId) };
+      return { ...state, game: clearRoute(clearDestination(game, state.selectedUnitId), state.selectedUnitId) };
     }
 
     case "requestEndTurn": {
@@ -864,6 +870,15 @@ const reduce = (state: UiState, action: UiAction): UiState => {
 
     case "closeInspect":
       return { ...state, inspect: null };
+
+    case "roadRoute": {
+      if (state.selectedUnitId === null) return state;
+      const unitId = state.selectedUnitId;
+      const result = startRoadRoute(game, unitId, action.colonyId);
+      if (!result.ok) return { ...state, journal: journalForError(result.error) };
+      const colony = findColony(game, action.colonyId)?.name ?? "";
+      return { ...selectNext({ ...state, journal: [] }, result.state, unitId), journal: [{ key: "journal.roadRouteStarted", params: { colony } }] };
+    }
 
     case "explore": {
       if (state.selectedUnitId === null) return state;

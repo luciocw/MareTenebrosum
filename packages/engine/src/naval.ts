@@ -94,6 +94,7 @@ const defeat = (state: GameState, loser: Unit, sink: boolean): { state: GameStat
           route: null,
           sailHome: false,
           exploring: false,
+          roadTo: null,
           repair: REPAIR_TURNS
         };
       })

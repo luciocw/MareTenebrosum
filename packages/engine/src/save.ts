@@ -37,7 +37,7 @@ import type { GameState } from "./types.ts";
  * v25: dois jogadores no mesmo aparelho (caixa de entrada por jogador) e histórico para o gráfico final.
  * v26: pedidos da Coroa.
  */
-export const SAVE_VERSION = 30;
+export const SAVE_VERSION = 31;
 
 const positionSchema = z.object({ x: z.number().int(), y: z.number().int() });
 const amountsSchema = z.record(z.enum(GOODS), z.number().int());
@@ -56,6 +56,8 @@ const eventSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("weather"), weather: z.enum(["harshWinter", "storms"]) }),
   z.object({ kind: z.literal("buildingCompleted"), colonyId: z.string(), building: z.enum(BUILDINGS), level: z.number().int() }),
   z.object({ kind: z.literal("explorationDone"), unitId: z.string() }),
+  z.object({ kind: z.literal("roadRouteDone"), unitId: z.string() }),
+  z.object({ kind: z.literal("roadRouteStopped"), unitId: z.string(), reason: z.enum(["no-tools", "no-path"]) }),
   z.object({ kind: z.literal("rivalDemand"), from: z.string(), gold: z.number().int() }),
   z.object({ kind: z.literal("convertJoined"), playerId: z.string(), settlementId: z.string(), unitId: z.string() }),
   z.object({ kind: z.literal("immigrantArrived"), playerId: z.string(), profile: z.enum(RECRUIT_PROFILES) }),
@@ -261,6 +263,7 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
       origin: z.enum(["free", "servant", "convict", "convert"]),
       sailHome: z.boolean(),
       exploring: z.boolean(),
+      roadTo: positionSchema.nullable(),
       repair: z.number().int().nonnegative(),
       escort: z.string().nullable(),
       practice: z.object({ good: z.enum(GOODS), turns: z.number().int().nonnegative() }).nullable(),

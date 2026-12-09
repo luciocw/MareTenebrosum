@@ -2,9 +2,12 @@
  * Malha de estradas entre colônias: quais colônias vizinhas ainda não estão ligadas
  * e quem pode abrir a estrada. Só lê o estado.
  */
+import { findColony } from "./colony.ts";
 import { chebyshevDistance, inBounds, isWaterAt, samePosition } from "./map.ts";
-import { hasRoad, TOOLS_PER_JOB, toolsCarried } from "./pioneer.ts";
-import type { Colony, GameState, PlayerId, Position, Unit } from "./types.ts";
+import { findPath, moveUnit } from "./movement.ts";
+import { hasRoad, startPioneerWork, TOOLS_PER_JOB, toolsCarried } from "./pioneer.ts";
+import type { Colony, GameEvent, GameState, PlayerId, Position, Unit } from "./types.ts";
+import { findUnit, replaceUnit } from "./units.ts";
 
 /** Colônias até esta distância merecem uma estrada entre elas. */
 export const ROAD_LINK_RANGE = 8;
@@ -74,3 +77,83 @@ export const idlePioneer = (state: GameState, owner: PlayerId): Unit | null =>
       u.carriedBy === null &&
       toolsCarried(u) >= TOOLS_PER_JOB
   ) ?? null;
+
+export type RoadRouteError = "no-unit" | "not-your-unit" | "not-a-pioneer" | "busy" | "no-colony" | "no-path" | "already-linked";
+export type RoadRouteResult = { readonly ok: true; readonly state: GameState } | { readonly ok: false; readonly error: RoadRouteError };
+
+/** Passos no máximo num só turno (em estrada a unidade anda várias casas). */
+const MAX_STEPS_PER_TURN = 12;
+
+/** Colônias do jogador para onde este pioneiro pode abrir estrada daqui (sem estrada até lá, com caminho por terra). */
+export const roadTargets = (state: GameState, unit: Unit): Colony[] => {
+  if (unit.kind !== "colonist" || unit.carriedBy !== null || unit.europe !== null || toolsCarried(unit) < TOOLS_PER_JOB) return [];
+  return state.colonies
+    .filter(
+      (c) =>
+        c.owner === unit.owner &&
+        !samePosition(c.position, unit.position) &&
+        chebyshevDistance(c.position, unit.position) <= ROAD_LINK_RANGE * 2 &&
+        !reaches(state, unit.position, c.position, (p) => hasRoad(state, p)) &&
+        findPath(state, unit.id, c.position) !== null
+    )
+    .sort((a, b) => chebyshevDistance(a.position, unit.position) - chebyshevDistance(b.position, unit.position));
+};
+
+/**
+ * Um turno da rota de estrada: anda pela estrada pronta e, na primeira casa sem estrada,
+ * começa a abri-la. Chegando ao destino (ou sem ferramentas/caminho), encerra e avisa.
+ */
+export const roadStep = (state: GameState, unitId: string): { state: GameState; events: GameEvent[] } => {
+  let current = state;
+  for (let i = 0; i < MAX_STEPS_PER_TURN; i++) {
+    const unit = findUnit(current, unitId);
+    if (unit === null || unit.roadTo === null || unit.task !== null || unit.carriedBy !== null || unit.europe !== null) {
+      return { state: current, events: [] };
+    }
+    const target = unit.roadTo;
+    const stop = (events: GameEvent[]): { state: GameState; events: GameEvent[] } => ({
+      state: replaceUnit(current, unitId, (u) => ({ ...u, roadTo: null, destination: null })),
+      events
+    });
+
+    if (!hasRoad(current, unit.position)) {
+      if (toolsCarried(unit) < TOOLS_PER_JOB) return stop([{ kind: "roadRouteStopped", unitId, reason: "no-tools" }]);
+      if (unit.movesLeft <= 0) return { state: current, events: [] };
+      const work = startPioneerWork(current, unitId, "road");
+      if (!work.ok) return stop([{ kind: "roadRouteStopped", unitId, reason: "no-path" }]);
+      return { state: work.state, events: [] };
+    }
+    if (samePosition(unit.position, target)) return stop([{ kind: "roadRouteDone", unitId }]);
+    if (unit.movesLeft <= 0) return { state: current, events: [] };
+
+    const next = findPath(current, unitId, target)?.[0];
+    if (next === undefined) return stop([{ kind: "roadRouteStopped", unitId, reason: "no-path" }]);
+    const moved = moveUnit(current, unitId, next);
+    if (!moved.ok) return { state: current, events: [] };
+    current = moved.state;
+  }
+  return { state: current, events: [] };
+};
+
+/** Manda o pioneiro abrir estrada até uma colônia: ele segue sozinho, turno após turno. */
+export const startRoadRoute = (state: GameState, unitId: string, colonyId: string): RoadRouteResult => {
+  const unit = findUnit(state, unitId);
+  if (unit === null) return { ok: false, error: "no-unit" };
+  if (unit.owner !== state.currentPlayerId) return { ok: false, error: "not-your-unit" };
+  if (unit.kind !== "colonist" || toolsCarried(unit) < TOOLS_PER_JOB) return { ok: false, error: "not-a-pioneer" };
+  if (unit.work !== null || unit.task !== null || unit.carriedBy !== null || unit.europe !== null) return { ok: false, error: "busy" };
+  const colony = findColony(state, colonyId);
+  if (colony === null || colony.owner !== unit.owner) return { ok: false, error: "no-colony" };
+  if (reaches(state, unit.position, colony.position, (p) => hasRoad(state, p))) return { ok: false, error: "already-linked" };
+  if (findPath(state, unitId, colony.position) === null) return { ok: false, error: "no-path" };
+  const marked = replaceUnit(state, unitId, (u) => ({
+    ...u,
+    roadTo: colony.position,
+    route: null,
+    exploring: false,
+    sailHome: false,
+    fortified: false,
+    destination: null
+  }));
+  return { ok: true, state: roadStep(marked, unitId).state };
+};

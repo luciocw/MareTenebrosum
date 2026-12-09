@@ -3,6 +3,7 @@ import { CAMPAIGN_INFO } from "./campaigns.ts";
 import { runAiTurn } from "./ai.ts";
 import { exploreStep } from "./explore.ts";
 import { runPioneers } from "./pioneer.ts";
+import { roadStep } from "./roads.ts";
 import { runTraining } from "./training.ts";
 import { drawEvent } from "./events.ts";
 import { runCrownRequests } from "./crown.ts";
@@ -30,6 +31,7 @@ export const isAwaitingOrders = (unit: Unit): boolean =>
   unit.route === null &&
   !unit.sailHome &&
   !unit.exploring &&
+  unit.roadTo === null &&
   unit.escort === null;
 
 export type FortifyError = "no-unit" | "not-your-unit" | "is-ship" | "carried" | "working" | "in-europe";
@@ -225,12 +227,19 @@ const beginTurn = (state: GameState, human: PlayerId): GameState => {
       return live === null ? acc : continueSailHome(acc, live);
     }, continued);
   // Exploradores seguem para a borda do desconhecido.
-  return homeward.units
+  const explored = homeward.units
     .filter((unit) => unit.owner === human && unit.exploring)
     .reduce((acc, unit) => {
       const step = exploreStep(acc, unit.id);
       return step.events.length === 0 ? step.state : { ...step.state, reports: [...step.state.reports, ...step.events] };
     }, homeward);
+  // Pioneiros com rota de estrada seguem abrindo o caminho.
+  return explored.units
+    .filter((unit) => unit.owner === human && unit.roadTo !== null)
+    .reduce((acc, unit) => {
+      const step = roadStep(acc, unit.id);
+      return step.events.length === 0 ? step.state : { ...step.state, reports: [...step.state.reports, ...step.events] };
+    }, explored);
 };
 
 /**

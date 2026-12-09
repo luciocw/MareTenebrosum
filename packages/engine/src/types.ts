@@ -146,6 +146,8 @@ export interface Unit {
   readonly sailHome: boolean;
   /** Explorando sozinha: segue para a borda do desconhecido a cada turno. */
   readonly exploring: boolean;
+  /** Pioneiro abrindo estrada casa por casa até este ponto, ou null. */
+  readonly roadTo: Position | null;
   /** Turnos restantes no estaleiro (navio avariado em combate). */
   readonly repair: number;
   /** Navio de guerra acompanhando outro navio próprio (id do escoltado), ou null. */
@@ -283,6 +285,8 @@ export type GameEvent =
   | { readonly kind: "weather"; readonly weather: "harshWinter" | "storms" }
   | { readonly kind: "buildingCompleted"; readonly colonyId: string; readonly building: BuildingKind; readonly level: number }
   | { readonly kind: "explorationDone"; readonly unitId: string }
+  | { readonly kind: "roadRouteDone"; readonly unitId: string }
+  | { readonly kind: "roadRouteStopped"; readonly unitId: string; readonly reason: "no-tools" | "no-path" }
   | { readonly kind: "rivalDemand"; readonly from: PlayerId; readonly gold: number }
   | { readonly kind: "convertJoined"; readonly playerId: PlayerId; readonly settlementId: string; readonly unitId: string }
   | { readonly kind: "immigrantArrived"; readonly playerId: PlayerId; readonly profile: RecruitProfile }
@@ -339,7 +343,7 @@ export type GameEvent =
     };
 
 export interface GameState {
-  readonly version: 30;
+  readonly version: 31;
   /** Continente e época da partida. */
   readonly campaign: CampaignId;
   /** Tiles com estrada (índices do mapa). */

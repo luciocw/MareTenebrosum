@@ -90,6 +90,7 @@ export const startExploring = (state: GameState, unitId: string): ExploreResult 
   const marked = replaceUnit(state, unitId, (u) => ({
     ...u,
     exploring: true,
+    roadTo: null,
     route: null,
     sailHome: false,
     fortified: false,
