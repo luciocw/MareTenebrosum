@@ -439,6 +439,7 @@ const journalForEvent = (game: GameState, event: GameEvent): JournalEntry => {
       keyParams: { ship: unitNameKey(game.campaign, ship?.kind ?? "caravel"), port: EUROPE_PORT_KEYS[nation] }
     };
   }
+  if (event.kind === "weather") return { key: `weather.${event.weather}.journal` };
   const colony = findColony(game, event.colonyId)?.name ?? "";
   switch (event.kind) {
     case "colonyFounded":

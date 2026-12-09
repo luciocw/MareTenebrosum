@@ -260,6 +260,13 @@ A partida é salva automaticamente no navegador a cada ação.
   - **Mac:** no Safari, Arquivo → "Adicionar ao Dock"; no Chrome, o ícone de instalar na barra de endereço.
 - **Levar a partida para outro aparelho:** no menu ☰, "Levar a partida para outro aparelho". Baixe o arquivo `.mtsave` ou copie o código (começa com `MT1:`). No outro aparelho, abra pela tela inicial, em "Abrir partida de outro aparelho".
 
+## Estações e clima
+
+- Cada turno é uma estação: primavera, verão, outono e inverno, em ciclo. A barra do topo mostra a estação; em vermelho quando ela tem efeito no jogo (toque para ver qual).
+- **Inverno rigoroso:** em Vinland, no mapa todo; nas Américas, só no terço norte. A terra rende 1 de comida a menos por colono (o mar não congela) e unidades rápidas perdem um passo.
+- **Tempestades:** no verão da Oceania, os navios perdem um passo.
+- Ninguém fica parado: o clima nunca tira o último passo de uma unidade. O diário avisa quando a estação difícil chega.
+
 ## Necessidades dos colonos
 
 - Colônias com 5 colonos ou mais pedem bens manufaturados: 1 por turno a cada 4 colonos (5–7 colonos pedem 1, 8–11 pedem 2…).

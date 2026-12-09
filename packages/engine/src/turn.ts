@@ -1,3 +1,4 @@
+import { weatherOf } from "./seasons.ts";
 import { CAMPAIGN_INFO } from "./campaigns.ts";
 import { runAiTurn } from "./ai.ts";
 import { exploreStep } from "./explore.ts";
@@ -162,6 +163,9 @@ const worldPhase = (state: GameState, humans: readonly PlayerId[]): GameState =>
   const info = CAMPAIGN_INFO[state.campaign];
   const year = state.turn % info.turnsPerYear === 0 ? state.year + 1 : state.year;
   current = { ...diplomacy.state, turn: state.turn + 1, year };
+  // A estação que chega com efeito no jogo vira aviso no diário.
+  const weather = weatherOf(current);
+  if (weather !== null) events.push({ kind: "weather", weather });
   if (current.turn % MARKET_RECOVERY_TURNS === 0) current = { ...current, players: current.players.map((p) => ({ ...p, market: recoverMarket(p.market) })) };
   // Cada humano recebe o que diz respeito a ele.
   return humans.reduce((acc, human) => queue(acc, human, events.filter((event) => concerns(acc, event, human))), current);

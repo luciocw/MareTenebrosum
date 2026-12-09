@@ -52,6 +52,7 @@ const eventSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("colonistStarved"), colonyId: z.string() }),
   z.object({ kind: z.literal("colonyWants"), colonyId: z.string(), demand: z.number().int().min(0) }),
   z.object({ kind: z.literal("colonyContent"), colonyId: z.string() }),
+  z.object({ kind: z.literal("weather"), weather: z.enum(["harshWinter", "storms"]) }),
   z.object({ kind: z.literal("buildingCompleted"), colonyId: z.string(), building: z.enum(BUILDINGS), level: z.number().int() }),
   z.object({ kind: z.literal("explorationDone"), unitId: z.string() }),
   z.object({ kind: z.literal("rivalDemand"), from: z.string(), gold: z.number().int() }),

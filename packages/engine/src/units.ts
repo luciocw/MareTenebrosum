@@ -1,3 +1,4 @@
+import { isFrozen, isStormy } from "./seasons.ts";
 import { hasEffect } from "./fathers.ts";
 import { samePosition } from "./map.ts";
 import { amountOf, GOODS } from "./economy.ts";
@@ -42,7 +43,9 @@ export const maxMoves = (state: GameState, unit: Unit): number => {
   // Portugal: navios mais rápidos. Fernão Dias no conselho: marchas mais longas em terra.
   const navigator = hasNationBonus(player?.nation, "navigator") && sea ? MOVE_STEP : 0;
   const bandeirante = hasEffect(player, "march") && !sea ? MOVE_STEP : 0;
-  return base + navigator + bandeirante;
+  // Clima: inverno rigoroso atrasa quem anda; tempestades atrasam navios.
+  const weather = (!sea && isFrozen(state, unit.position)) || (sea && isStormy(state)) ? MOVE_STEP : 0;
+  return Math.max(MOVE_STEP, base + navigator + bandeirante - weather);
 };
 
 export const replaceUnit = (state: GameState, unitId: string, update: (unit: Unit) => Unit): GameState => ({

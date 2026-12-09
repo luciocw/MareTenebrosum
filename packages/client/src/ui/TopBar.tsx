@@ -1,4 +1,4 @@
-import type { NationId } from "@mare/engine";
+import type { NationId, Season, Weather } from "@mare/engine";
 import { goldIcon } from "../art/goods.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
 import { EUROPE_PORT_KEYS } from "../i18n/names.ts";
@@ -8,6 +8,9 @@ interface TopBarProps {
   readonly nation: NationId;
   readonly year: number;
   readonly turn: number;
+  readonly season: Season;
+  /** Efeito da estação nesta campanha, ou null. */
+  readonly weather: Weather;
   /** Último turno da expedição, ou null na partida completa. */
   readonly lastTurn: number | null;
   readonly gold: number;
@@ -19,7 +22,7 @@ interface TopBarProps {
   readonly onZoom: (step: number) => void;
 }
 
-export const TopBar = ({ nation, year, turn, lastTurn, gold, taxRate, onEurope, onDiplomacy, onCouncil, onMenu, onZoom }: TopBarProps) => {
+export const TopBar = ({ nation, year, turn, season, weather, lastTurn, gold, taxRate, onEurope, onDiplomacy, onCouncil, onMenu, onZoom }: TopBarProps) => {
   const t = useTranslate();
   const port = t(EUROPE_PORT_KEYS[nation]);
   return (
@@ -37,7 +40,16 @@ export const TopBar = ({ nation, year, turn, lastTurn, gold, taxRate, onEurope, 
           <span className="year-long">{t("hud.year", { year })}</span>
           <span className="year-short">{year}</span>
         </span>
-        <span className="topbar__turn">{lastTurn === null ? t("hud.turn", { turn }) : t("hud.turnOf", { turn: Math.min(turn, lastTurn), last: lastTurn })}</span>
+        <span className="topbar__turn">
+          {lastTurn === null ? t("hud.turn", { turn }) : t("hud.turnOf", { turn: Math.min(turn, lastTurn), last: lastTurn })}
+          {" · "}
+          <span
+            className={`topbar__season${weather === null ? "" : " topbar__season--harsh"}`}
+            title={weather === null ? undefined : t(`weather.${weather}.hint`)}
+          >
+            {t(`season.${season}`)}
+          </span>
+        </span>
       </div>
       <div className="topbar__tools">
         <button type="button" className="ink-button ink-button--icon" onClick={() => onZoom(-1)} aria-label="−">
