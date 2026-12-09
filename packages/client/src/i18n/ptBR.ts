@@ -450,6 +450,8 @@ export const ptBR = {
   "hud.cargo": "Carga",
   "hud.cargoEmpty": "Porão vazio",
   "hud.onOrders": "Seguindo rumo traçado",
+  "hud.noMoves": "Sem movimento neste turno: volta a navegar no próximo.",
+  "hud.noMovesLand": "Sem movimento neste turno (desembarcar ou andar gasta o turno): volta a andar no próximo. Ainda dá para fundar colônia ou trabalhar numa.",
   "hud.location": "Local",
   "hud.aboard": "A bordo",
   "hud.noSelection": "Toque numa unidade para dar ordens.",

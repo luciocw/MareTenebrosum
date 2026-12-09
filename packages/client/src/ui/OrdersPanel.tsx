@@ -133,6 +133,9 @@ export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, actionShe
               )}
             </dl>
             {selected.destination !== null && <p className="ledger__note">{t("hud.onOrders")}</p>}
+            {selected.movesLeft === 0 && selected.owner === game.currentPlayerId && selected.task === null && !selected.fortified && (
+              <p className="ledger__note">{t(UNIT_INFO[selected.kind].domain === "land" ? "hud.noMovesLand" : "hud.noMoves")}</p>
+            )}
             {selected.kind === "colonist" && selected.origin !== "free" && (
               <p className="ledger__note">
                 {t(`recruit.${selected.origin}`)}
