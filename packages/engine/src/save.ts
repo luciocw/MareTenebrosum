@@ -28,8 +28,9 @@ import type { GameState } from "./types.ts";
  * v17: combate naval (navios avariados em reparo) e fragatas.
  * v18: corsários.
  * v19: tratados de fronteira.
+ * v20: alianças com aldeias.
  */
-export const SAVE_VERSION = 19;
+export const SAVE_VERSION = 20;
 
 const positionSchema = z.object({ x: z.number().int(), y: z.number().int() });
 const amountsSchema = z.record(z.enum(GOODS), z.number().int());
@@ -69,6 +70,15 @@ const eventSchema = z.discriminatedUnion("kind", [
     amount: z.number().int()
   }),
   z.object({ kind: z.literal("raidRepelled"), colonyId: z.string(), settlementId: z.string() }),
+  z.object({
+    kind: z.literal("allyRaid"),
+    settlementId: z.string(),
+    colonyId: z.string(),
+    good: z.enum(GOODS).nullable(),
+    amount: z.number().int()
+  }),
+  z.object({ kind: z.literal("allyGiftDue"), settlementId: z.string() }),
+  z.object({ kind: z.literal("allianceEnded"), settlementId: z.string() }),
   z.object({ kind: z.literal("warDeclared"), by: z.string(), against: z.string() }),
   z.object({ kind: z.literal("peaceSigned"), with: z.string() }),
   z.object({ kind: z.literal("fatherJoined"), father: z.enum(FATHERS) }),
@@ -211,7 +221,9 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
       stock: z.number().int().min(0),
       mission: z.string().nullable(),
       landGranted: z.array(z.string()),
-      lastTribute: z.number().int()
+      lastTribute: z.number().int(),
+      ally: z.string().nullable(),
+      allyDue: z.number().int()
     })
   ),
   reports: z.array(eventSchema)

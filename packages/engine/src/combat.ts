@@ -12,6 +12,7 @@ import { UNIT_INFO, type UnitKind, hasNationBonus } from "./rules.ts";
 import type { Colony, GameEvent, GameState, Position, Unit } from "./types.ts";
 import { findUnit, replaceUnit } from "./units.ts";
 import { navalAttack, type NavalOutcome } from "./naval.ts";
+import { hasAllyNear } from "./natives.ts";
 
 export const ATTACK_STRENGTH: Readonly<Partial<Record<UnitKind, number>>> = { soldier: 2 };
 /** Unidade fortificada defende 50% melhor. */
@@ -53,7 +54,8 @@ const chooseDefender = (state: GameState, position: Position, owner: string, col
 };
 
 const defenseBonus = (state: GameState, position: Position, colony: Colony | null): number => {
-  if (colony !== null) return (colony.buildings.stockade ?? 0) > 0 ? 2 : 1.5;
+  // Guerreiros de uma aldeia aliada ajudam a defender a colônia.
+  if (colony !== null) return ((colony.buildings.stockade ?? 0) > 0 ? 2 : 1.5) * (hasAllyNear(state, colony) ? 1.5 : 1);
   const terrain = terrainAt(state.map, position);
   if (terrain === "hills" || terrain === "mountains") return 1.5;
   if (terrain === "forest") return 1.25;

@@ -25,7 +25,13 @@ import {
   hireGuide,
   demandTribute,
   MISSION_ATTITUDE,
-  LAND_PRICE
+  LAND_PRICE,
+  formAlliance,
+  giftAlly,
+  hasAllyNear,
+  ALLIANCE_GOLD,
+  ALLY_GIFT_TURNS,
+  ALLY_GRACE
 } from "./natives.ts";
 import { colonyProduction } from "./production.ts";
 import { stateFromRows } from "./testing.ts";
@@ -47,6 +53,8 @@ const village = (overrides: Partial<Settlement> = {}): Settlement => ({
   mission: null,
   landGranted: [],
   lastTribute: -100,
+  ally: null,
+  allyDue: 0,
   ...overrides
 });
 
@@ -263,5 +271,41 @@ describe("relações com as aldeias", () => {
     expect(demanded.settlements[0]?.attitude).toBe(45);
     const again = { ...demanded, units: demanded.units.map((u) => ({ ...u, movesLeft: 3 })) };
     expect(demandTribute(again, soldier.unitId, "n1")).toEqual({ ok: false, error: "too-soon" });
+  });
+});
+
+describe("alianças com aldeias", () => {
+  const allied = (): { state: GameState; scoutId: string } => {
+    const scout = addUnit(withVillage({ attitude: 80 }), { kind: "scout", owner: "p1", position: { x: 1, y: 1 } });
+    return { state: ok(formAlliance(scout.state, scout.unitId, "n1")), scoutId: scout.unitId };
+  };
+
+  it("só aldeia amiga aceita, e o presente sela a aliança", () => {
+    const scout = addUnit(withVillage({ attitude: 50 }), { kind: "scout", owner: "p1", position: { x: 1, y: 1 } });
+    expect(formAlliance(scout.state, scout.unitId, "n1")).toEqual({ ok: false, error: "not-friendly-enough" });
+    const { state } = allied();
+    expect(state.settlements[0]?.ally).toBe("p1");
+    expect(state.players[0]?.gold).toBe((withVillage().players[0]?.gold ?? 0) - ALLIANCE_GOLD);
+  });
+
+  it("guerreiros aliados ajudam a defender colônias próximas", () => {
+    const { state } = allied();
+    const settler = addUnit(state, { kind: "colonist", owner: "p1", position: { x: 0, y: 3 } });
+    const founded = ok(foundColony(settler.state, settler.unitId));
+    const colony = founded.colonies[0];
+    if (colony === undefined) throw new Error("sem colônia");
+    expect(hasAllyNear(founded, colony)).toBe(true);
+  });
+
+  it("pede presente de tempos em tempos; sem presente, a aliança acaba", () => {
+    const { state } = allied();
+    const due = { ...state, turn: state.turn + ALLY_GIFT_TURNS };
+    const asked = runNatives(due, ["p1"]);
+    expect(asked.events.some((e) => e.kind === "allyGiftDue")).toBe(true);
+    const paid = ok(giftAlly(asked.state, "p1", "n1"));
+    expect(paid.settlements[0]?.allyDue).toBe(due.turn + ALLY_GIFT_TURNS);
+    const forgotten = runNatives({ ...asked.state, turn: due.turn + ALLY_GRACE + 1 }, ["p1"]);
+    expect(forgotten.events.some((e) => e.kind === "allianceEnded")).toBe(true);
+    expect(forgotten.state.settlements[0]?.ally).toBeNull();
   });
 });

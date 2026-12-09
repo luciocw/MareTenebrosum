@@ -188,6 +188,10 @@ export interface Settlement {
   readonly landGranted: readonly PlayerId[];
   /** Turno do último tributo cobrado (aldeias não pagam duas vezes seguidas). */
   readonly lastTribute: number;
+  /** Potência aliada da aldeia, ou null. */
+  readonly ally: PlayerId | null;
+  /** Turno em que a aliada espera o próximo presente. */
+  readonly allyDue: number;
 }
 
 /** O que uma colônia pode construir com martelos. */
@@ -234,6 +238,9 @@ export type GameEvent =
       readonly amount: number;
     }
   | { readonly kind: "raidRepelled"; readonly colonyId: string; readonly settlementId: string }
+  | { readonly kind: "allyRaid"; readonly settlementId: string; readonly colonyId: string; readonly good: Good | null; readonly amount: number }
+  | { readonly kind: "allyGiftDue"; readonly settlementId: string }
+  | { readonly kind: "allianceEnded"; readonly settlementId: string }
   | { readonly kind: "warDeclared"; readonly by: PlayerId; readonly against: PlayerId }
   | { readonly kind: "peaceSigned"; readonly with: PlayerId }
   | { readonly kind: "fatherJoined"; readonly father: FatherId }
@@ -258,7 +265,7 @@ export type GameEvent =
     };
 
 export interface GameState {
-  readonly version: 19;
+  readonly version: 20;
   /** Continente e época da partida. */
   readonly campaign: CampaignId;
   /** Tiles com estrada (índices do mapa). */
