@@ -2265,3 +2265,36 @@ kbd {
   background: var(--parchment-deep);
   border: 1px solid var(--ink-faint);
 }
+
+/* Lembrete do pedido do Rei, logo abaixo da barra do topo, à direita */
+.crown-banner {
+  position: absolute;
+  top: calc(var(--safe-top) + 78px);
+  right: 12px;
+  z-index: 14;
+  max-width: min(18rem, 60vw);
+  padding: 0.35rem 0.6rem;
+  background: var(--parchment);
+  border: 1px solid var(--wax);
+  font-size: 0.85rem;
+}
+
+.crown-banner summary {
+  list-style: none;
+  cursor: pointer;
+  color: var(--wax);
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+}
+
+.crown-banner p {
+  margin: 0.3rem 0 0;
+}
+
+@media (max-width: 640px) {
+  .crown-banner {
+    top: calc(var(--safe-top) + 64px);
+    right: 8px;
+  }
+}

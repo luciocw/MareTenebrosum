@@ -49,6 +49,10 @@ export interface Player {
   readonly inbox: readonly GameEvent[];
   /** Retrato da nação a cada 5 turnos, para o gráfico de fim de partida. */
   readonly history: readonly HistoryPoint[];
+  /** Pedido da Coroa em andamento (ou esperando resposta), ou null. */
+  readonly crownRequest: CrownRequest | null;
+  /** Turno do último pedido da Coroa (para espaçar os pedidos). */
+  readonly lastCrownRequest: number;
   readonly nation: NationId;
   /** Nação controlada pela IA. */
   readonly ai: boolean;
@@ -168,6 +172,26 @@ export interface Route {
   readonly next: number;
 }
 
+/** Pedido curto do Rei: o que ele quer, até quando, e o progresso. */
+export interface CrownRequest {
+  readonly kind: "ship" | "found" | "grow" | "explore";
+  /** Bem a enviar (só no pedido "ship"). */
+  readonly good: Good | null;
+  /** Quanto falta alcançar: carga, colônias novas, colonos ou casas descobertas. */
+  readonly target: number;
+  /** Ponto de partida (colônias, colonos ou casas no momento do pedido). */
+  readonly baseline: number;
+  /** Progresso no pedido "ship" (carga vendida na metrópole). */
+  readonly progress: number;
+  /** Último turno para cumprir. */
+  readonly due: number;
+  /** Recompensa: ouro, ou pontos de imposto a menos. */
+  readonly rewardGold: number;
+  readonly rewardTax: number;
+  /** O jogador já respondeu à carta. */
+  readonly accepted: boolean;
+}
+
 export interface HistoryPoint {
   readonly turn: number;
   readonly population: number;
@@ -270,6 +294,8 @@ export type GameEvent =
   | { readonly kind: "raidRepelled"; readonly colonyId: string; readonly settlementId: string }
   | { readonly kind: "allyRaid"; readonly settlementId: string; readonly colonyId: string; readonly good: Good | null; readonly amount: number }
   | { readonly kind: "allyGiftDue"; readonly settlementId: string }
+  | { readonly kind: "crownRequestDone"; readonly playerId: PlayerId; readonly gold: number; readonly tax: number }
+  | { readonly kind: "crownRequestFailed"; readonly playerId: PlayerId; readonly tax: number }
   | {
       readonly kind: "rumorExplored";
       readonly owner: PlayerId;
@@ -302,7 +328,7 @@ export type GameEvent =
     };
 
 export interface GameState {
-  readonly version: 25;
+  readonly version: 26;
   /** Continente e época da partida. */
   readonly campaign: CampaignId;
   /** Tiles com estrada (índices do mapa). */

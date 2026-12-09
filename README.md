@@ -260,6 +260,13 @@ A partida é salva automaticamente no navegador a cada ação.
   - **Mac:** no Safari, Arquivo → "Adicionar ao Dock"; no Chrome, o ícone de instalar na barra de endereço.
 - **Levar a partida para outro aparelho:** no menu ☰, "Levar a partida para outro aparelho". Baixe o arquivo `.mtsave` ou copie o código (começa com `MT1:`). No outro aparelho, abra pela tela inicial, em "Abrir partida de outro aparelho".
 
+## Pedidos da Coroa
+
+- A partir do turno 10, no máximo a cada 15 turnos, o Rei manda uma carta com um pedido de prazo curto (10 turnos). Pode ser vender uma carga na metrópole, fundar uma colônia nova, aumentar o número de colonos trabalhando ou descobrir mais casas do mapa.
+- **Aceitar:** um lembrete aparece no canto da tela com o progresso e os turnos restantes. Cumprido o pedido, o Rei manda ouro ou baixa o imposto em 2 pontos. Não cumprido, o imposto sobe 2 pontos.
+- **Recusar:** o imposto sobe 1 ponto.
+- Depois da declaração de independência, o Rei não pede mais nada.
+
 ## Funções dos personagens
 
 - **Quem funda colônias:** só colonos livres. Soldados guardam e conquistam; numa colônia podem dar baixa e virar colonos.

@@ -72,6 +72,8 @@ export const newPlayer = (id: PlayerId, player: Pick<Player, "nation" | "explore
   lastEventTurn: 0,
   inbox: [],
   history: [],
+  crownRequest: null,
+  lastCrownRequest: 0,
   crown: false,
   fathers: [],
   fatherCandidates: [],
@@ -179,7 +181,12 @@ export const sellGoods = (state: GameState, shipId: string, good: Good, amount: 
       ...p,
       gold: p.gold + gross - tax,
       market: applyTrade(p.market, p.nation, good, sold),
-      tradeVolume: p.tradeVolume + gross
+      tradeVolume: p.tradeVolume + gross,
+      // Pedido da Coroa para enviar este bem: a venda conta como entrega.
+      crownRequest:
+        p.crownRequest?.kind === "ship" && p.crownRequest.accepted && p.crownRequest.good === good
+          ? { ...p.crownRequest, progress: p.crownRequest.progress + sold }
+          : p.crownRequest
     }, good))
   };
 };

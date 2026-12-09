@@ -1,4 +1,4 @@
-import { humanPlayers, startEscort, type EscortError, resolveEvent, type EventError, type GameMode, ALLY_UPKEEP, formAlliance, giftAlly, buyColony, sellColony, swapColonies, type DealError, proposeTreaty, renounceTreaty, TREATY_RADIUS, treatyPartnerAt } from "@mare/engine";
+import { answerCrownRequest, type CrownError, humanPlayers, startEscort, type EscortError, resolveEvent, type EventError, type GameMode, ALLY_UPKEEP, formAlliance, giftAlly, buyColony, sellColony, swapColonies, type DealError, proposeTreaty, renounceTreaty, TREATY_RADIUS, treatyPartnerAt } from "@mare/engine";
 import {
   startExploring,
   type ExploreError,
@@ -193,6 +193,7 @@ export type UiAction =
   | { readonly type: "openEmbassy"; readonly rivalId: string }
   | { readonly type: "proposeTreaty"; readonly rivalId: string }
   | { readonly type: "resolveEvent"; readonly choice: number }
+  | { readonly type: "answerCrown"; readonly accept: boolean }
   | { readonly type: "escort"; readonly targetId: string }
   | { readonly type: "sellColony"; readonly colonyId: string; readonly rivalId: string }
   | { readonly type: "buyColony"; readonly colonyId: string }
@@ -294,6 +295,7 @@ export const initialUiState: UiState = {
 };
 
 type ActionError =
+  | CrownError
   | EscortError
   | EventError
   | DealError
@@ -357,6 +359,10 @@ const journalForEvent = (game: GameState, event: GameEvent): JournalEntry => {
     return { key: "journal.explorationDone", keyParams: { unit: unitNameKey(game.campaign, unit?.kind ?? "scout") } };
   }
   if (event.kind === "rumorExplored") return rumorEntry(event.outcome, event.amount);
+  if (event.kind === "crownRequestDone") {
+    return event.gold > 0 ? { key: "journal.crownDoneGold", params: { gold: event.gold } } : { key: "journal.crownDoneTax", params: { tax: event.tax } };
+  }
+  if (event.kind === "crownRequestFailed") return { key: "journal.crownFailed", params: { tax: event.tax } };
   if (event.kind === "taught") {
     const colony = findColony(game, event.colonyId)?.name ?? "";
     if (event.change === "skill" && event.good !== null) return { key: "journal.taughtSkill", params: { colony }, keyParams: { good: GOOD_NAME_KEYS[event.good] } };
@@ -1179,6 +1185,12 @@ const reduce = (state: UiState, action: UiAction): UiState => {
       const result = startEscort(game, unitId, action.targetId);
       if (!result.ok) return { ...state, journal: journalForError(result.error) };
       return { ...selectNext({ ...state, journal: [] }, result.state, unitId), journal: [{ key: "journal.escortStarted" }] };
+    }
+
+    case "answerCrown": {
+      const result = answerCrownRequest(game, game.currentPlayerId, action.accept);
+      if (!result.ok) return { ...state, journal: journalForError(result.error) };
+      return { ...state, game: result.state, journal: [{ key: action.accept ? "journal.crownAccepted" : "journal.crownRefused" }] };
     }
 
     case "resolveEvent": {
