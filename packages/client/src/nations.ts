@@ -12,6 +12,9 @@ import type { NationId } from "@mare/engine";
  * - Veneza: Leão de São Marcos dourado sobre vermelho-escuro, com franjas.
  * - Nórdicos: estandarte do corvo, triangular e franjado (sem registro de cores;
  *   reconstrução livre).
+ * - Vinland: normandos (leopardos), francos (auriflama), bretões (arminhos),
+ *   irlandeses (harpa), anglo-saxões (serpe de Wessex), bascos (correntes de Navarra).
+ * - Oceania: Estados Unidos, Rússia (tricolor mercante) e Alemanha (1871).
  *
  * `color` é a cor da nação nas unidades e na interface; foi escolhida para que
  * todas fiquem distintas entre si sobre o pergaminho do mapa.
@@ -165,6 +168,152 @@ const norse: NationStyle = {
   }
 };
 
+// ── Vinland (por volta do ano 1000) ─────────────────────────────
+
+const NORMAN_RED = "#a8281f";
+
+/** Normandos: dois leopardos dourados sobre vermelho (armas ducais, séc. XII). */
+const normans: NationStyle = {
+  color: "#a0522d",
+  accent: GOLD,
+  paintFlag: (paint) => {
+    fill(paint, NORMAN_RED);
+    const leopard = ["Y.YYYY.", "YYYYYYY", ".Y...Y."];
+    sprite(paint, leopard, { Y: GOLD }, 4, 1);
+    sprite(paint, leopard, { Y: GOLD }, 4, 6);
+  }
+};
+
+const ORIFLAMME = "#c8362a";
+
+/** Francos: a auriflama de Saint-Denis, vermelha, com pontas soltas. */
+const franks: NationStyle = {
+  color: "#3a5aa8",
+  accent: ORIFLAMME,
+  paintFlag: (paint) => {
+    fill(paint, ORIFLAMME, 0, 0, 9, FLAG_HEIGHT - 1);
+    for (let y = 0; y < FLAG_HEIGHT; y++) {
+      if (y % 3 !== 2) fill(paint, ORIFLAMME, 10, y, FLAG_WIDTH - 1 - (y % 3), y);
+    }
+    sprite(paint, [".Y.", "YYY", ".Y."], { Y: GOLD }, 3, 3);
+  }
+};
+
+/** Bretões: arminhos negros sobre branco (armas dos duques da Bretanha). */
+const bretons: NationStyle = {
+  color: "#6b4a8a",
+  accent: INK,
+  paintFlag: (paint) => {
+    fill(paint, WHITE);
+    const ermine = [".K.", "KKK", ".K.", "K.K"];
+    for (const [x, y] of [
+      [1, 0],
+      [6, 0],
+      [11, 0],
+      [3, 5],
+      [8, 5],
+      [13, 5]
+    ] as const) {
+      sprite(paint, ermine, { K: INK }, x, y);
+    }
+  }
+};
+
+const IRISH_BLUE = "#2f5f9a";
+
+/** Irlandeses: harpa dourada sobre azul (reconstrução livre). */
+const irish: NationStyle = {
+  color: "#3f8a4a",
+  accent: GOLD,
+  paintFlag: (paint) => {
+    fill(paint, IRISH_BLUE);
+    sprite(paint, ["YYYYY.", "Y..Y.Y", "Y.Y..Y", "YY...Y", "Y....Y", "Y...Y.", "YYYY.."], { Y: GOLD }, 5, 1);
+  }
+};
+
+const WESSEX_RED = "#9e2b25";
+
+/** Anglo-saxões: serpe dourada de Wessex (reconstrução livre). */
+const saxons: NationStyle = {
+  color: "#b8860b",
+  accent: WESSEX_RED,
+  paintFlag: (paint) => {
+    fill(paint, WESSEX_RED);
+    sprite(paint, ["..YY...", ".YYYY.Y", "YY.YYYY", "...YYY.", "..YY.Y.", ".Y...Y."], { Y: GOLD }, 4, 2);
+  }
+};
+
+const NAVARRE_RED = "#b3261e";
+
+/** Bascos: correntes douradas sobre vermelho (Reino de Navarra). */
+const basques: NationStyle = {
+  color: "#c0392b",
+  accent: GOLD,
+  paintFlag: (paint) => {
+    fill(paint, NAVARRE_RED);
+    for (let i = 0; i < FLAG_WIDTH; i += 2) {
+      paint(i, 0, GOLD);
+      paint(i, FLAG_HEIGHT - 1, GOLD);
+    }
+    for (let y = 0; y < FLAG_HEIGHT; y += 2) {
+      paint(0, y, GOLD);
+      paint(FLAG_WIDTH - 1, y, GOLD);
+      paint(7, y, GOLD);
+    }
+    for (let x = 1; x < FLAG_WIDTH - 1; x += 2) paint(x, 4, GOLD);
+    sprite(paint, ["YYY", "Y.Y", "YYY"], { Y: GOLD }, 6, 3);
+  }
+};
+
+// ── Oceania (séc. XVIII–XIX) ────────────────────────────────────
+
+const US_RED = "#b22234";
+const US_BLUE = "#3c3b6e";
+
+/** Estados Unidos: listras vermelhas e brancas, estrelas no cantão. */
+const usa: NationStyle = {
+  color: "#5a7fb0",
+  accent: US_RED,
+  paintFlag: (paint) => {
+    for (let y = 0; y < FLAG_HEIGHT; y++) fill(paint, y % 2 === 0 ? US_RED : WHITE, 0, y, FLAG_WIDTH - 1, y);
+    fill(paint, US_BLUE, 0, 0, 6, 4);
+    for (const [x, y] of [
+      [1, 1],
+      [3, 1],
+      [5, 1],
+      [2, 3],
+      [4, 3]
+    ] as const) {
+      paint(x, y, WHITE);
+    }
+  }
+};
+
+const RUSSIA_BLUE = "#2b4fa0";
+const RUSSIA_RED = "#c0392b";
+
+/** Rússia: tricolor da marinha mercante (branco, azul, vermelho). */
+const russia: NationStyle = {
+  color: "#3b8f8f",
+  accent: RUSSIA_BLUE,
+  paintFlag: (paint) => {
+    fill(paint, WHITE, 0, 0, FLAG_WIDTH - 1, 2);
+    fill(paint, RUSSIA_BLUE, 0, 3, FLAG_WIDTH - 1, 6);
+    fill(paint, RUSSIA_RED, 0, 7, FLAG_WIDTH - 1, 9);
+  }
+};
+
+/** Alemanha: preto, branco e vermelho (Império Alemão, 1871). */
+const germany: NationStyle = {
+  color: "#3a3a3a",
+  accent: "#c8102e",
+  paintFlag: (paint) => {
+    fill(paint, "#1c1c1c", 0, 0, FLAG_WIDTH - 1, 2);
+    fill(paint, WHITE, 0, 3, FLAG_WIDTH - 1, 6);
+    fill(paint, "#c8102e", 0, 7, FLAG_WIDTH - 1, 9);
+  }
+};
+
 export const NATION_STYLES: Readonly<Record<NationId, NationStyle>> = {
   portugal,
   spain,
@@ -172,7 +321,16 @@ export const NATION_STYLES: Readonly<Record<NationId, NationStyle>> = {
   france,
   netherlands,
   venice,
-  norse
+  norse,
+  normans,
+  franks,
+  bretons,
+  irish,
+  saxons,
+  basques,
+  usa,
+  russia,
+  germany
 };
 
 const flagCache = new Map<NationId, string>();

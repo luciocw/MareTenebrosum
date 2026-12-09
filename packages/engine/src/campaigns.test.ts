@@ -4,7 +4,7 @@ import { foundColony } from "./colony.ts";
 import { drawCandidates, FATHER_INFO, FATHERS, hasEffect } from "./fathers.ts";
 import { createGame, HUMAN_PLAYER_ID } from "./game.ts";
 import { checkOutcome } from "./independence.ts";
-import { TERRAIN_INFO } from "./rules.ts";
+import { NATION_BONUS, TERRAIN_INFO } from "./rules.ts";
 import { deserializeGame, serializeGame } from "./save.ts";
 import { addUnit } from "./units.ts";
 
@@ -18,11 +18,12 @@ describe("campanhas", () => {
     }
   });
 
-  it("Vinland: nórdicos sozinhos no ano 1000, povos e personagens próprios", () => {
+  it("Vinland: ano 1000, rivais da época, povos e personagens próprios", () => {
     const game = createGame({ seed: 9, nation: "norse", campaign: "vinland" });
     expect(game.campaign).toBe("vinland");
     expect(game.year).toBe(1000);
-    expect(game.players).toHaveLength(1);
+    expect(game.players).toHaveLength(3);
+    expect(game.players.slice(1).every((p) => CAMPAIGN_INFO.vinland.rivalPool.includes(p.nation) && p.nation !== "norse")).toBe(true);
     expect(game.settlements.length).toBeGreaterThan(0);
     expect(game.settlements.every((s) => ["beothuk", "mikmaq", "innu"].includes(s.tribe))).toBe(true);
     const player = game.players[0];
@@ -64,5 +65,15 @@ describe("campanhas", () => {
     const loaded = deserializeGame(legacy);
     expect(loaded.ok && loaded.state.campaign).toBe("americas");
     expect(deserializeGame(serializeGame(game))).toEqual({ ok: true, state: game });
+  });
+
+  it("cada campanha tem nações jogáveis com bônus e nomes de colônia", () => {
+    for (const campaign of CAMPAIGNS) {
+      for (const nation of CAMPAIGN_INFO[campaign].nations) {
+        const game = createGame({ seed: 3, nation, campaign });
+        expect(game.players[0]?.nation).toBe(nation);
+        expect(NATION_BONUS[nation]).toBeDefined();
+      }
+    }
   });
 });

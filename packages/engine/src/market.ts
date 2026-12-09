@@ -2,6 +2,7 @@
  * Mercado europeu: preços por bem que caem quando se vende muito e sobem
  * quando se compra. Cada nação tem o seu mercado.
  */
+import { hasNationBonus } from "./rules.ts";
 import { amountOf, GOODS, type Good, type GoodAmounts } from "./economy.ts";
 import type { NationId } from "./rules.ts";
 
@@ -46,7 +47,7 @@ export const MARKET_RECOVERY_TURNS = 5;
 
 /** Bônus holandês: o mercado reage à metade da velocidade. */
 const elasticityFor = (nation: NationId, good: Good): number =>
-  GOOD_TERMS[good].elasticity * (nation === "netherlands" ? 2 : 1);
+  GOOD_TERMS[good].elasticity * (hasNationBonus(nation, "market") ? 2 : 1);
 
 export const priceOf = (market: Market, good: Good): MarketPrice =>
   market[good] ?? { bid: GOOD_TERMS[good].bid, pressure: 0 };

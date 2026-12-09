@@ -68,9 +68,64 @@ export const UNIT_INFO: Readonly<Record<UnitKind, UnitInfo>> = {
 };
 
 /** Nações jogáveis. Vikings (nórdicos) pensados para a campanha Vinland. */
-export const NATIONS = ["portugal", "spain", "england", "france", "netherlands", "venice", "norse"] as const;
+export const NATIONS = [
+  "portugal",
+  "spain",
+  "england",
+  "france",
+  "netherlands",
+  "venice",
+  "norse",
+  // Vinland (por volta do ano 1000)
+  "normans",
+  "franks",
+  "bretons",
+  "irish",
+  "saxons",
+  "basques",
+  // Oceania (séc. XVIII–XIX)
+  "usa",
+  "russia",
+  "germany"
+] as const;
 
 export type NationId = (typeof NATIONS)[number];
+
+/** Vantagem de cada nação. Várias nações podem compartilhar a mesma. */
+export type NationBonus =
+  | "navigator" // navios +1 de movimento
+  | "conquest" // soldados atacam melhor, sobretudo aldeias
+  | "immigration" // +50% de cruzes
+  | "diplomat" // presentes às aldeias valem o dobro
+  | "market" // o mercado europeu cai mais devagar
+  | "banker" // mais ouro no início e impostos sobem menos
+  | "raider" // soldados atacam melhor
+  | "growth" // colônias crescem com menos comida
+  | "fishing" // +1 de comida em tiles de água
+  | "furs" // +50% de peles
+  | "industry"; // oficinas rendem 25% a mais
+
+export const NATION_BONUS: Readonly<Record<NationId, NationBonus>> = {
+  portugal: "navigator",
+  spain: "conquest",
+  england: "immigration",
+  france: "diplomat",
+  netherlands: "market",
+  venice: "banker",
+  norse: "raider",
+  normans: "conquest",
+  franks: "growth",
+  bretons: "fishing",
+  irish: "diplomat",
+  saxons: "market",
+  basques: "furs",
+  usa: "immigration",
+  russia: "furs",
+  germany: "industry"
+};
+
+export const hasNationBonus = (nation: NationId | undefined, bonus: NationBonus): boolean =>
+  nation !== undefined && NATION_BONUS[nation] === bonus;
 
 export const START_YEAR = 1492;
 

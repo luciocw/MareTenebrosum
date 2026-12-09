@@ -9,7 +9,7 @@ import { findPlayer, revealForPlayer } from "./fog.ts";
 import { updatePlayer } from "./europe.ts";
 import { askPrice, bidPrice } from "./market.ts";
 import { createRng, hashToUnit } from "./rng.ts";
-import { TERRAIN_INFO, UNIT_INFO } from "./rules.ts";
+import { TERRAIN_INFO, UNIT_INFO, hasNationBonus } from "./rules.ts";
 import type { CampaignId } from "./campaigns.ts";
 import type { Colony, GameEvent, GameMap, GameState, PlayerId, Position, Settlement, TribeId, Unit } from "./types.ts";
 
@@ -253,7 +253,11 @@ export const giveGift = (state: GameState, unitId: string, settlementId: string)
   const paid = updatePlayer(state, player.id, (p) => ({ ...p, gold: p.gold - GIFT_GOLD }));
   return {
     ok: true,
-    state: replaceSettlement(paid, met.settlement.id, (s) => ({ ...s, attitude: clampAttitude(s.attitude + GIFT_ATTITUDE) })),
+    // Diplomatas (França, irlandeses): o presente vale o dobro.
+    state: replaceSettlement(paid, met.settlement.id, (s) => ({
+      ...s,
+      attitude: clampAttitude(s.attitude + GIFT_ATTITUDE * (hasNationBonus(player.nation, "diplomat") ? 2 : 1))
+    })),
     outcome: { kind: "giftGiven" }
   };
 };
@@ -275,7 +279,9 @@ export const attackSettlement = (state: GameState, unitId: string, settlementId:
 
   const info = TRIBE_INFO[settlement.tribe];
   const defense = info.cities ? CITY_DEFENSE : VILLAGE_DEFENSE;
-  const winChance = SOLDIER_ATTACK / (SOLDIER_ATTACK + defense);
+  // Conquistadores (Espanha, normandos) atacam aldeias com mais força.
+  const attack = SOLDIER_ATTACK * (hasNationBonus(findPlayer(state, unit.owner)?.nation, "conquest") ? 1.5 : 1);
+  const winChance = attack / (attack + defense);
   const won = roll(state, settlement, 3) < winChance;
 
   if (!won) {

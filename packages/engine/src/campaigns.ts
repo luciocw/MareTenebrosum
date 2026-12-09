@@ -34,21 +34,21 @@ export const CAMPAIGN_INFO: Readonly<Record<CampaignId, CampaignInfo>> = {
     shape: "continent",
     climate: "americas"
   },
-  // História alternativa: e se os nórdicos tivessem ficado? Sem potências rivais — só a terra, o frio e os povos locais.
+  // História alternativa: e se os nórdicos (e os vizinhos que navegavam o Atlântico) tivessem ficado?
   vinland: {
     startYear: 1000,
     endYear: 1250,
-    nations: ["norse"],
-    rivalPool: [],
-    rivalCount: 0,
+    nations: ["norse", "normans", "franks", "bretons", "irish", "saxons", "basques"],
+    rivalPool: ["norse", "normans", "franks", "bretons", "irish", "saxons", "basques"],
+    rivalCount: 2,
     shape: "continent",
     climate: "north"
   },
   oceania: {
     startYear: 1770,
     endYear: 1900,
-    nations: ["england", "france", "netherlands"],
-    rivalPool: ["england", "france", "netherlands"],
+    nations: ["england", "france", "netherlands", "spain", "portugal", "usa", "russia", "germany"],
+    rivalPool: ["england", "france", "netherlands", "spain", "portugal", "usa", "russia", "germany"],
     rivalCount: 2,
     shape: "archipelago",
     climate: "south"
@@ -60,6 +60,8 @@ export const CAMPAIGN_COLONY_NAMES: Readonly<Partial<Record<CampaignId, Partial<
   oceania: {
     england: ["Sydney Cove", "Parramatta", "Hobart Town", "Newcastle", "Port Macquarie", "Brisbane Town", "Perth", "Adelaide", "Melbourne", "Russell"],
     france: ["Akaroa", "Port-de-France", "Baie-du-Géographe", "Port-Lapérouse", "Île-Bonaparte", "Port-Bougainville", "Pointe-Baudin", "Cap-d'Entrecasteaux", "Port-Freycinet", "Havre-Dumont"],
+    spain: ["Santa Cruz de Ojatira", "Puerto de la Purísima", "Nuestra Señora de Guam", "San Ignacio de Agaña", "Puerto Malaspina", "Bahía de Boenechea", "Villa de Umatac", "Puerto Quirós", "Santa María de Tahití", "San Rafael"],
+    portugal: ["Díli", "Lifau", "Ataúro", "Baucau", "Manatuto", "Viqueque", "Lospalos", "Same", "Ainaro", "Oecusse"],
     netherlands: ["Nieuw Zeeland", "Kaap Leeuwin", "Tasmansbaai", "Arnhemsland", "Nieuw Holland", "Dirk Hartogsree", "Zeehaen", "Heemskerck", "Duyfken", "Swaenenrivier"]
   }
 };

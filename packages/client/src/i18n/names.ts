@@ -72,7 +72,16 @@ export const EUROPE_PORT_KEYS: Readonly<Record<NationId, MessageKey>> = {
   france: "europe.port.france",
   netherlands: "europe.port.netherlands",
   venice: "europe.port.venice",
-  norse: "europe.port.norse"
+  norse: "europe.port.norse",
+  normans: "europe.port.normans",
+  franks: "europe.port.franks",
+  bretons: "europe.port.bretons",
+  irish: "europe.port.irish",
+  saxons: "europe.port.saxons",
+  basques: "europe.port.basques",
+  usa: "europe.port.usa",
+  russia: "europe.port.russia",
+  germany: "europe.port.germany"
 };
 
 export const TRIBE_NAME_KEYS: Readonly<Record<TribeId, MessageKey>> = {
@@ -120,7 +129,16 @@ export const NATION_NAME_KEYS: Readonly<Record<NationId, MessageKey>> = {
   france: "nation.france",
   netherlands: "nation.netherlands",
   venice: "nation.venice",
-  norse: "nation.norse"
+  norse: "nation.norse",
+  normans: "nation.normans",
+  franks: "nation.franks",
+  bretons: "nation.bretons",
+  irish: "nation.irish",
+  saxons: "nation.saxons",
+  basques: "nation.basques",
+  usa: "nation.usa",
+  russia: "nation.russia",
+  germany: "nation.germany"
 };
 
 export const FATHER_KEYS: Readonly<Record<FatherId, { readonly name: MessageKey; readonly bonus: MessageKey }>> = {
