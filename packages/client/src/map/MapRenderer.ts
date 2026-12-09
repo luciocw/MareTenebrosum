@@ -60,9 +60,21 @@ interface PointerInfo {
  * se explorou, costa traçada a tinta e rumos cruzando o oceano.
  * Não contém regras: só lê o estado do jogo e avisa quando um tile é tocado.
  */
+const NEIGHBOR_OFFSETS: readonly (readonly [number, number])[] = [
+  [-1, -1],
+  [0, -1],
+  [1, -1],
+  [-1, 0],
+  [1, 0],
+  [-1, 1],
+  [0, 1],
+  [1, 1]
+];
+
 export class MapRenderer {
   private readonly world = new Container();
   private readonly terrainLayer = new Container();
+  private readonly improvements = new Graphics();
   private readonly fogLayer = new Container();
   private readonly decor = new Graphics();
   private readonly ink = new Graphics();
@@ -73,6 +85,7 @@ export class MapRenderer {
 
   private fogSprites: Sprite[] = [];
   private mapKey = "";
+  private tilesRef: readonly string[] | null = null;
   private zoomIndex = DEFAULT_ZOOM_INDEX;
   private input: RenderInput | null = null;
   private elapsed = 0;
@@ -87,6 +100,7 @@ export class MapRenderer {
   ) {
     this.world.addChild(
       this.terrainLayer,
+      this.improvements,
       this.fogLayer,
       this.decor,
       this.ink,
@@ -145,10 +159,13 @@ export class MapRenderer {
     this.input = input;
     const { game } = input;
     const key = `${game.seed}:${game.map.width}x${game.map.height}`;
-    if (key !== this.mapKey) {
+    // Derrubar mata muda o terreno: o mapa é redesenhado quando os tiles mudam.
+    if (key !== this.mapKey || game.map.tiles !== this.tilesRef) {
       this.mapKey = key;
+      this.tilesRef = game.map.tiles;
       this.buildMap(game);
     }
+    this.drawImprovements(game);
     this.drawFogAndInk(game);
     this.drawColonies(game);
     this.drawUnits(game);
@@ -189,6 +206,37 @@ export class MapRenderer {
     });
 
     this.drawDecor(game);
+  }
+
+  /** Estradas (trilhas de terra batida) e campos arados (sulcos). */
+  private drawImprovements(game: GameState): void {
+    const g = this.improvements;
+    g.clear();
+    const width = game.map.width;
+    const roadTiles = new Set<number>(game.roads);
+    for (const colony of game.colonies) roadTiles.add(colony.position.y * width + colony.position.x);
+
+    for (const index of game.plowed) {
+      const x = (index % width) * TILE;
+      const y = Math.floor(index / width) * TILE;
+      for (let row = 3; row < TILE; row += 4) g.rect(x + 2, y + row, TILE - 4, 1);
+    }
+    if (game.plowed.length > 0) g.fill({ color: 0x6e5d4b, alpha: 0.45 });
+
+    for (const index of game.roads) {
+      const cx = (index % width) * TILE + TILE / 2;
+      const cy = Math.floor(index / width) * TILE + TILE / 2;
+      let linked = false;
+      for (const [dx, dy] of NEIGHBOR_OFFSETS) {
+        const nx = (index % width) + dx;
+        const ny = Math.floor(index / width) + dy;
+        if (nx < 0 || ny < 0 || nx >= width || ny >= game.map.height || !roadTiles.has(ny * width + nx)) continue;
+        linked = true;
+        g.moveTo(cx, cy).lineTo(cx + (dx * TILE) / 2, cy + (dy * TILE) / 2);
+      }
+      if (!linked) g.circle(cx, cy, 1.5);
+    }
+    if (game.roads.length > 0) g.stroke({ color: 0x8a6a42, width: 2, cap: "round" });
   }
 
   /** Rosa dos ventos e linhas de rumo, como nas cartas portulanas. */

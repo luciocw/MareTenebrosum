@@ -1,4 +1,5 @@
 import { runAiTurn } from "./ai.ts";
+import { runPioneers } from "./pioneer.ts";
 import { runDiplomacy } from "./diplomacy.ts";
 import { advanceVoyages } from "./europe.ts";
 import { checkOutcome, progressFathers, runRoyalForces } from "./independence.ts";
@@ -12,7 +13,7 @@ import { findUnit, maxMoves, replaceUnit } from "./units.ts";
 
 /** A unidade ainda pode agir neste turno e não está seguindo uma ordem. */
 export const isAwaitingOrders = (unit: Unit): boolean =>
-  unit.movesLeft > 0 && unit.destination === null && unit.work === null && !unit.fortified;
+  unit.movesLeft > 0 && unit.destination === null && unit.work === null && !unit.fortified && unit.task === null;
 
 export type FortifyError = "no-unit" | "not-your-unit" | "is-ship" | "carried" | "working" | "in-europe";
 export type FortifyResult = { readonly ok: true; readonly state: GameState } | { readonly ok: false; readonly error: FortifyError };
@@ -78,7 +79,9 @@ export const skipUnit = (state: GameState, unitId: string): GameState =>
 
 const refreshUnits = (state: GameState, playerId: PlayerId): GameState => ({
   ...state,
-  units: state.units.map((unit) => (unit.owner === playerId && unit.work === null ? { ...unit, movesLeft: maxMoves(state, unit) } : unit))
+  units: state.units.map((unit) =>
+    unit.owner === playerId && unit.work === null && unit.task === null ? { ...unit, movesLeft: maxMoves(state, unit) } : unit
+  )
 });
 
 /** O evento interessa ao jogador humano? */
@@ -99,9 +102,11 @@ const concerns = (state: GameState, event: GameEvent, human: PlayerId): boolean 
  */
 export const endTurn = (state: GameState): GameState => {
   const human = state.currentPlayerId;
-  const humanColonies = runColonies(state, human);
+  // Pioneiros terminam antes da colheita: a madeira da derrubada já entra no armazém.
+  const pioneers = runPioneers(state, human);
+  const humanColonies = runColonies(pioneers.state, human);
   let current = humanColonies.state;
-  const events: GameEvent[] = [...humanColonies.events];
+  const events: GameEvent[] = [...pioneers.events, ...humanColonies.events];
 
   for (const rival of current.players.filter((p) => p.ai && !p.crown && p.id !== human)) {
     const ai = runAiTurn(refreshUnits({ ...current, currentPlayerId: rival.id }, rival.id));

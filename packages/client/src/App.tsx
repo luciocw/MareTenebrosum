@@ -40,6 +40,10 @@ const KEY_STEPS: Readonly<Record<string, { readonly dx: number; readonly dy: num
 const LETTER_ACTIONS: Readonly<Partial<Record<string, UiAction>>> = {
   KeyW: { type: "skipUnit" },
   KeyF: { type: "toggleFortify" },
+  KeyR: { type: "pioneerWork", work: "road" },
+  KeyP: { type: "pioneerWork", work: "plow" },
+  KeyL: { type: "pioneerWork", work: "clear" },
+  KeyT: { type: "equipPioneer" },
   KeyB: { type: "foundColony" },
   KeyE: { type: "openEurope" },
   KeyC: { type: "openCouncil" },

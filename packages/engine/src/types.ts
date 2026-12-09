@@ -110,6 +110,15 @@ export interface Unit {
   readonly skill: Good | null;
   /** Fortificada: guarda a posição, defende melhor e não pede ordens a cada turno. */
   readonly fortified: boolean;
+  /** Trabalho de pioneiro em andamento no tile onde está. */
+  readonly task: PioneerTask | null;
+}
+
+export type PioneerWork = "road" | "plow" | "clear";
+
+export interface PioneerTask {
+  readonly kind: PioneerWork;
+  readonly turnsLeft: number;
 }
 
 /** Aldeia ou cidade nativa. */
@@ -153,6 +162,7 @@ export type GameEvent =
   | { readonly kind: "colonyGrew"; readonly colonyId: string; readonly unitId: string }
   | { readonly kind: "colonistStarved"; readonly colonyId: string }
   | { readonly kind: "buildingCompleted"; readonly colonyId: string; readonly building: BuildingKind; readonly level: number }
+  | { readonly kind: "improvementDone"; readonly unitId: string; readonly work: PioneerWork; readonly lumber: number }
   | { readonly kind: "unitBuilt"; readonly colonyId: string; readonly unit: UnitKind }
   | { readonly kind: "constructionNeedsTools"; readonly colonyId: string; readonly building: BuildingKind; readonly tools: number }
   | { readonly kind: "goodsSpoiled"; readonly colonyId: string; readonly good: Good; readonly amount: number }
@@ -180,9 +190,13 @@ export type GameEvent =
     };
 
 export interface GameState {
-  readonly version: 8;
+  readonly version: 9;
   /** Continente e época da partida. */
   readonly campaign: CampaignId;
+  /** Tiles com estrada (índices do mapa). */
+  readonly roads: readonly number[];
+  /** Tiles arados (índices do mapa). */
+  readonly plowed: readonly number[];
   readonly seed: number;
   readonly turn: number;
   readonly year: number;

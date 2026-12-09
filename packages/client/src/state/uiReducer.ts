@@ -1,4 +1,8 @@
 import {
+  equipPioneer,
+  startPioneerWork,
+  type PioneerError,
+  type PioneerWork,
   fortifyUnit,
   idleUnits,
   unfortifyUnit,
@@ -140,6 +144,8 @@ export type UiAction =
   | { readonly type: "requestEndTurn" }
   | { readonly type: "cancelEndTurn" }
   | { readonly type: "toggleFortify" }
+  | { readonly type: "equipPioneer" }
+  | { readonly type: "pioneerWork"; readonly work: PioneerWork }
   | { readonly type: "setTileGood"; readonly good: Good }
   | { readonly type: "openKeyboardHelp" }
   | { readonly type: "closeKeyboardHelp" }
@@ -216,6 +222,7 @@ type ActionError =
   | CombatError
   | IndependenceError
   | FortifyError
+  | PioneerError
   | Exclude<DiplomacyError, "refused">;
 
 const nationKeyOf = (game: GameState, playerId: string) => NATION_NAME_KEYS[findPlayer(game, playerId)?.nation ?? "portugal"];
@@ -227,6 +234,10 @@ const focusOn = (state: UiState, position: Position): CameraFocus => ({ position
 /** Traduz um evento do motor numa linha do diário de bordo. */
 const journalForEvent = (game: GameState, event: GameEvent): JournalEntry => {
   if (event.kind === "fatherJoined") return { key: "journal.fatherJoined", keyParams: { father: FATHER_KEYS[event.father].name } };
+  if (event.kind === "improvementDone") {
+    if (event.lumber > 0) return { key: "journal.improvementDone.clearLumber", params: { lumber: event.lumber } };
+    return { key: `journal.improvementDone.${event.work}` };
+  }
   if (event.kind === "unitBuilt") return { key: "journal.unitBuilt", params: { colony: findColony(game, event.colonyId)?.name ?? "" } };
   if (event.kind === "royalLanding") return { key: "journal.royalLanding", params: { count: event.count } };
   if (event.kind === "warDeclared") {
@@ -480,6 +491,21 @@ export const uiReducer = (state: UiState, action: UiAction): UiState => {
         assignWork(game, state.colonyPickId, state.openColonyId, { kind: "tile", position: job.position, good: action.good }),
         true
       );
+    }
+
+    case "equipPioneer": {
+      if (state.selectedUnitId === null) return state;
+      const result = equipPioneer(game, state.selectedUnitId);
+      if (!result.ok) return { ...state, journal: journalForError(result.error) };
+      return { ...state, game: result.state, journal: [{ key: "journal.equipped" }] };
+    }
+
+    case "pioneerWork": {
+      if (state.selectedUnitId === null) return state;
+      const unitId = state.selectedUnitId;
+      const result = startPioneerWork(game, unitId, action.work);
+      if (!result.ok) return { ...state, journal: journalForError(result.error) };
+      return { ...selectNext({ ...state, journal: [] }, result.state, unitId), journal: [{ key: `journal.work.${action.work}` }] };
     }
 
     case "toggleFortify": {

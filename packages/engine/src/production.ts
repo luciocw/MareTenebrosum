@@ -1,3 +1,4 @@
+import { plowBonus } from "./pioneer.ts";
 import { hasEffect } from "./fathers.ts";
 import { findColony, replaceColony, WAGON_HAMMERS, workersOf } from "./colony.ts";
 import {
@@ -50,7 +51,7 @@ export interface ColonyProduction {
 export const centerProduction = (state: GameState, colony: Colony): GoodAmounts => {
   const terrain = terrainAt(state.map, colony.position);
   if (terrain === null) return {};
-  const food = tileYield(terrain, "food");
+  const food = tileYield(terrain, "food") + plowBonus(state, colony.position, terrain, "food");
   const secondary = tileGoods(terrain)
     .filter((good) => good !== "food")
     .reduce<Good | null>((best, good) => (best === null || tileYield(terrain, good) > tileYield(terrain, best) ? good : best), null);
@@ -74,7 +75,8 @@ export const colonyProduction = (state: GameState, colony: Colony): ColonyProduc
     // Especialista produz o dobro do bem do seu ofício; Hudson no conselho rende mais peles.
     const expertise = worker.skill === job.good ? 2 : 1;
     const hudson = job.good === "furs" && hasEffect(state.players.find((p) => p.id === colony.owner), "furs") ? 1.5 : 1;
-    harvested = addAmounts(harvested, goodAmount(job.good, Math.floor(tileYield(terrain, job.good) * expertise * hudson)));
+    const base = tileYield(terrain, job.good) + plowBonus(state, job.position, terrain, job.good);
+    harvested = addAmounts(harvested, goodAmount(job.good, Math.floor(base * expertise * hudson)));
   }
 
   const foodEaten = workers.length * FOOD_PER_COLONIST;

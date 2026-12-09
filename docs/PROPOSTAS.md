@@ -16,9 +16,10 @@ Legenda: ✅ feito · 🔜 próximo · 💡 proposta
 | E / C / D | Europe / Council / Diplomacy | ✅ |
 | + / − | Zoom | ✅ |
 | ? / H | Help (lista de atalhos) | ✅ |
-| R | Road (abrir estrada) | 🔜 |
-| P | Plow (arar o campo) | 🔜 |
-| L | Log / clear forest (derrubar a mata; rende madeira) | 🔜 |
+| R | Road (abrir estrada) | ✅ |
+| P | Plow (arar o campo) | ✅ |
+| L | Log / clear forest (derrubar a mata; rende madeira) | ✅ |
+| T | Tools (pegar ferramentas na colônia) | ✅ |
 | S | Sentry (sentinela: dorme até um inimigo se aproximar) | 💡 |
 | G | Go to (escolher destino no mapa) | 💡 |
 | U | Unload (desembarcar tudo) | 💡 |
@@ -27,7 +28,7 @@ Legenda: ✅ feito · 🔜 próximo · 💡 proposta
 | K | Colony (abrir a colônia mais próxima) | 💡 |
 | J | Journal (histórico do diário de bordo) | 💡 |
 
-## 2. Melhorar a terra (pioneiros)
+## 2. Melhorar a terra (pioneiros) ✅
 
 Um colono com 20 ferramentas vira **pioneiro** e trabalha alguns turnos num tile:
 

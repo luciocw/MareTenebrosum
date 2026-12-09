@@ -16,8 +16,9 @@ import type { GameState } from "./types.ts";
  * v6: sinos, conselho de personagens, independência e fim de partida.
  * v7: campanhas (Américas, Vinland, Oceania).
  * v8: unidades fortificadas.
+ * v9: pioneiros (estradas, campos arados, tarefas).
  */
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 const positionSchema = z.object({ x: z.number().int(), y: z.number().int() });
 const amountsSchema = z.record(z.enum(GOODS), z.number().int());
@@ -32,6 +33,12 @@ const eventSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("colonyGrew"), colonyId: z.string(), unitId: z.string() }),
   z.object({ kind: z.literal("colonistStarved"), colonyId: z.string() }),
   z.object({ kind: z.literal("buildingCompleted"), colonyId: z.string(), building: z.enum(BUILDINGS), level: z.number().int() }),
+  z.object({
+    kind: z.literal("improvementDone"),
+    unitId: z.string(),
+    work: z.enum(["road", "plow", "clear"]),
+    lumber: z.number().int()
+  }),
   z.object({ kind: z.literal("unitBuilt"), colonyId: z.string(), unit: z.enum(UNIT_KINDS) }),
   z.object({ kind: z.literal("constructionNeedsTools"), colonyId: z.string(), building: z.enum(BUILDINGS), tools: z.number().int() }),
   z.object({ kind: z.literal("goodsSpoiled"), colonyId: z.string(), good: z.enum(GOODS), amount: z.number().int() }),
@@ -64,6 +71,8 @@ const marketSchema = z.record(z.enum(GOODS), z.object({ bid: z.number().int(), p
 const gameStateSchema: z.ZodType<GameState> = z.object({
   version: z.literal(SAVE_VERSION),
   campaign: z.enum(CAMPAIGNS),
+  roads: z.array(z.number().int().min(0)),
+  plowed: z.array(z.number().int().min(0)),
   seed: z.number().int(),
   turn: z.number().int().positive(),
   year: z.number().int(),
@@ -116,7 +125,8 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
         .nullable(),
       goods: amountsSchema,
       skill: z.enum(GOODS).nullable(),
-      fortified: z.boolean()
+      fortified: z.boolean(),
+      task: z.object({ kind: z.enum(["road", "plow", "clear"]), turnsLeft: z.number().int().min(0) }).nullable()
     })
   ),
   nextUnitId: z.number().int().positive(),
