@@ -8,6 +8,8 @@ import {
   freeSlots,
   GOODS,
   PURCHASABLE,
+  immigrationCost,
+  recruitCost,
   UNIT_INFO,
   unitPrice,
   unitsInEurope,
@@ -17,7 +19,8 @@ import {
 import type { Dispatch } from "react";
 import { goldIcon, goodIcon } from "../art/goods.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
-import { EUROPE_PORT_KEYS, GOOD_NAME_KEYS, UNIT_NAME_KEYS } from "../i18n/names.ts";
+import { EUROPE_PORT_KEYS, GOOD_NAME_KEYS, RECRUIT_KEYS, SKILL_KEYS, UNIT_NAME_KEYS } from "../i18n/names.ts";
+import type { MessageKey } from "../i18n/ptBR.ts";
 import { unitImage } from "../map/textures.ts";
 import type { JournalEntry, UiAction } from "../state/uiReducer.ts";
 import { Journal } from "./Journal.tsx";
@@ -35,6 +38,14 @@ const Icon = ({ src, size = 16 }: { readonly src: string; readonly size?: number
 );
 
 /** O porto da metrópole: navios no cais, mercado e recrutas. */
+/** Nome do colono no cais: o ofício, a origem (servo, condenado) ou só o tipo de unidade. */
+const unitLabel = (unit: Unit): MessageKey => {
+  if (unit.skill !== null) return SKILL_KEYS[unit.skill];
+  if (unit.origin === "servant") return RECRUIT_KEYS.servant.name;
+  if (unit.origin === "convict") return RECRUIT_KEYS.convict.name;
+  return UNIT_NAME_KEYS[unit.kind];
+};
+
 export const EuropeScreen = ({ game, shipId, journal, dispatch }: EuropeScreenProps) => {
   const t = useTranslate();
   const player = findPlayer(game, game.currentPlayerId);
@@ -189,7 +200,7 @@ export const EuropeScreen = ({ game, shipId, journal, dispatch }: EuropeScreenPr
               {recruits.map((unit) => (
                 <li key={unit.id} className="dock__row">
                   <Icon src={unitImage(unit.kind, player.nation)} size={32} />
-                  <span>{t(UNIT_NAME_KEYS[unit.kind])}</span>
+                  <span>{t(unitLabel(unit))}</span>
                   {ship !== null && (
                     <button type="button" className="ink-button ink-button--small" onClick={() => dispatch({ type: "boardInEurope", unitId: unit.id, shipId: ship.id })}>
                       {t("europe.board")}
@@ -198,6 +209,37 @@ export const EuropeScreen = ({ game, shipId, journal, dispatch }: EuropeScreenPr
                 </li>
               ))}
             </ul>
+            <h3 className="docks__title">{t("docks.title")}</h3>
+            {player.recruitPool[0] !== undefined && (
+              <p className="colony__hint">
+                {t("docks.faith", {
+                  crosses: Math.floor(player.crosses),
+                  cost: immigrationCost(player.immigrantsArrived),
+                  recruit: t(RECRUIT_KEYS[player.recruitPool[0]].name)
+                })}
+              </p>
+            )}
+            <div className="projects">
+              {player.recruitPool.map((profile, slot) => {
+                const price = recruitCost(player.recruitPrice, profile);
+                return (
+                  <button
+                    key={`${slot}-${profile}`}
+                    type="button"
+                    className="project recruit"
+                    onClick={() => dispatch({ type: "hireRecruit", slot })}
+                    disabled={player.gold < price}
+                  >
+                    <span className="recruit__name">{t(RECRUIT_KEYS[profile].name)}</span>
+                    <span className="recruit__note">{t(RECRUIT_KEYS[profile].note)}</span>
+                    <span className="numeral project__cost">
+                      <Icon src={goldIcon()} size={12} /> {price}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <h3 className="docks__title">{t("docks.fixed")}</h3>
             <div className="projects">
               {PURCHASABLE.map((kind) => (
                 <button

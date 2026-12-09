@@ -1,4 +1,5 @@
 import type { CampaignId } from "./campaigns.ts";
+import type { RecruitProfile } from "./immigration.ts";
 import type { BuildingKind, BuildingLevels, Good, GoodAmounts } from "./economy.ts";
 import type { FatherId } from "./fathers.ts";
 import type { Market } from "./market.ts";
@@ -30,6 +31,12 @@ export interface TaxDemand {
 
 export interface Player {
   readonly id: PlayerId;
+  /** Candidatos esperando nas docas da Europa. */
+  readonly recruitPool: readonly RecruitProfile[];
+  /** Cruzes acumuladas para o próximo imigrante gratuito. */
+  readonly crosses: number;
+  /** Quantos imigrantes gratuitos já vieram (o próximo custa mais cruzes). */
+  readonly immigrantsArrived: number;
   readonly nation: NationId;
   /** Nação controlada pela IA. */
   readonly ai: boolean;
@@ -112,7 +119,11 @@ export interface Unit {
   readonly fortified: boolean;
   /** Trabalho de pioneiro em andamento no tile onde está. */
   readonly task: PioneerTask | null;
+  /** Livre, servo contratado ou condenado: os dois últimos rendem menos nas oficinas. */
+  readonly origin: UnitOrigin;
 }
+
+export type UnitOrigin = "free" | "servant" | "convict";
 
 export type PioneerWork = "road" | "plow" | "clear";
 
@@ -162,6 +173,7 @@ export type GameEvent =
   | { readonly kind: "colonyGrew"; readonly colonyId: string; readonly unitId: string }
   | { readonly kind: "colonistStarved"; readonly colonyId: string }
   | { readonly kind: "buildingCompleted"; readonly colonyId: string; readonly building: BuildingKind; readonly level: number }
+  | { readonly kind: "immigrantArrived"; readonly playerId: PlayerId; readonly profile: RecruitProfile }
   | { readonly kind: "improvementDone"; readonly unitId: string; readonly work: PioneerWork; readonly lumber: number }
   | { readonly kind: "unitBuilt"; readonly colonyId: string; readonly unit: UnitKind }
   | { readonly kind: "constructionNeedsTools"; readonly colonyId: string; readonly building: BuildingKind; readonly tools: number }
@@ -190,7 +202,7 @@ export type GameEvent =
     };
 
 export interface GameState {
-  readonly version: 9;
+  readonly version: 10;
   /** Continente e época da partida. */
   readonly campaign: CampaignId;
   /** Tiles com estrada (índices do mapa). */

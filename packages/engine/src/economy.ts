@@ -96,7 +96,8 @@ export const BUILDINGS = [
   "docks",
   "warehouse",
   "stockade",
-  "printingPress"
+  "printingPress",
+  "church"
 ] as const;
 
 export type BuildingKind = (typeof BUILDINGS)[number];
@@ -109,7 +110,7 @@ export interface BuildingCost {
 }
 
 /** O que sai de um prédio: um bem ou martelos (construção). */
-export type BuildingOutput = Good | "hammers" | "bells";
+export type BuildingOutput = Good | "hammers" | "bells" | "crosses";
 
 /** Sinos da liberdade que todo paço municipal toca, mesmo vazio. */
 export const BASE_BELLS = 1;
@@ -184,7 +185,17 @@ export const BUILDING_INFO: Readonly<Record<BuildingKind, BuildingInfo>> = {
     output: null,
     perWorker: []
   },
-  stockade: { startLevel: 0, maxLevel: 1, costs: [{ hammers: 64, tools: 0 }], workerSlots: 0, input: null, output: null, perWorker: [] }
+  stockade: { startLevel: 0, maxLevel: 1, costs: [{ hammers: 64, tools: 0 }], workerSlots: 0, input: null, output: null, perWorker: [] },
+  // Capela (de graça) e igreja: pregadores trazem cruzes, que atraem imigrantes.
+  church: {
+    startLevel: 1,
+    maxLevel: 2,
+    costs: [FREE, { hammers: 64, tools: 0 }],
+    workerSlots: 3,
+    input: null,
+    output: "crosses",
+    perWorker: [2, 4]
+  }
 };
 
 /** Ordem de processamento: quem produz insumo vem antes de quem consome. */

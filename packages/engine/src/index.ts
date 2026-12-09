@@ -10,6 +10,7 @@ export * from "./fathers.ts";
 export * from "./fog.ts";
 export * from "./game.ts";
 export * from "./generate.ts";
+export * from "./immigration.ts";
 export * from "./independence.ts";
 export * from "./map.ts";
 export * from "./market.ts";

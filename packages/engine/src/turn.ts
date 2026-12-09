@@ -1,7 +1,7 @@
 import { runAiTurn } from "./ai.ts";
 import { runPioneers } from "./pioneer.ts";
 import { runDiplomacy } from "./diplomacy.ts";
-import { advanceVoyages } from "./europe.ts";
+import { advanceVoyages, progressImmigration } from "./europe.ts";
 import { checkOutcome, progressFathers, runRoyalForces } from "./independence.ts";
 import { recoverMarket, MARKET_RECOVERY_TURNS } from "./market.ts";
 import { moveAlongPath } from "./movement.ts";
@@ -106,7 +106,9 @@ export const endTurn = (state: GameState): GameState => {
   const pioneers = runPioneers(state, human);
   const humanColonies = runColonies(pioneers.state, human);
   let current = humanColonies.state;
-  const events: GameEvent[] = [...pioneers.events, ...humanColonies.events];
+  const immigration = progressImmigration(humanColonies.state, human, humanColonies.crosses);
+  current = immigration.state;
+  const events: GameEvent[] = [...pioneers.events, ...humanColonies.events, ...immigration.events];
 
   for (const rival of current.players.filter((p) => p.ai && !p.crown && p.id !== human)) {
     const ai = runAiTurn(refreshUnits({ ...current, currentPlayerId: rival.id }, rival.id));

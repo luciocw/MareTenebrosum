@@ -219,6 +219,12 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
                             );
                           })}
                         </span>
+                        {kind === "church" && (
+                          <span className="workshop__flow numeral">
+                            → <Icon src={goodIcon("crosses")} size={12} label={t("good.crosses")} />
+                            {production.crosses}
+                          </span>
+                        )}
                         {kind === "townHall" && (
                           <span className="workshop__flow numeral">
                             → <Icon src={goodIcon("bells")} size={12} label={t("good.bells")} />
@@ -401,7 +407,7 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
   );
 };
 
-const WORKSHOPS: readonly BuildingKind[] = ["townHall", "carpenter", "blacksmith", "armory", "distillery", "tobacconist", "weaver", "furTrader"];
+const WORKSHOPS: readonly BuildingKind[] = ["townHall", "church", "carpenter", "blacksmith", "armory", "distillery", "tobacconist", "weaver", "furTrader"];
 
 const ConstructionProgress = ({ colony, target }: { readonly colony: Colony; readonly target: ConstructionTarget }) => {
   const t = useTranslate();

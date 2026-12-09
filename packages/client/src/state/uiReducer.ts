@@ -1,4 +1,5 @@
 import {
+  purchaseRecruit,
   equipPioneer,
   startPioneerWork,
   type PioneerError,
@@ -85,6 +86,7 @@ import {
   buildingNameKey,
   EUROPE_PORT_KEYS,
   FATHER_KEYS,
+  RECRUIT_KEYS,
   GOOD_NAME_KEYS,
   NATION_NAME_KEYS,
   SKILL_KEYS,
@@ -144,6 +146,7 @@ export type UiAction =
   | { readonly type: "requestEndTurn" }
   | { readonly type: "cancelEndTurn" }
   | { readonly type: "toggleFortify" }
+  | { readonly type: "hireRecruit"; readonly slot: number }
   | { readonly type: "equipPioneer" }
   | { readonly type: "pioneerWork"; readonly work: PioneerWork }
   | { readonly type: "setTileGood"; readonly good: Good }
@@ -234,6 +237,7 @@ const focusOn = (state: UiState, position: Position): CameraFocus => ({ position
 /** Traduz um evento do motor numa linha do diário de bordo. */
 const journalForEvent = (game: GameState, event: GameEvent): JournalEntry => {
   if (event.kind === "fatherJoined") return { key: "journal.fatherJoined", keyParams: { father: FATHER_KEYS[event.father].name } };
+  if (event.kind === "immigrantArrived") return { key: "journal.immigrantArrived", keyParams: { recruit: RECRUIT_KEYS[event.profile].name } };
   if (event.kind === "improvementDone") {
     if (event.lumber > 0) return { key: "journal.improvementDone.clearLumber", params: { lumber: event.lumber } };
     return { key: `journal.improvementDone.${event.work}` };
@@ -655,6 +659,9 @@ export const uiReducer = (state: UiState, action: UiAction): UiState => {
 
     case "purchase":
       return colonyAction(state, purchaseUnit(game, action.kind), true);
+
+    case "hireRecruit":
+      return colonyAction(state, purchaseRecruit(game, action.slot), true);
 
     case "boardInEurope":
       return colonyAction(state, boardInEurope(game, action.unitId, action.shipId), true);

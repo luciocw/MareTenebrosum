@@ -1,3 +1,4 @@
+import { BASE_CROSSES, WORKSHOP_FACTOR } from "./immigration.ts";
 import { plowBonus } from "./pioneer.ts";
 import { hasEffect } from "./fathers.ts";
 import { findColony, replaceColony, WAGON_HAMMERS, workersOf } from "./colony.ts";
@@ -23,7 +24,7 @@ import {
   type GoodAmounts
 } from "./economy.ts";
 import { terrainAt } from "./map.ts";
-import type { Colony, GameEvent, GameState, PlayerId } from "./types.ts";
+import type { Colony, GameEvent, GameState, PlayerId, Unit } from "./types.ts";
 import { addUnit } from "./units.ts";
 
 export interface BuildingProduction {
@@ -43,6 +44,7 @@ export interface ColonyProduction {
   readonly hammers: number;
   /** Sinos da liberdade tocados neste turno. */
   readonly bells: number;
+  readonly crosses: number;
   /** Variação final do armazém neste turno (sem contar estrago). */
   readonly net: GoodAmounts;
 }
@@ -91,11 +93,13 @@ export const colonyProduction = (state: GameState, colony: Colony): ColonyProduc
   for (const building of PRODUCTION_ORDER) {
     const info = BUILDING_INFO[building];
     const level = buildingLevel(colony.buildings, building);
-    const count = workers.filter((w) => w.work?.job.kind === "building" && w.work.job.building === building).length;
+    const inside = workers.filter((w) => w.work?.job.kind === "building" && w.work.job.building === building);
+    const count = inside.length;
     if (count === 0 || level === 0 || info.input === null || info.output === null) continue;
 
-    if (info.output === "bells") continue;
-    const capacity = count * (info.perWorker[level - 1] ?? 0);
+    if (info.output === "bells" || info.output === "crosses") continue;
+    // Servos e condenados rendem menos nas oficinas.
+    const capacity = inside.reduce((sum, w) => sum + Math.floor((info.perWorker[level - 1] ?? 0) * WORKSHOP_FACTOR[w.origin]), 0);
     const available =
       amountOf(colony.storage, info.input) + amountOf(harvested, info.input) + amountOf(made, info.input) - amountOf(used, info.input);
     const consumed = Math.max(0, Math.min(capacity, available));
@@ -113,6 +117,7 @@ export const colonyProduction = (state: GameState, colony: Colony): ColonyProduc
     foodEaten,
     hammers: Math.floor(hammers * hammerBonus),
     bells: colonyBells(state, colony, workers.length),
+    crosses: colonyCrosses(state, colony, workers.length),
     net
   };
 };
@@ -120,9 +125,7 @@ export const colonyProduction = (state: GameState, colony: Colony): ColonyProduc
 /** Sinos: o paço toca sempre um pouco; estadistas tocam mais; gráfica, Tiradentes e Paine ampliam. */
 export const colonyBells = (state: GameState, colony: Colony, population: number): number => {
   if (population === 0) return 0;
-  const statesmen = state.units.filter(
-    (u) => u.work?.colonyId === colony.id && u.work.job.kind === "building" && u.work.job.building === "townHall"
-  ).length;
+  const statesmen = workingIn(state, colony, "townHall").reduce((sum, u) => sum + WORKSHOP_FACTOR[u.origin], 0);
   const owner = state.players.find((p) => p.id === colony.owner);
   const press = buildingLevel(colony.buildings, "printingPress") > 0 ? 1.5 : 1;
   const tiradentes = hasEffect(owner, "bells") ? 1.5 : 1;
@@ -131,10 +134,23 @@ export const colonyBells = (state: GameState, colony: Colony, population: number
   return Math.floor((BASE_BELLS + statesmen * perStatesman) * press * tiradentes * paine);
 };
 
+const workingIn = (state: GameState, colony: Colony, building: BuildingKind): Unit[] =>
+  state.units.filter((u) => u.work?.colonyId === colony.id && u.work.job.kind === "building" && u.work.job.building === building);
+
+/** Cruzes: toda colônia reza um pouco; pregadores na capela ou igreja rezam mais. */
+export const colonyCrosses = (state: GameState, colony: Colony, population: number): number => {
+  if (population === 0) return 0;
+  const level = buildingLevel(colony.buildings, "church");
+  const perPreacher = level === 0 ? 0 : (BUILDING_INFO.church.perWorker[level - 1] ?? 0);
+  const preachers = workingIn(state, colony, "church").reduce((sum, u) => sum + WORKSHOP_FACTOR[u.origin], 0);
+  return Math.floor(BASE_CROSSES + preachers * perPreacher);
+};
+
 interface ColonyTurn {
   readonly state: GameState;
   readonly events: readonly GameEvent[];
   readonly bells: number;
+  readonly crosses: number;
 }
 
 const advanceConstruction = (colony: Colony, hammers: number): { colony: Colony; events: GameEvent[] } => {
@@ -177,7 +193,7 @@ const advanceConstruction = (colony: Colony, hammers: number): { colony: Colony;
 /** Um turno de uma colônia: produz, constrói, cresce ou passa fome, estraga o excedente. */
 const runColony = (state: GameState, colonyId: string): ColonyTurn => {
   const colony = findColony(state, colonyId);
-  if (colony === null) return { state, events: [], bells: 0 };
+  if (colony === null) return { state, events: [], bells: 0, crosses: 0 };
   const production = colonyProduction(state, colony);
   const events: GameEvent[] = [];
 
@@ -221,7 +237,7 @@ const runColony = (state: GameState, colonyId: string): ColonyTurn => {
     current = replaceColony(current, colony.id, (c) => ({ ...c, storage }));
   }
 
-  return { state: current, events, bells: production.bells };
+  return { state: current, events, bells: production.bells, crosses: production.crosses };
 };
 
 /** Roda todas as colônias de um jogador. */
@@ -231,8 +247,13 @@ export const runColonies = (state: GameState, playerId: PlayerId): ColonyTurn =>
     .reduce<ColonyTurn>(
       (acc, colony) => {
         const result = runColony(acc.state, colony.id);
-        return { state: result.state, events: [...acc.events, ...result.events], bells: acc.bells + result.bells };
+        return {
+          state: result.state,
+          events: [...acc.events, ...result.events],
+          bells: acc.bells + result.bells,
+          crosses: acc.crosses + result.crosses
+        };
       },
-      { state, events: [], bells: 0 }
+      { state, events: [], bells: 0, crosses: 0 }
     );
 

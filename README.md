@@ -183,6 +183,14 @@ A partida é salva automaticamente no navegador a cada ação.
 
 - Navios carregam bens: cada 100 unidades ocupam um espaço do porão, dividido com os passageiros.
 - **Carroça:** construída na colônia (40 martelos, no máximo uma por colônia). Leva até 200 unidades de bens por terra, entre colônias e até as aldeias do interior, onde dá para negociar como com um navio.
+- **Imigração:** as docas da Europa têm sempre 6 candidatos, cada um com seu preço:
+  - colono livre;
+  - servo contratado (barato, rende 2/3 nas oficinas);
+  - condenado (muito barato, rende metade);
+  - especialistas (agricultor, pescador, lenhador, mineiro, caçador, plantadores), mais caros;
+  - pioneiro, que já vem com 60 ferramentas.
+
+  Cada colônia reza um pouco, e pregadores na capela ou igreja rezam mais. As cruzes trazem o primeiro da fila de graça.
 - **Pioneiros:** um colono pega ferramentas no armazém (`T`) e melhora a terra, gastando 20 ferramentas por trabalho:
   - **estrada** (`R`, 2 turnos): andar entre tiles com estrada custa um terço; colônias contam como estrada;
   - **arar** (`P`, 4 turnos): +1 de comida e da lavoura no tile;
