@@ -141,3 +141,10 @@ Comece pela etapa T1. Leia antes `CLAUDE.md`, este arquivo e as seções de comb
 - **O que pesa:** fortificado aguenta 50% a mais; atrás da paliçada, o defensor leva metade do dano; na vila sem paliçada, 3/4. Rebeldia, aldeia aliada, nação guerreira e regulares do Rei entram como dano extra.
 - **Resultado:** quem cai perde as armas (ou os cavalos) e vira colono; a milícia só recua. Quem derruba 2 inimigos sem cair vira **veterano** (+10% de acerto; save v28). Se o ataque vence, a colônia muda de dono.
 - **Equilíbrio inicial** (`npm run battles -w @mare/engine`), em % de vitórias do ataque: 3 contra 2 em campo aberto, 75%; com paliçada, 25%; 6 contra 2 com paliçada, 100%. As batalhas duram de 30 a 70 segundos.
+
+### T2 — Assistir (feito)
+
+- Ao atacar uma colônia com uma batalha, abre a tela de batalha (`packages/client/src/ui/battle/`). Ela roda de novo a mesma simulação, com quadros, e desenha num canvas 2D com os sprites do mapa.
+- O movimento é suavizado entre os quadros. Os tiros aparecem como riscos com fumaça, o corpo a corpo como um clarão, e quem cai fica deitado e apagado (sem sangue).
+- Controles: pausar, 2× e "pular para o fim". No fim aparecem vitória ou derrota, quantos perderam as armas de cada lado e os veteranos novos.
+- Usamos canvas 2D em vez de PixiJS: o campo é pequeno (7×11), e assim fica mais simples de manter.

@@ -1,4 +1,4 @@
-import { answerCrownRequest, type CrownError, humanPlayers, startEscort, type EscortError, resolveEvent, type EventError, type GameMode, ALLY_UPKEEP, formAlliance, giftAlly, buyColony, sellColony, swapColonies, type DealError, proposeTreaty, renounceTreaty, TREATY_RADIUS, treatyPartnerAt } from "@mare/engine";
+import { type BattleRecord, answerCrownRequest, type CrownError, humanPlayers, startEscort, type EscortError, resolveEvent, type EventError, type GameMode, ALLY_UPKEEP, formAlliance, giftAlly, buyColony, sellColony, swapColonies, type DealError, proposeTreaty, renounceTreaty, TREATY_RADIUS, treatyPartnerAt } from "@mare/engine";
 import {
   startExploring,
   type ExploreError,
@@ -165,6 +165,8 @@ export interface UiState {
   readonly confirmDeclare: boolean;
   /** O jogador já viu a tela de fim de partida e quis continuar no mapa. */
   readonly outcomeDismissed: boolean;
+  /** Batalha sendo reproduzida na tela de batalha, ou null. */
+  readonly battle: BattleRecord | null;
 }
 
 export type UiAction =
@@ -187,6 +189,7 @@ export type UiAction =
   | { readonly type: "sailHome" }
   | { readonly type: "holdTile"; readonly position: Position }
   | { readonly type: "closeInspect" }
+  | { readonly type: "closeBattle" }
   | { readonly type: "dragMove"; readonly position: Position }
   | { readonly type: "undoMove" }
   | { readonly type: "closeActions" }
@@ -291,7 +294,8 @@ export const initialUiState: UiState = {
   inspect: null,
   routeEditor: null,
   confirmDeclare: false,
-  outcomeDismissed: false
+  outcomeDismissed: false,
+  battle: null
 };
 
 type ActionError =
@@ -570,7 +574,7 @@ const tapTile = (state: UiState, game: GameState, position: Position): UiState =
         : outcome.kind === "won" && outcome.captured !== null
         ? { key: "journal.colonyConquered", params: { colony: findColony(result.state, outcome.captured)?.name ?? "" } }
         : { key: outcome.kind === "won" ? "journal.attackWon" : "journal.attackLost", keyParams };
-    return { ...afterAction(state, result.state, selected.id), journal: [entry] };
+    return { ...afterAction(state, result.state, selected.id), journal: [entry], battle: outcome.battle ?? null };
   }
 
   // Colônia própria: abre a tela se não há unidade a caminho dela.
@@ -1069,6 +1073,9 @@ const reduce = (state: UiState, action: UiAction): UiState => {
 
     case "openCouncil":
       return { ...state, councilOpen: true, confirmDeclare: false, journal: [] };
+
+    case "closeBattle":
+      return { ...state, battle: null };
 
     case "closeCouncil":
       return { ...state, councilOpen: false, confirmDeclare: false };

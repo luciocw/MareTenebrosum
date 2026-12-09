@@ -503,3 +503,23 @@ export const settlementTexture = (tribe: TribeId): Texture => {
 };
 
 export const settlementImage = (tribe: TribeId): string => cachedImage(`settlement:${tribe}`, TILE, TILE, settlementPainter(tribe));
+
+const canvasCache = new Map<string, HTMLCanvasElement>();
+
+/** Desenho pixel a pixel guardado como canvas, para telas que desenham num canvas 2D (como a batalha). */
+const cachedCanvas = (key: string, draw: (paint: Paint) => void): HTMLCanvasElement => {
+  const cached = canvasCache.get(key);
+  if (cached !== undefined) return cached;
+  const canvas = drawPixels(TILE, TILE, draw);
+  canvasCache.set(key, canvas);
+  return canvas;
+};
+
+export const unitCanvas = (kind: UnitKind, nation: NationId, campaign: CampaignId = "americas"): HTMLCanvasElement =>
+  cachedCanvas(`unit:${kind}:${nation}:${campaign}`, paintUnit(kind, nation, campaign));
+
+export const terrainCanvas = (terrain: Terrain, variant: number): HTMLCanvasElement =>
+  cachedCanvas(`terrain:${terrain}:${variant}`, (paint) => TERRAIN_PAINTERS[terrain](paint, variant));
+
+export const colonyCanvas = (nation: NationId): HTMLCanvasElement =>
+  cachedCanvas(`colony:${nation}`, (paint) => paintRows(paint, COLONY_SPRITE, nationPalette(nation)));

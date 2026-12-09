@@ -27,6 +27,7 @@ import { SettlementDialog } from "./ui/SettlementDialog.tsx";
 import { NewGameScreen } from "./ui/NewGameScreen.tsx";
 import { OrdersPanel } from "./ui/OrdersPanel.tsx";
 import { TopBar } from "./ui/TopBar.tsx";
+import { BattleScreen } from "./ui/battle/BattleScreen.tsx";
 
 /** Teclas de direção (setas e teclado numérico) → passo no mapa. */
 const KEY_STEPS: Readonly<Record<string, { readonly dx: number; readonly dy: number }>> = {
@@ -123,6 +124,7 @@ export const App = () => {
         dispatch({ type: "closeInspect" });
         dispatch({ type: "closeRouteEditor" });
         dispatch({ type: "cancelEndTurn" });
+        dispatch({ type: "closeBattle" });
         setMenuOpen(false);
         return;
       }
@@ -212,6 +214,7 @@ export const App = () => {
     ui.inspect !== null ||
     ui.routeEditor !== null ||
     menuOpen ||
+    ui.battle !== null ||
     player?.taxDemand != null ||
     player?.rivalDemand != null ||
     (game.outcome !== null && !ui.outcomeDismissed);
@@ -321,6 +324,9 @@ export const App = () => {
         <CrownLetter request={player.crownRequest} dispatch={dispatch} />
       )}
       {player != null && <CrownBanner game={game} player={player} />}
+      {ui.battle !== null && (
+        <BattleScreen game={game} record={ui.battle} viewer={game.currentPlayerId} onClose={() => dispatch({ type: "closeBattle" })} />
+      )}
       {!screenOpen && hint === null && <FirstSteps game={game} resetToken={stepsReset} />}
       {player?.taxDemand == null && player?.rivalDemand == null && player?.pendingEvent != null && (
         <EventLetter game={game} event={player.pendingEvent} gold={player.gold} dispatch={dispatch} />
