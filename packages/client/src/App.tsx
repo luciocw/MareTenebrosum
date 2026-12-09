@@ -28,6 +28,7 @@ import { NewGameScreen } from "./ui/NewGameScreen.tsx";
 import { OrdersPanel } from "./ui/OrdersPanel.tsx";
 import { TopBar } from "./ui/TopBar.tsx";
 import { BattleScreen } from "./ui/battle/BattleScreen.tsx";
+import { DefensePrep } from "./ui/battle/DefensePrep.tsx";
 
 /** Teclas de direção (setas e teclado numérico) → passo no mapa. */
 const KEY_STEPS: Readonly<Record<string, { readonly dx: number; readonly dy: number }>> = {
@@ -218,7 +219,9 @@ export const App = () => {
     player?.taxDemand != null ||
     player?.rivalDemand != null ||
     (game.outcome !== null && !ui.outcomeDismissed);
-  const hint = screenOpen ? null : nextHint(game, seenHints);
+  // Ataque a uma colônia nossa esperando a defesa ser posicionada.
+  const defense = ui.handoff || ui.battle !== null ? null : (game.pendingBattles.find((b) => b.setup.defender === game.currentPlayerId) ?? null);
+  const hint = screenOpen || defense !== null ? null : nextHint(game, seenHints);
 
   return (
     <div className="game">
@@ -325,9 +328,16 @@ export const App = () => {
       )}
       {player != null && <CrownBanner game={game} player={player} />}
       {ui.battle !== null && (
-        <BattleScreen game={game} record={ui.battle} viewer={game.currentPlayerId} onClose={() => dispatch({ type: "closeBattle" })} />
+        <BattleScreen
+          game={game}
+          record={ui.battle}
+          viewer={game.currentPlayerId}
+          startAtEnd={ui.battleAtEnd}
+          onClose={() => dispatch({ type: "closeBattle" })}
+        />
       )}
-      {!screenOpen && hint === null && <FirstSteps game={game} resetToken={stepsReset} />}
+      {defense !== null && <DefensePrep key={defense.setup.colonyId} game={game} battle={defense} dispatch={dispatch} />}
+      {!screenOpen && defense === null && hint === null && <FirstSteps game={game} resetToken={stepsReset} />}
       {player?.taxDemand == null && player?.rivalDemand == null && player?.pendingEvent != null && (
         <EventLetter game={game} event={player.pendingEvent} gold={player.gold} dispatch={dispatch} />
       )}

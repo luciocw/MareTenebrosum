@@ -83,7 +83,7 @@ export const createGame = (options: NewGameOptions): GameState => {
     .slice(0, second === null ? info.rivalCount : Math.max(1, info.rivalCount - 1));
   const rivalIds = rivals.map((_, i) => `ai${i + 1}`);
   const initial: GameState = {
-    version: 28,
+    version: 29,
     campaign,
     roads: [],
     plowed: [],
@@ -106,7 +106,8 @@ export const createGame = (options: NewGameOptions): GameState => {
     outcome: null,
     reports: [],
     rumors: [],
-    mode: options.mode ?? { kind: "campaign" }
+    mode: options.mode ?? { kind: "campaign" },
+    pendingBattles: []
   };
 
   const start = startingSeaPosition(map);

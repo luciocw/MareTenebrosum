@@ -6,6 +6,7 @@ import { runPioneers } from "./pioneer.ts";
 import { runTraining } from "./training.ts";
 import { drawEvent } from "./events.ts";
 import { runCrownRequests } from "./crown.ts";
+import { resolveAllPending } from "./battle/pending.ts";
 import { runEscorts } from "./escort.ts";
 import { continueSailHome, runRoutes } from "./routes.ts";
 import { runDiplomacy } from "./diplomacy.ts";
@@ -105,7 +106,7 @@ const refreshUnits = (state: GameState, playerId: PlayerId): GameState => ({
 
 /** O evento interessa ao jogador humano? */
 const concerns = (state: GameState, event: GameEvent, human: PlayerId): boolean => {
-  if (event.kind === "attacked" || event.kind === "navalBattle") return event.attacker === human || event.defender === human;
+  if (event.kind === "attacked" || event.kind === "navalBattle" || event.kind === "battleLooming") return event.attacker === human || event.defender === human;
   if (event.kind === "warDeclared") return event.by === human || event.against === human;
   if (event.kind === "peaceSigned") return true;
   if (event.kind === "colonyRaided" || event.kind === "raidRepelled" || event.kind === "taught") {
@@ -239,7 +240,9 @@ const beginTurn = (state: GameState, human: PlayerId): GameState => {
  */
 export const endTurn = (state: GameState): GameState => {
   const human = state.currentPlayerId;
-  const played = humanPhase(state, human);
+  // Batalha marcada que o jogador não resolveu: resolve sozinha, com a mesma simulação.
+  const pending = resolveAllPending(state, human);
+  const played = humanPhase(queue(pending.state, human, pending.events), human);
   const humans = humanPlayers(played);
   const next = humans[humans.indexOf(human) + 1];
   if (next !== undefined) return beginTurn(played, next);

@@ -148,3 +148,13 @@ Comece pela etapa T1. Leia antes `CLAUDE.md`, este arquivo e as seções de comb
 - O movimento é suavizado entre os quadros. Os tiros aparecem como riscos com fumaça, o corpo a corpo como um clarão, e quem cai fica deitado e apagado (sem sangue).
 - Controles: pausar, 2× e "pular para o fim". No fim aparecem vitória ou derrota, quantos perderam as armas de cada lado e os veteranos novos.
 - Usamos canvas 2D em vez de PixiJS: o campo é pequeno (7×11), e assim fica mais simples de manter.
+
+### T3 — Preparar a defesa (feito)
+
+- Quando a IA (ou o Rei, ou o outro jogador no modo de dois) ataca uma colônia de um jogador humano com uma batalha, ela fica **marcada** (`pendingBattles` no save, v29). Os atacantes gastam o turno e esperam.
+- No começo da vez do defensor abre a **preparação**:
+  - entradas anunciadas (quantos vêm por cada uma, e quantos chegam depois);
+  - com um batedor na colônia, também a composição do inimigo;
+  - arrastar os defensores (ou tocar num e depois numa casa), com as casas permitidas em destaque; a milícia só fica na vila;
+  - botões "Posição automática", "Resolver automaticamente" e "Lutar!".
+- Fechar o app no meio não muda nada: a batalha volta ao abrir. Se o jogador encerrar o turno sem resolver, ela se resolve sozinha com a defesa automática (a mesma seed, o mesmo resultado).

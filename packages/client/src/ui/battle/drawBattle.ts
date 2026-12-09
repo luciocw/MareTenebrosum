@@ -37,7 +37,7 @@ export interface BattleArt {
   readonly campaign: CampaignId;
 }
 
-const drawField = (ctx: CanvasRenderingContext2D, setup: BattleSetup, frame: BattleFrame | null, art: BattleArt): void => {
+export const drawField = (ctx: CanvasRenderingContext2D, setup: BattleSetup, frame: BattleFrame | null, art: BattleArt): void => {
   const { field } = setup;
   for (let y = 0; y < field.height; y++) {
     for (let x = 0; x < field.width; x++) {
