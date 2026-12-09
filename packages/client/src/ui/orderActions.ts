@@ -1,0 +1,120 @@
+import { pioneerBlocker, type Colony, type GameState, type Good, type PioneerWork, type Unit } from "@mare/engine";
+import type { Dispatch } from "react";
+import type { Translate } from "../i18n/i18n.tsx";
+import { GOOD_NAME_KEYS, UNIT_NAME_KEYS } from "../i18n/names.ts";
+import type { UiAction } from "../state/uiReducer.ts";
+
+/** Grupos da folha de ações, na ordem em que aparecem. */
+export type ActionGroup = "main" | "move" | "work" | "trade" | "military";
+
+export interface OrderAction {
+  readonly key: string;
+  readonly label: string;
+  readonly group: ActionGroup;
+  readonly primary?: boolean;
+  readonly disabled?: boolean;
+  readonly run: () => void;
+}
+
+interface OrderContext {
+  readonly t: Translate;
+  readonly game: GameState;
+  readonly selected: Unit | null;
+  readonly dispatch: Dispatch<UiAction>;
+  readonly canSailToEurope: boolean;
+  readonly canFound: boolean;
+  readonly colonyHere: Colony | null;
+  readonly shipsHere: readonly Unit[];
+  readonly isColonist: boolean;
+  readonly ownColonyHere: boolean;
+  readonly tools: number;
+  readonly slots: number;
+  readonly rivalColonies: readonly Colony[];
+  readonly goodsAboard: readonly Good[];
+  readonly canFortify: boolean;
+  readonly inPort: boolean;
+  readonly cargo: readonly Unit[];
+}
+
+const PIONEER_WORKS: readonly PioneerWork[] = ["road", "plow", "clear"];
+
+/**
+ * Todas as ordens possíveis para a unidade selecionada, da mais provável para a menos.
+ * As primeiras aparecem no painel; o resto vai para a folha "Mais".
+ */
+export const orderActions = (c: OrderContext): OrderAction[] => {
+  const { t, game, selected, dispatch } = c;
+  const list: OrderAction[] = [];
+  const add = (action: OrderAction): void => {
+    list.push(action);
+  };
+
+  if (c.canSailToEurope) add({ key: "europe", group: "main", primary: true, label: t("action.sailToEurope"), run: () => dispatch({ type: "sailToEurope" }) });
+  if (c.canFound) add({ key: "found", group: "main", primary: true, label: t("colony.found"), run: () => dispatch({ type: "foundColony" }) });
+  const colony = c.colonyHere;
+  if (colony !== null && colony.owner === game.currentPlayerId) {
+    add({ key: "colony", group: "main", primary: true, label: t("colony.open"), run: () => dispatch({ type: "openColony", colonyId: colony.id }) });
+  }
+  if (selected !== null && selected.task === null && c.isColonist && c.tools > 0) {
+    for (const work of PIONEER_WORKS) {
+      if (pioneerBlocker(game, selected, work) !== null) continue;
+      add({ key: `work-${work}`, group: "work", label: t(`action.${work}`), run: () => dispatch({ type: "pioneerWork", work }) });
+    }
+  }
+  if (selected?.destination != null) add({ key: "cancel", group: "move", label: t("action.cancelOrder"), run: () => dispatch({ type: "cancelOrder" }) });
+
+  add({ key: "skip", group: "move", label: t("action.skip"), disabled: selected === null, run: () => dispatch({ type: "skipUnit" }) });
+  add({ key: "next", group: "move", label: t("action.next"), run: () => dispatch({ type: "nextUnit" }) });
+
+  if (selected !== null) {
+    for (const ship of c.shipsHere) {
+      add({
+        key: `board-${ship.id}`,
+        group: "move",
+        label: `${t("action.board")} · ${t(UNIT_NAME_KEYS[ship.kind])}`,
+        run: () => dispatch({ type: "board", unitId: selected.id, shipId: ship.id })
+      });
+    }
+    if (c.inPort) {
+      for (const passenger of c.cargo) {
+        add({
+          key: `unload-${passenger.id}`,
+          group: "move",
+          label: `${t("action.unload")} · ${t(UNIT_NAME_KEYS[passenger.kind])}`,
+          run: () => dispatch({ type: "unload", unitId: passenger.id })
+        });
+      }
+    }
+  }
+
+  if (c.isColonist && c.ownColonyHere && c.tools < 100) {
+    add({ key: "equip", group: "work", label: t("action.equip"), run: () => dispatch({ type: "equipPioneer" }) });
+  }
+  if (selected !== null && c.slots > 0 && selected.carriedBy === null) {
+    add({
+      key: "route",
+      group: "trade",
+      label: t(selected.route === null ? "action.route" : "action.stopRoute"),
+      run: () => dispatch({ type: selected.route === null ? "openRouteEditor" : "stopRoute" })
+    });
+    for (const rival of c.rivalColonies) {
+      for (const good of c.goodsAboard) {
+        add({
+          key: `sell-${rival.id}-${good}`,
+          group: "trade",
+          label: t("orders.sellToRival", { good: t(GOOD_NAME_KEYS[good]).toLowerCase(), colony: rival.name }),
+          run: () => dispatch({ type: "sellToRival", colonyId: rival.id, good })
+        });
+      }
+    }
+  }
+  if (selected !== null && c.canFortify) {
+    add({
+      key: "fortify",
+      group: "military",
+      label: t(selected.fortified ? "action.unfortify" : "action.fortify"),
+      run: () => dispatch({ type: "toggleFortify" })
+    });
+  }
+  return list;
+};

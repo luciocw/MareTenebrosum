@@ -140,6 +140,8 @@ export interface UiState {
   /** Pediu fim de turno com unidades ainda sem ordens: aguardando confirmação. */
   readonly confirmEndTurn: boolean;
   readonly keyboardHelpOpen: boolean;
+  /** Folha "Mais ações" aberta (celular). */
+  readonly actionSheetOpen: boolean;
   /** Rota sendo montada para um navio ou carroça. */
   readonly routeEditor: { readonly unitId: string; readonly stops: readonly RouteStop[] } | null;
   readonly confirmDeclare: boolean;
@@ -161,6 +163,8 @@ export type UiAction =
   | { readonly type: "requestEndTurn" }
   | { readonly type: "cancelEndTurn" }
   | { readonly type: "toggleFortify" }
+  | { readonly type: "openActions" }
+  | { readonly type: "closeActions" }
   | { readonly type: "openEmbassy"; readonly rivalId: string }
   | { readonly type: "sendGold"; readonly rivalId: string; readonly gold: number }
   | { readonly type: "answerRivalDemand"; readonly accept: boolean }
@@ -243,6 +247,7 @@ export const initialUiState: UiState = {
   councilOpen: false,
   confirmEndTurn: false,
   keyboardHelpOpen: false,
+  actionSheetOpen: false,
   routeEditor: null,
   confirmDeclare: false,
   outcomeDismissed: false
@@ -607,6 +612,12 @@ export const uiReducer = (state: UiState, action: UiAction): UiState => {
       if (state.selectedUnitId === null) return state;
       return { ...state, game: clearRoute(game, state.selectedUnitId), routeEditor: null, journal: [{ key: "journal.routeStopped" }] };
     }
+
+    case "openActions":
+      return { ...state, actionSheetOpen: true };
+
+    case "closeActions":
+      return { ...state, actionSheetOpen: false };
 
     case "toggleFortify": {
       if (state.selectedUnitId === null) return state;

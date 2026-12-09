@@ -98,6 +98,7 @@ export const App = () => {
         dispatch({ type: "closeDiplomacy" });
         dispatch({ type: "closeCouncil" });
         dispatch({ type: "closeKeyboardHelp" });
+        dispatch({ type: "closeActions" });
         dispatch({ type: "closeRouteEditor" });
         dispatch({ type: "cancelEndTurn" });
         setMenuOpen(false);
@@ -170,6 +171,7 @@ export const App = () => {
     ui.diplomacyOpen ||
     ui.europeOpen ||
     ui.keyboardHelpOpen ||
+    ui.actionSheetOpen ||
     ui.routeEditor !== null ||
     menuOpen ||
     player?.taxDemand != null ||
@@ -198,7 +200,14 @@ export const App = () => {
         onZoom={(step) => setZoomRequest((previous) => ({ step, id: (previous?.id ?? 0) + 1 }))}
         onMenu={() => setMenuOpen(true)}
       />
-      <OrdersPanel game={game} selected={selected} journal={ui.journal} confirmEndTurn={ui.confirmEndTurn} dispatch={dispatch} />
+      <OrdersPanel
+        game={game}
+        selected={selected}
+        journal={ui.journal}
+        confirmEndTurn={ui.confirmEndTurn}
+        actionSheetOpen={ui.actionSheetOpen}
+        dispatch={dispatch}
+      />
       {openColony !== null && <ColonyScreen game={game} colony={openColony} pickId={ui.colonyPickId} journal={ui.journal} dispatch={dispatch} />}
       {openSettlement !== null && (
         <SettlementDialog
