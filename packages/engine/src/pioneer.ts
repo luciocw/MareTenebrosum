@@ -7,7 +7,7 @@
 import { colonyAt } from "./colony.ts";
 import { addAmounts, amountOf, tileYield, type Good } from "./economy.ts";
 import { chebyshevDistance, isWaterAt, terrainAt, tileIndex } from "./map.ts";
-import { MOVE_STEP, type Terrain } from "./rules.ts";
+import { MOVE_STEP, pacedTurns, type Terrain } from "./rules.ts";
 import type { GameEvent, GameState, PioneerWork, PlayerId, Position, Unit } from "./types.ts";
 import { findUnit, replaceUnit } from "./units.ts";
 
@@ -104,7 +104,7 @@ export const startPioneerWork = (state: GameState, unitId: string, work: Pioneer
     state: replaceUnit(state, unitId, (u) => ({
       ...u,
       goods: addAmounts(u.goods, { tools: -TOOLS_PER_JOB }),
-      task: { kind: work, turnsLeft: PIONEER_TURNS[work] },
+      task: { kind: work, turnsLeft: pacedTurns(state, PIONEER_TURNS[work]) },
       fortified: false,
       destination: null,
       movesLeft: 0

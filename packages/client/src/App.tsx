@@ -183,10 +183,10 @@ export const App = () => {
         onResume={() => {
           if (savedGame !== null) dispatch({ type: "loadGame", game: savedGame });
         }}
-        onStart={(nation, campaign, mode, secondNation) => {
+        onStart={(nation, campaign, mode, secondNation, pace) => {
           clearAutosave();
           setSavedGame(null);
-          dispatch({ type: "newGame", nation, campaign, mode, secondNation, seed: Math.floor(Math.random() * 2 ** 31) });
+          dispatch({ type: "newGame", nation, campaign, mode, secondNation, pace, seed: Math.floor(Math.random() * 2 ** 31) });
         }}
         today={today}
         todayBest={dailyBest(today)}

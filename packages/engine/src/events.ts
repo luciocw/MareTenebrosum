@@ -10,7 +10,7 @@ import { chebyshevDistance, isWaterAt, neighbors, terrainAt } from "./map.ts";
 import { bidPrice } from "./market.ts";
 import { ATTITUDE_FRIENDLY } from "./natives.ts";
 import { hashToUnit } from "./rng.ts";
-import { UNIT_INFO } from "./rules.ts";
+import { isFastPace, UNIT_INFO } from "./rules.ts";
 import type { Colony, EventCardId, GameState, PendingEvent, Player, PlayerId } from "./types.ts";
 
 /** Chance por turno de uma carta, depois do intervalo mínimo. */
@@ -116,7 +116,12 @@ const candidates = (state: GameState, player: Player): PendingEvent[] => {
 export const drawEvent = (state: GameState, playerId: PlayerId): GameState => {
   const player = state.players.find((p) => p.id === playerId);
   if (player === undefined || player.pendingEvent !== null) return state;
-  if (state.turn < EVENT_FIRST_TURN || state.turn - player.lastEventTurn < EVENT_GAP || roll(state, 0) >= EVENT_CHANCE) return state;
+  // Ritmo rápido: cartas mais cedo e com mais frequência.
+  const fast = isFastPace(state);
+  const first = fast ? Math.ceil(EVENT_FIRST_TURN / 2) : EVENT_FIRST_TURN;
+  const gap = fast ? Math.ceil(EVENT_GAP / 2) : EVENT_GAP;
+  const chance = fast ? EVENT_CHANCE * 1.6 : EVENT_CHANCE;
+  if (state.turn < first || state.turn - player.lastEventTurn < gap || roll(state, 0) >= chance) return state;
   const options = candidates(state, player);
   const card = options[Math.floor(roll(state, 8) * options.length)];
   if (card === undefined) return state;
