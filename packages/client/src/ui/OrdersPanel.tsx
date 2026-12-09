@@ -89,6 +89,17 @@ export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, dispatch 
             </dl>
             {selected.destination !== null && <p className="ledger__note">{t("hud.onOrders")}</p>}
             {selected.fortified && <p className="ledger__note">{t("hud.fortified")}</p>}
+            {selected.route !== null && (
+              <p className="ledger__note">
+                {t("hud.onRoute", {
+                  stop: (() => {
+                    const target = selected.route.stops[selected.route.next]?.target;
+                    if (target === "europe") return t("route.europe");
+                    return game.colonies.find((c) => c.id === target)?.name ?? "?";
+                  })()
+                })}
+              </p>
+            )}
             {selected.task !== null && (
               <p className="ledger__note">{t(`hud.task.${selected.task.kind}`, { turns: selected.task.turnsLeft })}</p>
             )}
@@ -169,6 +180,15 @@ export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, dispatch 
                 {t(`action.${work}`)}
               </button>
             ))}
+          {selected !== null && slots > 0 && selected.carriedBy === null && (
+            <button
+              type="button"
+              className="ink-button"
+              onClick={() => dispatch({ type: selected.route === null ? "openRouteEditor" : "stopRoute" })}
+            >
+              {t(selected.route === null ? "action.route" : "action.stopRoute")}
+            </button>
+          )}
           {canFortify && (
             <button type="button" className="ink-button" onClick={() => dispatch({ type: "toggleFortify" })}>
               {t(selected.fortified ? "action.unfortify" : "action.fortify")}

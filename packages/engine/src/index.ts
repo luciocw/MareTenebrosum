@@ -20,6 +20,7 @@ export * from "./natives.ts";
 export * from "./pioneer.ts";
 export * from "./production.ts";
 export * from "./rng.ts";
+export * from "./routes.ts";
 export * from "./rules.ts";
 export * from "./save.ts";
 export * from "./turn.ts";

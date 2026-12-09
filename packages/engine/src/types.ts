@@ -121,6 +121,20 @@ export interface Unit {
   readonly task: PioneerTask | null;
   /** Livre, servo contratado ou condenado: os dois últimos rendem menos nas oficinas. */
   readonly origin: UnitOrigin;
+  /** Rota automática (navios e carroças), ou null. */
+  readonly route: Route | null;
+}
+
+/** Uma parada da rota: uma colônia (pelo id) ou a Europa, e o que carregar ali. */
+export interface RouteStop {
+  readonly target: string | "europe";
+  readonly load: readonly Good[];
+}
+
+export interface Route {
+  readonly stops: readonly RouteStop[];
+  /** Índice da próxima parada. */
+  readonly next: number;
 }
 
 export type UnitOrigin = "free" | "servant" | "convict";
@@ -202,7 +216,7 @@ export type GameEvent =
     };
 
 export interface GameState {
-  readonly version: 10;
+  readonly version: 11;
   /** Continente e época da partida. */
   readonly campaign: CampaignId;
   /** Tiles com estrada (índices do mapa). */

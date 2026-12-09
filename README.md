@@ -191,6 +191,7 @@ A partida é salva automaticamente no navegador a cada ação.
   - pioneiro, que já vem com 60 ferramentas.
 
   Cada colônia reza um pouco, e pregadores na capela ou igreja rezam mais. As cruzes trazem o primeiro da fila de graça.
+- **Rotas automáticas** (`A` ou botão "Rota automática"): navios e carroças repetem uma volta de paradas. Em cada parada, descarregam (ou vendem, na Europa) o que não está marcado e carregam (ou compram) o que está marcado. Ao comprar, a rota guarda 300 de ouro de reserva. Uma ordem manual tira a unidade da rota.
 - **Pioneiros:** um colono pega ferramentas no armazém (`T`) e melhora a terra, gastando 20 ferramentas por trabalho:
   - **estrada** (`R`, 2 turnos): andar entre tiles com estrada custa um terço; colônias contam como estrada;
   - **arar** (`P`, 4 turnos): +1 de comida e da lavoura no tile;

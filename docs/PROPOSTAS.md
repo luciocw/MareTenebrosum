@@ -23,7 +23,7 @@ Legenda: ✅ feito · 🔜 próximo · 💡 proposta
 | S | Sentry (sentinela: dorme até um inimigo se aproximar) | 💡 |
 | G | Go to (escolher destino no mapa) | 💡 |
 | U | Unload (desembarcar tudo) | 💡 |
-| A | Automate (rota automática de navio ou carroça) | 💡 |
+| A | Automate (rota automática de navio ou carroça) | ✅ |
 | T | Trade (negociar com a aldeia ou colônia vizinha) | 💡 |
 | K | Colony (abrir a colônia mais próxima) | 💡 |
 | J | Journal (histórico do diário de bordo) | 💡 |
@@ -45,7 +45,7 @@ Um colono com 20 ferramentas vira **pioneiro** e trabalha alguns turnos num tile
 - **Convertidos:** uma missão numa aldeia gera convertidos, bons em campos e na pesca.
 - **Crescimento por comida** (já existe): 200 de comida = um colono.
 
-## 4. Navios e carroças automáticos
+## 4. Navios e carroças automáticos ✅
 
 - **Rota de comércio:** paradas (colônia A → Europa → colônia B) com o que carregar e descarregar em cada uma. Tecla A ou botão "Automatizar".
 - **Avisos:** a rota pausa e avisa no diário quando faltam bens, não há espaço ou há inimigo no caminho.
