@@ -46,7 +46,7 @@ export const setRoute = (state: GameState, unitId: string, stops: readonly Route
 };
 
 export const clearRoute = (state: GameState, unitId: string): GameState =>
-  replaceUnit(state, unitId, (u) => ({ ...u, route: null, destination: null, sailHome: false }));
+  replaceUnit(state, unitId, (u) => ({ ...u, route: null, destination: null, sailHome: false, exploring: false }));
 
 export type SailHomeError = "no-unit" | "not-your-unit" | "not-a-ship" | "in-europe" | "no-path" | "independent";
 export type SailHomeResult = { readonly ok: true; readonly state: GameState } | { readonly ok: false; readonly error: SailHomeError };

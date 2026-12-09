@@ -52,7 +52,7 @@ export const createGame = (options: NewGameOptions): GameState => {
   const rivals = pickRivals(options.seed, options.nation, campaign);
   const rivalIds = rivals.map((_, i) => `ai${i + 1}`);
   const initial: GameState = {
-    version: 14,
+    version: 15,
     campaign,
     roads: [],
     plowed: [],

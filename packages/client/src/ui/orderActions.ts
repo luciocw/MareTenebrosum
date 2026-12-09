@@ -71,6 +71,9 @@ export const orderActions = (c: OrderContext): OrderAction[] => {
   if (c.canUndo) add({ key: "undo", group: "move", label: t("action.undoMove"), run: () => dispatch({ type: "undoMove" }) });
   if (selected?.destination != null) add({ key: "cancel", group: "move", label: t("action.cancelOrder"), run: () => dispatch({ type: "cancelOrder" }) });
 
+  if (selected !== null && selected.carriedBy === null && selected.work === null && selected.europe === null && !selected.exploring) {
+    add({ key: "explore", group: "move", label: t("action.explore"), run: () => dispatch({ type: "explore" }) });
+  }
   add({ key: "skip", group: "move", label: t("action.skip"), disabled: selected === null, run: () => dispatch({ type: "skipUnit" }) });
   add({ key: "next", group: "move", label: t("action.next"), run: () => dispatch({ type: "nextUnit" }) });
 

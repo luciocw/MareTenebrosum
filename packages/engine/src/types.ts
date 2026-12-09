@@ -129,6 +129,8 @@ export interface Unit {
   readonly route: Route | null;
   /** Navio a caminho do alto-mar para zarpar sozinho rumo ao porto de origem. */
   readonly sailHome: boolean;
+  /** Explorando sozinha: segue para a borda do desconhecido a cada turno. */
+  readonly exploring: boolean;
 }
 
 /** Uma parada da rota: uma colônia (pelo id) ou a Europa, e o que carregar ali. */
@@ -199,6 +201,7 @@ export type GameEvent =
   | { readonly kind: "colonyGrew"; readonly colonyId: string; readonly unitId: string }
   | { readonly kind: "colonistStarved"; readonly colonyId: string }
   | { readonly kind: "buildingCompleted"; readonly colonyId: string; readonly building: BuildingKind; readonly level: number }
+  | { readonly kind: "explorationDone"; readonly unitId: string }
   | { readonly kind: "rivalDemand"; readonly from: PlayerId; readonly gold: number }
   | { readonly kind: "convertJoined"; readonly playerId: PlayerId; readonly settlementId: string; readonly unitId: string }
   | { readonly kind: "immigrantArrived"; readonly playerId: PlayerId; readonly profile: RecruitProfile }
@@ -230,7 +233,7 @@ export type GameEvent =
     };
 
 export interface GameState {
-  readonly version: 14;
+  readonly version: 15;
   /** Continente e época da partida. */
   readonly campaign: CampaignId;
   /** Tiles com estrada (índices do mapa). */
