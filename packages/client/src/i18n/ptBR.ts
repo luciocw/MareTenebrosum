@@ -65,6 +65,8 @@ export const ptBR = {
   "unit.colonist": "Colono",
   "unit.soldier": "Soldado",
   "unit.scout": "Batedor",
+  "unit.knorr": "Knörr",
+  "unit.brig": "Brigue",
   "unit.caravel": "Caravela",
   "unit.wagon": "Carroça",
   "action.equip": "Pegar ferramentas",

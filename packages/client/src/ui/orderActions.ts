@@ -1,7 +1,7 @@
 import { pioneerBlocker, UNIT_INFO, type Colony, type GameState, type Good, type PioneerWork, type Unit } from "@mare/engine";
 import type { Dispatch } from "react";
 import type { Translate } from "../i18n/i18n.tsx";
-import { GOOD_NAME_KEYS, UNIT_NAME_KEYS } from "../i18n/names.ts";
+import { GOOD_NAME_KEYS, unitNameKey } from "../i18n/names.ts";
 import type { UiAction } from "../state/uiReducer.ts";
 
 /** Grupos da folha de ações, na ordem em que aparecem. */
@@ -82,7 +82,7 @@ export const orderActions = (c: OrderContext): OrderAction[] => {
       add({
         key: `board-${ship.id}`,
         group: "move",
-        label: `${t("action.board")} · ${t(UNIT_NAME_KEYS[ship.kind])}`,
+        label: `${t("action.board")} · ${t(unitNameKey(game.campaign, ship.kind))}`,
         run: () => dispatch({ type: "board", unitId: selected.id, shipId: ship.id })
       });
     }
@@ -91,7 +91,7 @@ export const orderActions = (c: OrderContext): OrderAction[] => {
         add({
           key: `unload-${passenger.id}`,
           group: "move",
-          label: `${t("action.unload")} · ${t(UNIT_NAME_KEYS[passenger.kind])}`,
+          label: `${t("action.unload")} · ${t(unitNameKey(game.campaign, passenger.kind))}`,
           run: () => dispatch({ type: "unload", unitId: passenger.id })
         });
       }

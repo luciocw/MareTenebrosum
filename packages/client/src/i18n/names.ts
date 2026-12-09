@@ -52,6 +52,16 @@ export const UNIT_NAME_KEYS: Readonly<Record<UnitKind, MessageKey>> = {
   wagon: "unit.wagon"
 };
 
+/** O navio muda de nome conforme a época: knörr dos nórdicos, caravela, brigue do século XIX. */
+const SHIP_NAME_KEYS: Readonly<Record<CampaignId, MessageKey>> = {
+  americas: "unit.caravel",
+  vinland: "unit.knorr",
+  oceania: "unit.brig"
+};
+
+export const unitNameKey = (campaign: CampaignId, kind: UnitKind): MessageKey =>
+  kind === "caravel" ? SHIP_NAME_KEYS[campaign] : UNIT_NAME_KEYS[kind];
+
 export const TERRAIN_NAME_KEYS: Readonly<Record<Terrain, MessageKey>> = {
   ocean: "terrain.ocean",
   shallows: "terrain.shallows",

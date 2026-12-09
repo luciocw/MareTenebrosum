@@ -32,7 +32,7 @@ import {
 import type { Dispatch } from "react";
 import { goodIcon } from "../art/goods.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
-import { buildingNameKey, GOOD_NAME_KEYS, SKILL_KEYS, TERRAIN_NAME_KEYS, UNIT_NAME_KEYS } from "../i18n/names.ts";
+import { buildingNameKey, GOOD_NAME_KEYS, SKILL_KEYS, TERRAIN_NAME_KEYS, unitNameKey } from "../i18n/names.ts";
 import { colonyImage, hash, TERRAIN_VARIANTS, terrainImage, unitImage } from "../map/textures.ts";
 import type { JournalEntry, UiAction } from "../state/uiReducer.ts";
 import { Journal } from "./Journal.tsx";
@@ -76,9 +76,9 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
         event.stopPropagation();
         dispatch({ type: "pickColonist", unitId: unit.id });
       }}
-      title={unit.skill === null ? t(UNIT_NAME_KEYS[unit.kind]) : t(SKILL_KEYS[unit.skill])}
+      title={unit.skill === null ? t(unitNameKey(game.campaign, unit.kind)) : t(SKILL_KEYS[unit.skill])}
     >
-      <Icon src={unitImage(unit.kind, nation)} size={32} label={t(UNIT_NAME_KEYS[unit.kind])} />
+      <Icon src={unitImage(unit.kind, nation, game.campaign)} size={32} label={t(unitNameKey(game.campaign, unit.kind))} />
       {unit.skill !== null && (
         <span className="token__badge">
           <Icon src={goodIcon(unit.skill)} size={10} />
@@ -107,7 +107,7 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
 
         {picked !== null && (
           <p className="colony__hint colony__hint--active">
-            {t("colony.picked", { unit: t(UNIT_NAME_KEYS[picked.kind]).toLowerCase() })}
+            {t("colony.picked", { unit: t(unitNameKey(game.campaign, picked.kind)).toLowerCase() })}
             {picked.work !== null && (
               <button type="button" className="ink-button ink-button--small" onClick={() => dispatch({ type: "releaseWork", unitId: picked.id })}>
                 {t("colony.release")}
@@ -171,7 +171,7 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
                       </>
                     ) : worker !== undefined && job !== undefined && job.kind === "tile" ? (
                       <>
-                        <Icon src={unitImage(worker.kind, nation)} size={32} />
+                        <Icon src={unitImage(worker.kind, nation, game.campaign)} size={32} />
                         <span className="land__yield">
                           <span>
                             <Icon src={goodIcon(job.good)} size={12} label={t(GOOD_NAME_KEYS[job.good])} />
@@ -335,8 +335,8 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
               {ships.map((ship) => (
                 <div key={ship.id} className="berth">
                   <div className="berth__head">
-                    <Icon src={unitImage(ship.kind, nation)} size={32} />
-                    <span className="berth__name">{t(UNIT_NAME_KEYS[ship.kind])}</span>
+                    <Icon src={unitImage(ship.kind, nation, game.campaign)} size={32} />
+                    <span className="berth__name">{t(unitNameKey(game.campaign, ship.kind))}</span>
                   </div>
                   <table className="ledger-table">
                     <tbody>
@@ -378,7 +378,7 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
               {visitors.map((unit) => (
                 <li key={unit.id} className="dock__row">
                   {unitButton(unit)}
-                  <span>{unit.skill === null ? t(UNIT_NAME_KEYS[unit.kind]) : t(SKILL_KEYS[unit.skill])}</span>
+                  <span>{unit.skill === null ? t(unitNameKey(game.campaign, unit.kind)) : t(SKILL_KEYS[unit.skill])}</span>
                   {unit.kind === "soldier" && (
                     <button type="button" className="ink-button ink-button--small" onClick={() => dispatch({ type: "disarm", unitId: unit.id })}>
                       {t("colony.disarm")}
@@ -391,7 +391,7 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
                   )}
                   {cargoOf(game, unit.id).map((cargo) => (
                     <span key={cargo.id} className="dock__cargo">
-                      <Icon src={unitImage(cargo.kind, nation)} size={24} />
+                      <Icon src={unitImage(cargo.kind, nation, game.campaign)} size={24} />
                       <button type="button" className="ink-button ink-button--small" onClick={() => dispatch({ type: "unload", unitId: cargo.id })}>
                         {t("action.unload")}
                       </button>

@@ -2,7 +2,7 @@ import { GOODS, UNIT_INFO, findPlayer, findUnit, type GameState } from "@mare/en
 import type { Dispatch } from "react";
 import { goodIcon } from "../art/goods.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
-import { EUROPE_PORT_KEYS, GOOD_NAME_KEYS, UNIT_NAME_KEYS } from "../i18n/names.ts";
+import { EUROPE_PORT_KEYS, GOOD_NAME_KEYS, unitNameKey } from "../i18n/names.ts";
 import type { JournalEntry, UiAction, UiState } from "../state/uiReducer.ts";
 import { Journal } from "./Journal.tsx";
 
@@ -28,7 +28,7 @@ export const RouteEditor = ({ game, editor, journal, dispatch }: RouteEditorProp
     <div className="letter-backdrop" role="dialog" aria-label={t("route.title")} onClick={() => dispatch({ type: "closeRouteEditor" })}>
       <article className="letter route-editor" onClick={(event) => event.stopPropagation()}>
         <h1 className="letter__title">
-          {t("route.title")} · {t(UNIT_NAME_KEYS[unit.kind])}
+          {t("route.title")} · {t(unitNameKey(game.campaign, unit.kind))}
         </h1>
         <p className="letter__note">{t("route.hint")}</p>
         <Journal entries={journal} className="colony__journal" />
