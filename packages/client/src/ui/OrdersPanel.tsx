@@ -6,7 +6,6 @@ import {
   GOODS,
   chebyshevDistance,
   relationOf,
-  pioneerBlocker,
   toolsCarried,
   idleUnits,
   isHighSeas,
@@ -17,25 +16,29 @@ import {
   UNIT_INFO,
   unitsAt,
   type GameState,
-  type PioneerWork,
   type Unit
 } from "@mare/engine";
 import type { Dispatch } from "react";
 import { goodIcon } from "../art/goods.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
-import { GOOD_NAME_KEYS, SKILL_KEYS, TERRAIN_NAME_KEYS, UNIT_NAME_KEYS } from "../i18n/names.ts";
+import { SKILL_KEYS, TERRAIN_NAME_KEYS, UNIT_NAME_KEYS } from "../i18n/names.ts";
 import type { JournalEntry, UiAction } from "../state/uiReducer.ts";
 import { Journal } from "./Journal.tsx";
+import { ActionSheet } from "./ActionSheet.tsx";
+import { orderActions } from "./orderActions.ts";
 
 interface OrdersPanelProps {
   readonly game: GameState;
   readonly selected: Unit | null;
   readonly journal: readonly JournalEntry[];
   readonly confirmEndTurn: boolean;
+  readonly actionSheetOpen: boolean;
   readonly dispatch: Dispatch<UiAction>;
 }
 
-const PIONEER_ACTIONS: readonly PioneerWork[] = ["road", "plow", "clear"];
+/** Ordens que cabem no painel antes do botão "Mais": no celular e no computador. */
+const MOBILE_INLINE = 2;
+const DESKTOP_INLINE = 6;
 
 /** Movimento em passos inteiros (3 pontos = 1 passo). */
 const steps = (points: number): number => Math.ceil(points / MOVE_STEP);
@@ -45,7 +48,7 @@ const steps = (points: number): number => Math.ceil(points / MOVE_STEP);
  * selecionada e as ordens. O botão de fim de turno é um selo de cera,
  * sempre ao alcance do polegar.
  */
-export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, dispatch }: OrdersPanelProps) => {
+export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, actionSheetOpen, dispatch }: OrdersPanelProps) => {
   const t = useTranslate();
   const terrain = selected === null ? null : terrainAt(game.map, selected.position);
   const cargo = selected === null ? [] : cargoOf(game, selected.id);
@@ -76,6 +79,26 @@ export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, dispatch 
       : unitsAt(game, selected.position).filter(
           (unit) => unit.owner === selected.owner && UNIT_INFO[unit.kind].cargoSlots > cargoOf(game, unit.id).length
         );
+
+  const actions = orderActions({
+    t,
+    game,
+    selected,
+    dispatch,
+    canSailToEurope,
+    canFound,
+    colonyHere,
+    shipsHere,
+    isColonist,
+    ownColonyHere,
+    tools,
+    slots,
+    rivalColonies,
+    goodsAboard,
+    canFortify,
+    inPort,
+    cargo
+  });
 
   return (
     <footer className="ledger">
@@ -135,16 +158,15 @@ export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, dispatch 
                   <span className="ledger__note">{t("hud.cargoEmpty")}</span>
                 ) : (
                   cargo.map((unit) => (
-                    <span key={unit.id} className="ledger__cargo-item">
-                      <button type="button" className="ink-button ink-button--small" onClick={() => dispatch({ type: "select", unitId: unit.id })}>
-                        {t(UNIT_NAME_KEYS[unit.kind])} · {t("action.select")}
-                      </button>
-                      {inPort && (
-                        <button type="button" className="ink-button ink-button--small" onClick={() => dispatch({ type: "unload", unitId: unit.id })}>
-                          {t("action.unload")}
-                        </button>
-                      )}
-                    </span>
+                    <button
+                      key={unit.id}
+                      type="button"
+                      className="ink-button ink-button--small"
+                      onClick={() => dispatch({ type: "select", unitId: unit.id })}
+                      aria-label={`${t(UNIT_NAME_KEYS[unit.kind])} · ${t("action.select")}`}
+                    >
+                      {t(UNIT_NAME_KEYS[unit.kind])}
+                    </button>
                   ))
                 )}
               </div>
@@ -153,80 +175,27 @@ export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, dispatch 
         )}
 
         <div className="ledger__actions">
-          {canSailToEurope && (
-            <button type="button" className="ink-button ink-button--primary" onClick={() => dispatch({ type: "sailToEurope" })}>
-              {t("action.sailToEurope")}
+          {actions.map((action, index) => (
+            <button
+              key={action.key}
+              type="button"
+              className={`ink-button${action.primary ? " ink-button--primary" : ""}${index >= MOBILE_INLINE ? " action--overflow-mobile" : ""}${index >= DESKTOP_INLINE ? " action--overflow" : ""}`}
+              onClick={action.run}
+              disabled={action.disabled === true}
+            >
+              {action.label}
             </button>
-          )}
-          {canFound && (
-            <button type="button" className="ink-button ink-button--primary" onClick={() => dispatch({ type: "foundColony" })}>
-              {t("colony.found")}
-            </button>
-          )}
-          {colonyHere !== null && colonyHere.owner === game.currentPlayerId && (
-            <button type="button" className="ink-button ink-button--primary" onClick={() => dispatch({ type: "openColony", colonyId: colonyHere.id })}>
-              {t("colony.open")}
-            </button>
-          )}
-          {selected !== null &&
-            shipsHere.map((ship) => (
-              <button key={ship.id} type="button" className="ink-button" onClick={() => dispatch({ type: "board", unitId: selected.id, shipId: ship.id })}>
-                {t("action.board")} · {t(UNIT_NAME_KEYS[ship.kind])}
-              </button>
-            ))}
-          {selected?.destination != null && (
-            <button type="button" className="ink-button" onClick={() => dispatch({ type: "cancelOrder" })}>
-              {t("action.cancelOrder")}
-            </button>
-          )}
-          {isColonist && ownColonyHere && tools < 100 && (
-            <button type="button" className="ink-button" onClick={() => dispatch({ type: "equipPioneer" })}>
-              {t("action.equip")}
-            </button>
-          )}
-          {isColonist &&
-            tools > 0 &&
-            selected.task === null &&
-            PIONEER_ACTIONS.filter((work) => pioneerBlocker(game, selected, work) === null).map((work) => (
-              <button key={work} type="button" className="ink-button" onClick={() => dispatch({ type: "pioneerWork", work })}>
-                {t(`action.${work}`)}
-              </button>
-            ))}
-          {selected !== null && slots > 0 && selected.carriedBy === null && (
+          ))}
+          {actions.length > MOBILE_INLINE && (
             <button
               type="button"
-              className="ink-button"
-              onClick={() => dispatch({ type: selected.route === null ? "openRouteEditor" : "stopRoute" })}
+              className={`ink-button ledger__more${actions.length <= DESKTOP_INLINE ? " ledger__more--mobile" : ""}`}
+              onClick={() => dispatch({ type: "openActions" })}
+              aria-haspopup="dialog"
             >
-              {t(selected.route === null ? "action.route" : "action.stopRoute")}
+              ⋯ {t("action.more")}
             </button>
           )}
-          {selected !== null &&
-            slots > 0 &&
-            selected.carriedBy === null &&
-            rivalColonies.flatMap((colony) =>
-              goodsAboard.map((good) => (
-                <button
-                  key={`${colony.id}-${good}`}
-                  type="button"
-                  className="ink-button"
-                  onClick={() => dispatch({ type: "sellToRival", colonyId: colony.id, good })}
-                >
-                  {t("orders.sellToRival", { good: t(GOOD_NAME_KEYS[good]).toLowerCase(), colony: colony.name })}
-                </button>
-              ))
-            )}
-          {canFortify && (
-            <button type="button" className="ink-button" onClick={() => dispatch({ type: "toggleFortify" })}>
-              {t(selected.fortified ? "action.unfortify" : "action.fortify")}
-            </button>
-          )}
-          <button type="button" className="ink-button" onClick={() => dispatch({ type: "skipUnit" })} disabled={selected === null}>
-            {t("action.skip")}
-          </button>
-          <button type="button" className="ink-button" onClick={() => dispatch({ type: "nextUnit" })}>
-            {t("action.next")}
-          </button>
         </div>
 
         <div className="ledger__seal">
@@ -253,6 +222,13 @@ export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, dispatch 
           </div>
         )}
       </div>
+      {actionSheetOpen && (
+        <ActionSheet
+          title={selected === null ? t("action.more") : t(UNIT_NAME_KEYS[selected.kind])}
+          actions={actions}
+          onClose={() => dispatch({ type: "closeActions" })}
+        />
+      )}
     </footer>
   );
 };
