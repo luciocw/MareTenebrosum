@@ -238,6 +238,6 @@ describe("resultado no mapa", () => {
 
   it("saves antigos ganham o campo de veterano", () => {
     const migrated = migrateSave({ version: 27, units: [{ id: "u1" }] }, SAVE_VERSION);
-    expect(migrated.ok && migrated.save["units"]).toEqual([{ id: "u1", veteran: false }]);
+    expect(migrated.ok && migrated.save["units"]).toEqual([{ id: "u1", veteran: false, roadTo: null }]);
   });
 });

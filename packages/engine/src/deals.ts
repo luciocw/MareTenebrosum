@@ -74,7 +74,7 @@ const transfer = (state: GameState, colony: Colony, newOwner: PlayerId): GameSta
     const works = u.work?.colonyId === colony.id;
     const standing = u.europe === null && u.carriedBy === null && UNIT_INFO[u.kind].domain === "land" && samePosition(u.position, colony.position);
     if (!works && !standing) return u;
-    return { ...u, owner: newOwner, destination: null, route: null, exploring: false, fortified: false, task: null };
+    return { ...u, owner: newOwner, destination: null, route: null, exploring: false, roadTo: null, fortified: false, task: null };
   })
 });
 

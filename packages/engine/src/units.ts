@@ -83,6 +83,7 @@ export const addUnit = (state: GameState, spec: NewUnit): { state: GameState; un
     route: null,
     sailHome: false,
     exploring: false,
+    roadTo: null,
     practice: null,
     service: 0,
     repair: 0,

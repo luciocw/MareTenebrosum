@@ -154,6 +154,9 @@ export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, actionShe
             {selected.escort !== null && <p className="ledger__note">{t("hud.escorting")}</p>}
             {selected.fortified && <p className="ledger__note">{t("hud.fortified")}</p>}
             {selected.exploring && <p className="ledger__note">{t("hud.exploring")}</p>}
+            {selected.roadTo !== null && (
+              <p className="ledger__note">{t("hud.roadTo", { colony: colonyAt(game, selected.roadTo)?.name ?? "" })}</p>
+            )}
             {selected.sailHome && <p className="ledger__note">{t("hud.sailingHome")}</p>}
             {selected.route !== null && (
               <p className="ledger__note">

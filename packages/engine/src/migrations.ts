@@ -106,7 +106,9 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
         setup: { ...setup, combatants: mapObjects(setup["combatants"], (c) => ({ ...c, delay: 0 })) }
       };
     })
-  })
+  }),
+  // v31: pioneiros com rota de estrada. Nenhum nas partidas antigas.
+  30: (save) => ({ ...save, units: mapObjects(save["units"], (unit) => ({ ...unit, roadTo: null })) })
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {

@@ -1,4 +1,4 @@
-import { colonyAt, NAVAL_ATTACK, pioneerBlocker, rivalBid, UNIT_INFO, type Colony, type GameState, type Good, type PioneerWork, type Unit } from "@mare/engine";
+import { colonyAt, NAVAL_ATTACK, pioneerBlocker, rivalBid, roadTargets, UNIT_INFO, type Colony, type GameState, type Good, type PioneerWork, type Unit } from "@mare/engine";
 import type { Dispatch } from "react";
 import type { Translate } from "../i18n/i18n.tsx";
 import { GOOD_NAME_KEYS, unitNameKey } from "../i18n/names.ts";
@@ -74,8 +74,13 @@ export const orderActions = (c: OrderContext): OrderAction[] => {
       add({ key: `work-${work}`, group: "work", label: t(`action.${work}`), run: () => dispatch({ type: "pioneerWork", work }) });
     }
   }
+  if (selected !== null && selected.task === null && selected.roadTo === null && c.isColonist) {
+    for (const target of roadTargets(game, selected)) {
+      add({ key: `roadto-${target.id}`, group: "work", label: t("action.roadTo", { colony: target.name }), run: () => dispatch({ type: "roadRoute", colonyId: target.id }) });
+    }
+  }
   if (c.canUndo) add({ key: "undo", group: "move", label: t("action.undoMove"), run: () => dispatch({ type: "undoMove" }) });
-  if (selected?.destination != null) add({ key: "cancel", group: "move", label: t("action.cancelOrder"), run: () => dispatch({ type: "cancelOrder" }) });
+  if (selected?.destination != null || selected?.roadTo != null) add({ key: "cancel", group: "move", label: t("action.cancelOrder"), run: () => dispatch({ type: "cancelOrder" }) });
 
   if (selected !== null && selected.carriedBy === null && selected.work === null && selected.europe === null && !selected.exploring) {
     add({ key: "explore", group: "move", label: t("action.explore"), run: () => dispatch({ type: "explore" }) });

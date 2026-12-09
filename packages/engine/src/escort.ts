@@ -28,6 +28,7 @@ export const startEscort = (state: GameState, escortId: string, targetId: string
     escort: targetId,
     route: null,
     exploring: false,
+    roadTo: null,
     sailHome: false,
     destination: null
   }));
