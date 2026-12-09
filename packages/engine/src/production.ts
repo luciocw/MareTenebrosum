@@ -26,7 +26,9 @@ import {
 } from "./economy.ts";
 import { terrainAt } from "./map.ts";
 import { isFrozen } from "./seasons.ts";
-import type { Colony, GameEvent, GameState, PlayerId, Unit } from "./types.ts";
+import type { Colony, GameEvent, GameState, Job, PlayerId, Unit } from "./types.ts";
+
+type TileJob = Extract<Job, { readonly kind: "tile" }>;
 import { addUnit } from "./units.ts";
 
 export interface BuildingProduction {
@@ -107,6 +109,23 @@ export const centerProduction = (state: GameState, colony: Colony): GoodAmounts 
   return result;
 };
 
+/** Quanto este colono colhe neste tile, com ofício, personagens, nação, arado e inverno. */
+export const tileHarvest = (state: GameState, colony: Colony, worker: Unit, job: TileJob): number => {
+  const terrain = terrainAt(state.map, job.position);
+  if (terrain === null) return 0;
+  // Especialista produz o dobro do bem do seu ofício; Hudson no conselho rende mais peles.
+  const expertise = worker.skill === job.good ? 2 : 1;
+  const ownerPlayer = state.players.find((p) => p.id === colony.owner);
+  const hudson = job.good === "furs" && hasEffect(ownerPlayer, "furs") ? 1.5 : 1;
+  const trappers = job.good === "furs" && hasNationBonus(ownerPlayer?.nation, "furs") ? 1.5 : 1;
+  const fishers = job.good === "food" && TERRAIN_INFO[terrain].isWater && hasNationBonus(ownerPlayer?.nation, "fishing") ? 1 : 0;
+  const convert = worker.origin === "convert" && CONVERT_FIELD_GOODS.has(job.good) ? 1 : 0;
+  // Inverno rigoroso: a terra rende menos comida (o mar não congela).
+  const frost = job.good === "food" && !TERRAIN_INFO[terrain].isWater && isFrozen(state, job.position) ? 1 : 0;
+  const base = Math.max(0, tileYield(terrain, job.good) + plowBonus(state, job.position, terrain, job.good) + fishers + convert - frost);
+  return Math.floor(base * expertise * hudson * trappers);
+};
+
 /** Calcula, sem alterar nada, o que a colônia produz e consome neste turno. */
 export const colonyProduction = (state: GameState, colony: Colony): ColonyProduction => {
   const workers = workersOf(state, colony.id);
@@ -116,19 +135,7 @@ export const colonyProduction = (state: GameState, colony: Colony): ColonyProduc
   for (const worker of workers) {
     const job = worker.work?.job;
     if (job === undefined || job.kind !== "tile") continue;
-    const terrain = terrainAt(state.map, job.position);
-    if (terrain === null) continue;
-    // Especialista produz o dobro do bem do seu ofício; Hudson no conselho rende mais peles.
-    const expertise = worker.skill === job.good ? 2 : 1;
-    const ownerPlayer = state.players.find((p) => p.id === colony.owner);
-    const hudson = job.good === "furs" && hasEffect(ownerPlayer, "furs") ? 1.5 : 1;
-    const trappers = job.good === "furs" && hasNationBonus(ownerPlayer?.nation, "furs") ? 1.5 : 1;
-    const fishers = job.good === "food" && TERRAIN_INFO[terrain].isWater && hasNationBonus(ownerPlayer?.nation, "fishing") ? 1 : 0;
-    const convert = worker.origin === "convert" && CONVERT_FIELD_GOODS.has(job.good) ? 1 : 0;
-    // Inverno rigoroso: a terra rende menos comida (o mar não congela).
-    const frost = job.good === "food" && !TERRAIN_INFO[terrain].isWater && isFrozen(state, job.position) ? 1 : 0;
-    const base = Math.max(0, tileYield(terrain, job.good) + plowBonus(state, job.position, terrain, job.good) + fishers + convert - frost);
-    harvested = addAmounts(harvested, goodAmount(job.good, Math.floor(base * expertise * hudson * trappers)));
+    harvested = addAmounts(harvested, goodAmount(job.good, tileHarvest(state, colony, worker, job)));
   }
 
   const foodEaten = workers.length * FOOD_PER_COLONIST;

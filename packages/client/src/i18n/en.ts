@@ -539,6 +539,8 @@ export const en: Readonly<Record<MessageKey, string>> = {
   "colony.release": "Stop working",
   "colony.arm": "Arm ({muskets} muskets)",
   "colony.disarm": "Discharge",
+  "colony.previewNone": "no change",
+  "colony.previewIf": "If moved here:",
   "colony.picked": "Choose where the {unit} will work.",
   "colony.needsDocks": "Needs docks",
   "colony.slotEmpty": "free",

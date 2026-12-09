@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { assignWork, foundColony, setConstruction } from "./colony.ts";
 import { HUMAN_PLAYER_ID } from "./game.ts";
 import { storageCapacity, type Good } from "./economy.ts";
-import { colonyOutlook } from "./outlook.ts";
+import { colonyOutlook, previewAssignment } from "./outlook.ts";
 import { colonyProduction } from "./production.ts";
 import { stateFromRows } from "./testing.ts";
 import type { Colony, GameState } from "./types.ts";
@@ -56,5 +56,26 @@ describe("previsões da colônia", () => {
     if (produced === undefined) throw new Error("a colônia não produz nada além de comida");
     const full: GameState = { ...state, colonies: state.colonies.map((c) => ({ ...c, storage: { [produced]: capacity } })) };
     expect(colonyOutlook(full, colonyOf(full)).overflow).toContainEqual({ good: produced, turns: 1 });
+  });
+});
+
+describe("prévia de realocação", () => {
+  it("mostra a comida que cai e as tábuas que sobem ao mandar o lavrador à carpintaria", () => {
+    const { state, colonyId } = founded();
+    const worker = addUnit(state, { kind: "colonist", owner: HUMAN_PLAYER_ID, position: { x: 2, y: 1 } });
+    const farmer = assignWork(worker.state, worker.unitId, colonyId, { kind: "tile", position: { x: 3, y: 1 }, good: "food" });
+    if (!farmer.ok) throw new Error(farmer.error);
+    const stocked: GameState = { ...farmer.state, colonies: farmer.state.colonies.map((c) => ({ ...c, storage: { lumber: 50 } })) };
+    const changes = previewAssignment(stocked, worker.unitId, colonyId, { kind: "building", building: "carpenter" });
+    if (changes === null) throw new Error("sem prévia");
+    const food = changes.find((c) => c.key === "food");
+    const hammers = changes.find((c) => c.key === "hammers");
+    expect(food !== undefined && food.after < food.before).toBe(true);
+    expect(hammers !== undefined && hammers.after > hammers.before).toBe(true);
+  });
+
+  it("devolve null quando a troca não é permitida", () => {
+    const { state, colonyId } = founded();
+    expect(previewAssignment(state, "nobody", colonyId, { kind: "building", building: "carpenter" })).toBeNull();
   });
 });

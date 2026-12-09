@@ -1,5 +1,8 @@
 import {
   colonyOutlook,
+  defaultTileGood,
+  previewAssignment,
+  type PreviewChange,
   foodForecast,
   CONTENT_BELLS,
   TEACH_TURNS,
@@ -63,6 +66,27 @@ const signed = (value: number): string => (value > 0 ? `+${value}` : String(valu
 const OFFSETS: readonly Position[] = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => ({ x: dx, y: dy })));
 
 /** Tela da colônia: terras, oficinas, armazém, obra e cais. */
+/** Prévia da troca: "comida 4→1 · martelos 0→3", com seta para cima ou para baixo. */
+const PreviewLine = ({ changes, label }: { readonly changes: readonly PreviewChange[]; readonly label: string }) => {
+  const t = useTranslate();
+  if (changes.length === 0) return <span className="preview preview--none">{t("colony.previewNone")}</span>;
+  return (
+    <span className="preview numeral" aria-label={label}>
+      {changes.map((change) => (
+        <span key={change.key} className={change.after > change.before ? "preview__up" : "preview__down"}>
+          <Icon src={goodIcon(change.key)} size={12} label={t(GOOD_NAME_KEYS[change.key])} />
+          {change.before}→{change.after}
+        </span>
+      ))}
+    </span>
+  );
+};
+
+const previewText = (t: ReturnType<typeof useTranslate>, changes: readonly PreviewChange[]): string =>
+  changes.length === 0
+    ? t("colony.previewNone")
+    : changes.map((c) => `${t(GOOD_NAME_KEYS[c.key])} ${c.before}→${c.after}`).join(" · ");
+
 export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: ColonyScreenProps) => {
   const t = useTranslate();
   const [tab, setTab] = useState<"lands" | "workshops" | "storage" | "construction">("lands");
@@ -196,6 +220,10 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
                 const worker = workers.find((w) => w.work?.job.kind === "tile" && samePosition(w.work.job.position, position));
                 const job = worker?.work?.job;
                 const locked = isWaterAt(game.map, position) && buildingLevel(colony.buildings, "docks") < 1;
+                const preview =
+                  picked !== null && worker === undefined && !isCenter && !locked
+                    ? previewAssignment(game, picked.id, colony.id, { kind: "tile", position, good: defaultTileGood(terrain) })
+                    : null;
 
                 return (
                   <button
@@ -205,7 +233,7 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
                     style={{ backgroundImage: `url(${terrainImage(terrain, variant)})` }}
                     onClick={() => !isCenter && dispatch({ type: "workTile", position })}
                     disabled={isCenter}
-                    title={t(TERRAIN_NAME_KEYS[terrain])}
+                    title={preview === null ? t(TERRAIN_NAME_KEYS[terrain]) : `${t(TERRAIN_NAME_KEYS[terrain])}: ${previewText(t, preview)}`}
                   >
                     {isCenter ? (
                       <>
@@ -231,6 +259,8 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
                       </>
                     ) : locked ? (
                       <span className="land__lock">{t("colony.needsDocks")}</span>
+                    ) : preview !== null ? (
+                      <PreviewLine changes={preview} label={previewText(t, preview)} />
                     ) : null}
                   </button>
                 );
@@ -247,6 +277,11 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
                   const level = buildingLevel(colony.buildings, kind);
                   const inside = workers.filter((w) => w.work?.job.kind === "building" && w.work.job.building === kind);
                   const output = production.buildings.find((b) => b.building === kind);
+                  const alreadyInside = picked !== null && inside.some((w) => w.id === picked.id);
+                  const preview =
+                    picked !== null && !alreadyInside && inside.length < info.workerSlots
+                      ? previewAssignment(game, picked.id, colony.id, { kind: "building", building: kind })
+                      : null;
                   return (
                     <li key={kind}>
                       <div
@@ -259,6 +294,11 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
                         }}
                       >
                         <span className="workshop__name">{t(buildingNameKey(kind, level))}</span>
+                        {preview !== null && (
+                          <span className="workshop__preview">
+                            {t("colony.previewIf")} <PreviewLine changes={preview} label={previewText(t, preview)} />
+                          </span>
+                        )}
                         <span className="workshop__slots">
                           {Array.from({ length: info.workerSlots }, (_, i) => {
                             const occupant = inside[i];

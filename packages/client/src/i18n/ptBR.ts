@@ -537,6 +537,8 @@ export const ptBR = {
   "colony.release": "Tirar do trabalho",
   "colony.arm": "Armar ({muskets} mosquetes)",
   "colony.disarm": "Dar baixa",
+  "colony.previewNone": "sem mudança",
+  "colony.previewIf": "Se for para cá:",
   "colony.picked": "Escolha onde {unit} vai trabalhar.",
   "colony.needsDocks": "Precisa de docas",
   "colony.slotEmpty": "vaga",
