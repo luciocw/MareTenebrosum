@@ -192,6 +192,12 @@ A partida é salva automaticamente no navegador a cada ação.
 
   Cada colônia reza um pouco, e pregadores na capela ou igreja rezam mais. As cruzes trazem o primeiro da fila de graça.
 - **Rotas automáticas** (`A` ou botão "Rota automática"): navios e carroças repetem uma volta de paradas. Em cada parada, descarregam (ou vendem, na Europa) o que não está marcado e carregam (ou compram) o que está marcado. Ao comprar, a rota guarda 300 de ouro de reserva. Uma ordem manual tira a unidade da rota.
+- **Aldeias, além de comércio, presentes e ofícios:**
+  - **missão:** o colono fica na aldeia, a amizade sobe e às vezes chegam **convertidos**, que rendem +1 no campo e metade nas oficinas;
+  - **comprar terras:** 300 de ouro, e suas colônias por perto deixam de irritar a aldeia;
+  - **presente em bens**, que vale bem mais quando é o que a aldeia procura;
+  - **guia:** a aldeia amiga cede um batedor por 400 de ouro;
+  - **tributo:** um soldado exige ouro, a aldeia guarda rancor e não paga de novo tão cedo.
 - **Pioneiros:** um colono pega ferramentas no armazém (`T`) e melhora a terra, gastando 20 ferramentas por trabalho:
   - **estrada** (`R`, 2 turnos): andar entre tiles com estrada custa um terço; colônias contam como estrada;
   - **arar** (`P`, 4 turnos): +1 de comida e da lavoura no tile;

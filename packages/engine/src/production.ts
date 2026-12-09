@@ -1,5 +1,5 @@
 import { hasNationBonus, TERRAIN_INFO } from "./rules.ts";
-import { BASE_CROSSES, WORKSHOP_FACTOR } from "./immigration.ts";
+import { BASE_CROSSES, CONVERT_FIELD_GOODS, WORKSHOP_FACTOR } from "./immigration.ts";
 import { plowBonus } from "./pioneer.ts";
 import { hasEffect } from "./fathers.ts";
 import { findColony, replaceColony, WAGON_HAMMERS, workersOf } from "./colony.ts";
@@ -81,7 +81,8 @@ export const colonyProduction = (state: GameState, colony: Colony): ColonyProduc
     const hudson = job.good === "furs" && hasEffect(ownerPlayer, "furs") ? 1.5 : 1;
     const trappers = job.good === "furs" && hasNationBonus(ownerPlayer?.nation, "furs") ? 1.5 : 1;
     const fishers = job.good === "food" && TERRAIN_INFO[terrain].isWater && hasNationBonus(ownerPlayer?.nation, "fishing") ? 1 : 0;
-    const base = tileYield(terrain, job.good) + plowBonus(state, job.position, terrain, job.good) + fishers;
+    const convert = worker.origin === "convert" && CONVERT_FIELD_GOODS.has(job.good) ? 1 : 0;
+    const base = tileYield(terrain, job.good) + plowBonus(state, job.position, terrain, job.good) + fishers + convert;
     harvested = addAmounts(harvested, goodAmount(job.good, Math.floor(base * expertise * hudson * trappers)));
   }
 

@@ -137,7 +137,7 @@ export interface Route {
   readonly next: number;
 }
 
-export type UnitOrigin = "free" | "servant" | "convict";
+export type UnitOrigin = "free" | "servant" | "convict" | "convert";
 
 export type PioneerWork = "road" | "plow" | "clear";
 
@@ -161,6 +161,12 @@ export interface Settlement {
   readonly saturation: number;
   /** Quanto tem para vender. */
   readonly stock: number;
+  /** Potência com missão na aldeia (gera convertidos), ou null. */
+  readonly mission: PlayerId | null;
+  /** Potências que compraram terras desta aldeia: colônias delas por perto não irritam. */
+  readonly landGranted: readonly PlayerId[];
+  /** Turno do último tributo cobrado (aldeias não pagam duas vezes seguidas). */
+  readonly lastTribute: number;
 }
 
 /** O que uma colônia pode construir com martelos. */
@@ -187,6 +193,7 @@ export type GameEvent =
   | { readonly kind: "colonyGrew"; readonly colonyId: string; readonly unitId: string }
   | { readonly kind: "colonistStarved"; readonly colonyId: string }
   | { readonly kind: "buildingCompleted"; readonly colonyId: string; readonly building: BuildingKind; readonly level: number }
+  | { readonly kind: "convertJoined"; readonly playerId: PlayerId; readonly settlementId: string; readonly unitId: string }
   | { readonly kind: "immigrantArrived"; readonly playerId: PlayerId; readonly profile: RecruitProfile }
   | { readonly kind: "improvementDone"; readonly unitId: string; readonly work: PioneerWork; readonly lumber: number }
   | { readonly kind: "unitBuilt"; readonly colonyId: string; readonly unit: UnitKind }
@@ -216,7 +223,7 @@ export type GameEvent =
     };
 
 export interface GameState {
-  readonly version: 11;
+  readonly version: 12;
   /** Continente e época da partida. */
   readonly campaign: CampaignId;
   /** Tiles com estrada (índices do mapa). */

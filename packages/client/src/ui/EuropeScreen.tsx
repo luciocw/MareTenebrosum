@@ -43,6 +43,7 @@ const unitLabel = (unit: Unit): MessageKey => {
   if (unit.skill !== null) return SKILL_KEYS[unit.skill];
   if (unit.origin === "servant") return RECRUIT_KEYS.servant.name;
   if (unit.origin === "convict") return RECRUIT_KEYS.convict.name;
+  if (unit.origin === "convert") return "recruit.convert";
   return UNIT_NAME_KEYS[unit.kind];
 };
 

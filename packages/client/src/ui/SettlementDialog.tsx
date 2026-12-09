@@ -1,4 +1,9 @@
 import {
+  findPlayer,
+  LAND_PRICE,
+  GUIDE_PRICE,
+  GOODS_GIFT_AMOUNT,
+  ATTITUDE_FRIENDLY,
   amountOf,
   attitudeLevel,
   chebyshevDistance,
@@ -15,7 +20,7 @@ import {
 import type { Dispatch } from "react";
 import { goodIcon } from "../art/goods.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
-import { ATTITUDE_KEYS, GOOD_NAME_KEYS, SKILL_KEYS, TRIBE_NAME_KEYS } from "../i18n/names.ts";
+import { ATTITUDE_KEYS, GOOD_NAME_KEYS, SKILL_KEYS, TRIBE_NAME_KEYS, NATION_NAME_KEYS } from "../i18n/names.ts";
 import { settlementImage } from "../map/textures.ts";
 import type { JournalEntry, UiAction } from "../state/uiReducer.ts";
 import { Journal } from "./Journal.tsx";
@@ -39,6 +44,7 @@ export const SettlementDialog = ({ game, settlement, unit, confirmAttack, journa
   // Navio ou carroça: quem carrega mercadorias pode negociar.
   const isShip = unit !== null && UNIT_INFO[unit.kind].cargoSlots > 0;
   const goodsAboard = unit === null ? [] : GOODS.filter((good) => amountOf(unit.goods, good) > 0);
+  const missionNation = settlement.mission === null ? null : (findPlayer(game, settlement.mission)?.nation ?? null);
 
   return (
     <div className="letter-backdrop" role="dialog" aria-label={tribe} onClick={() => dispatch({ type: "closeSettlement" })}>
@@ -60,6 +66,8 @@ export const SettlementDialog = ({ game, settlement, unit, confirmAttack, journa
           </li>
           <li>{t("settlement.wants", { goods: info.wants.map((good) => t(GOOD_NAME_KEYS[good]).toLowerCase()).join(", ") })}</li>
           {settlement.visited && <li>{t("settlement.visited")}</li>}
+          {missionNation !== null && <li>{t("settlement.hasMission", { nation: t(NATION_NAME_KEYS[missionNation]) })}</li>}
+          {unit !== null && settlement.landGranted.includes(unit.owner) && <li>{t("settlement.landGranted")}</li>}
         </ul>
 
         <Journal entries={journal} className="colony__journal" />
@@ -90,6 +98,33 @@ export const SettlementDialog = ({ game, settlement, unit, confirmAttack, journa
             {isShip && (
               <button type="button" className="ink-button" onClick={() => dispatch({ type: "buyFromSettlement" })}>
                 {t("settlement.buy", { good: t(GOOD_NAME_KEYS[info.sells]).toLowerCase(), price: nativeAsk(game, settlement) })}
+              </button>
+            )}
+            {unit.kind === "colonist" && settlement.mission === null && (
+              <button type="button" className="ink-button" onClick={() => dispatch({ type: "foundMission" })}>
+                {t("settlement.mission")}
+              </button>
+            )}
+            {isShip &&
+              goodsAboard.map((good) => (
+                <button key={`gift-${good}`} type="button" className="ink-button" onClick={() => dispatch({ type: "giveGoods", good })}>
+                  <img className="pixel-icon" src={goodIcon(good)} width={14} height={14} alt="" />{" "}
+                  {t("settlement.giveGoods", { amount: Math.min(GOODS_GIFT_AMOUNT, amountOf(unit.goods, good)), good: t(GOOD_NAME_KEYS[good]).toLowerCase() })}
+                </button>
+              ))}
+            {!settlement.landGranted.includes(unit.owner) && (
+              <button type="button" className="ink-button" onClick={() => dispatch({ type: "buyLand" })}>
+                {t("settlement.buyLand", { gold: LAND_PRICE })}
+              </button>
+            )}
+            {settlement.attitude >= ATTITUDE_FRIENDLY && (
+              <button type="button" className="ink-button" onClick={() => dispatch({ type: "hireGuide" })}>
+                {t("settlement.guide", { gold: GUIDE_PRICE })}
+              </button>
+            )}
+            {unit.kind === "soldier" && (
+              <button type="button" className="ink-button" onClick={() => dispatch({ type: "demandTribute" })}>
+                {t("settlement.tribute")}
               </button>
             )}
             <button type="button" className="ink-button" onClick={() => dispatch({ type: "giveGift" })}>

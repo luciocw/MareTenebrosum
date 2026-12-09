@@ -1,4 +1,9 @@
 import {
+  buyLand,
+  demandTribute,
+  foundMission,
+  giveGoods,
+  hireGuide,
   clearRoute,
   setRoute,
   type RouteError,
@@ -199,6 +204,11 @@ export type UiAction =
   | { readonly type: "attackSettlement" }
   | { readonly type: "sellToSettlement"; readonly good: Good }
   | { readonly type: "buyFromSettlement" }
+  | { readonly type: "foundMission" }
+  | { readonly type: "buyLand" }
+  | { readonly type: "giveGoods"; readonly good: Good }
+  | { readonly type: "hireGuide" }
+  | { readonly type: "demandTribute" }
   | { readonly type: "openDiplomacy" }
   | { readonly type: "closeDiplomacy" }
   | { readonly type: "declareWar"; readonly rivalId: string }
@@ -252,6 +262,7 @@ const focusOn = (state: UiState, position: Position): CameraFocus => ({ position
 /** Traduz um evento do motor numa linha do diário de bordo. */
 const journalForEvent = (game: GameState, event: GameEvent): JournalEntry => {
   if (event.kind === "fatherJoined") return { key: "journal.fatherJoined", keyParams: { father: FATHER_KEYS[event.father].name } };
+  if (event.kind === "convertJoined") return { key: "journal.convertJoined" };
   if (event.kind === "immigrantArrived") return { key: "journal.immigrantArrived", keyParams: { recruit: RECRUIT_KEYS[event.profile].name } };
   if (event.kind === "improvementDone") {
     if (event.lumber > 0) return { key: "journal.improvementDone.clearLumber", params: { lumber: event.lumber } };
@@ -348,6 +359,22 @@ const journalForOutcome = (result: Extract<NativeResult, { ok: true }>): Journal
       return { key: "journal.native.bought", params: { amount: outcome.amount, gold: outcome.gold }, keyParams: { good: GOOD_NAME_KEYS[outcome.good] } };
     case "giftGiven":
       return { key: "journal.native.giftGiven" };
+    case "missionFounded":
+      return { key: "journal.native.mission" };
+    case "landBought":
+      return { key: "journal.native.land", params: { gold: outcome.gold } };
+    case "goodsGiven":
+      return {
+        key: outcome.wanted ? "journal.native.goodsWanted" : "journal.native.goodsGiven",
+        params: { amount: outcome.amount },
+        keyParams: { good: GOOD_NAME_KEYS[outcome.good] }
+      };
+    case "guideHired":
+      return { key: "journal.native.guide", params: { gold: outcome.gold } };
+    case "tribute":
+      return { key: "journal.native.tribute", params: { gold: outcome.gold } };
+    case "tributeRefused":
+      return { key: "journal.native.tributeRefused" };
   }
 };
 
@@ -750,7 +777,12 @@ export const uiReducer = (state: UiState, action: UiAction): UiState => {
     case "giveGift":
     case "attackSettlement":
     case "sellToSettlement":
-    case "buyFromSettlement": {
+    case "buyFromSettlement":
+    case "foundMission":
+    case "buyLand":
+    case "giveGoods":
+    case "hireGuide":
+    case "demandTribute": {
       if (state.selectedUnitId === null || state.openSettlementId === null) return state;
       const unitId = state.selectedUnitId;
       const settlementId = state.openSettlementId;
@@ -759,6 +791,11 @@ export const uiReducer = (state: UiState, action: UiAction): UiState => {
       if (action.type === "giveGift") return nativeAction(state, giveGift(game, unitId, settlementId));
       if (action.type === "attackSettlement") return nativeAction(state, attackSettlement(game, unitId, settlementId), true);
       if (action.type === "sellToSettlement") return nativeAction(state, sellToSettlement(game, unitId, settlementId, action.good));
+      if (action.type === "foundMission") return nativeAction(state, foundMission(game, unitId, settlementId));
+      if (action.type === "buyLand") return nativeAction(state, buyLand(game, unitId, settlementId));
+      if (action.type === "giveGoods") return nativeAction(state, giveGoods(game, unitId, settlementId, action.good));
+      if (action.type === "hireGuide") return nativeAction(state, hireGuide(game, unitId, settlementId));
+      if (action.type === "demandTribute") return nativeAction(state, demandTribute(game, unitId, settlementId));
       return nativeAction(state, buyFromSettlement(game, unitId, settlementId));
     }
 

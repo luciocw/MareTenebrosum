@@ -18,7 +18,14 @@ import {
   sellToSettlement,
   speakToChief,
   TRIBE_INFO,
-  type NativeResult
+  type NativeResult,
+  foundMission,
+  buyLand,
+  giveGoods,
+  hireGuide,
+  demandTribute,
+  MISSION_ATTITUDE,
+  LAND_PRICE
 } from "./natives.ts";
 import { colonyProduction } from "./production.ts";
 import { stateFromRows } from "./testing.ts";
@@ -37,6 +44,9 @@ const village = (overrides: Partial<Settlement> = {}): Settlement => ({
   visited: false,
   saturation: 0,
   stock: 100,
+  mission: null,
+  landGranted: [],
+  lastTribute: -100,
   ...overrides
 });
 
@@ -200,5 +210,58 @@ describe("turno dos nativos", () => {
     const poor = updatePlayer(withVillage(), "p1", (p) => ({ ...p, gold: 0 }));
     const visitor = addUnit(poor, { kind: "colonist", owner: "p1", position: { x: 1, y: 1 } });
     expect(giveGift(visitor.state, visitor.unitId, "n1")).toEqual({ ok: false, error: "not-enough-gold" });
+  });
+});
+
+describe("relações com as aldeias", () => {
+  it("missão: o colono fica na aldeia, a amizade sobe e vêm convertidos", () => {
+    const missionary = addUnit(withVillage({ attitude: 50 }), { kind: "colonist", owner: "p1", position: { x: 1, y: 1 } });
+    const founded = ok(foundMission(missionary.state, missionary.unitId, "n1"));
+    expect(founded.settlements[0]?.mission).toBe("p1");
+    expect(founded.settlements[0]?.attitude).toBe(50 + MISSION_ATTITUDE);
+    expect(findUnit(founded, missionary.unitId)).toBe(null);
+    let current = founded;
+    let converts = 0;
+    for (let turn = 0; turn < 80 && converts === 0; turn++) {
+      const result = runNatives({ ...current, turn: current.turn + turn }, ["p1"]);
+      current = result.state;
+      converts += result.events.filter((e) => e.kind === "convertJoined").length;
+    }
+    expect(converts).toBeGreaterThan(0);
+    expect(current.units.some((u) => u.origin === "convert")).toBe(true);
+  });
+
+  it("terras compradas: colônia vizinha não irrita a aldeia", () => {
+    const buyer = addUnit(withVillage(), { kind: "colonist", owner: "p1", position: { x: 1, y: 1 } });
+    const bought = ok(buyLand(buyer.state, buyer.unitId, "n1"));
+    const settlement = bought.settlements[0];
+    if (settlement === undefined) throw new Error("sem aldeia");
+    expect(settlement.landGranted).toContain("p1");
+    expect(gold(bought)).toBe(gold(buyer.state) - LAND_PRICE);
+    expect(buyLand(bought, buyer.unitId, "n1")).toEqual({ ok: false, error: "already-granted" });
+  });
+
+  it("bens que a aldeia quer valem mais que outros", () => {
+    const ship = addUnit(withVillage({ position: { x: 3, y: 1 }, attitude: 40 }), { kind: "caravel", owner: "p1", position: { x: 4, y: 1 } });
+    const loaded: GameState = { ...ship.state, units: ship.state.units.map((u) => ({ ...u, goods: { tools: 100, ore: 100 } })) };
+    const wanted = TRIBE_INFO.tupi.wants[0] ?? "tools";
+    const other = wanted === "ore" ? "tools" : "ore";
+    const gaveWanted = ok(giveGoods({ ...loaded, units: loaded.units.map((u) => ({ ...u, goods: { [wanted]: 100 } })) }, ship.unitId, "n1", wanted));
+    const gaveOther = ok(giveGoods({ ...loaded, units: loaded.units.map((u) => ({ ...u, goods: { [other]: 100 } })) }, ship.unitId, "n1", other));
+    expect(gaveWanted.settlements[0]?.attitude ?? 0).toBeGreaterThan(gaveOther.settlements[0]?.attitude ?? 0);
+  });
+
+  it("guia só em aldeia amiga; tributo irrita e não se repete logo", () => {
+    const visitor = addUnit(withVillage({ attitude: 50 }), { kind: "colonist", owner: "p1", position: { x: 1, y: 1 } });
+    expect(hireGuide(visitor.state, visitor.unitId, "n1")).toEqual({ ok: false, error: "not-friendly-enough" });
+    const friendly = addUnit(withVillage({ attitude: 90 }), { kind: "colonist", owner: "p1", position: { x: 1, y: 1 } });
+    const hired = ok(hireGuide(friendly.state, friendly.unitId, "n1"));
+    expect(hired.units.some((u) => u.kind === "scout")).toBe(true);
+
+    const soldier = addUnit(withVillage({ attitude: 70 }), { kind: "soldier", owner: "p1", position: { x: 1, y: 1 } });
+    const demanded = ok(demandTribute(soldier.state, soldier.unitId, "n1"));
+    expect(demanded.settlements[0]?.attitude).toBe(45);
+    const again = { ...demanded, units: demanded.units.map((u) => ({ ...u, movesLeft: 3 })) };
+    expect(demandTribute(again, soldier.unitId, "n1")).toEqual({ ok: false, error: "too-soon" });
   });
 });

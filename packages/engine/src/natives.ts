@@ -14,7 +14,7 @@ import type { CampaignId } from "./campaigns.ts";
 import type { Colony, GameEvent, GameMap, GameState, PlayerId, Position, Settlement, TribeId, Unit } from "./types.ts";
 
 export type { TribeId };
-import { findUnit, replaceUnit } from "./units.ts";
+import { addUnit, findUnit, replaceUnit } from "./units.ts";
 
 export const TRIBES = [
   // Américas
@@ -127,6 +127,9 @@ export const generateSettlements = (map: GameMap, seed: number, start: Position,
       attitude: TRIBE_INFO[tribe].temperament,
       taught: false,
       visited: false,
+      mission: null,
+      landGranted: [],
+      lastTribute: -100,
       saturation: 0,
       stock: SETTLEMENT_STOCK_MAX
     });
@@ -165,7 +168,11 @@ export type NativeError =
   | "no-goods"
   | "no-space"
   | "no-stock"
-  | "not-enough-gold";
+  | "not-enough-gold"
+  | "has-mission"
+  | "already-granted"
+  | "not-friendly-enough"
+  | "too-soon";
 
 /** O que aconteceu numa interação, para o diário de bordo. */
 export type NativeOutcome =
@@ -177,7 +184,13 @@ export type NativeOutcome =
   | { readonly kind: "defeat" }
   | { readonly kind: "sold"; readonly gold: number; readonly good: Good; readonly amount: number }
   | { readonly kind: "bought"; readonly good: Good; readonly amount: number; readonly gold: number }
-  | { readonly kind: "giftGiven" };
+  | { readonly kind: "giftGiven" }
+  | { readonly kind: "missionFounded" }
+  | { readonly kind: "landBought"; readonly gold: number }
+  | { readonly kind: "goodsGiven"; readonly good: Good; readonly amount: number; readonly wanted: boolean }
+  | { readonly kind: "guideHired"; readonly gold: number }
+  | { readonly kind: "tribute"; readonly gold: number }
+  | { readonly kind: "tributeRefused" };
 
 export type NativeResult =
   | { readonly ok: true; readonly state: GameState; readonly outcome: NativeOutcome }
@@ -363,17 +376,157 @@ export const buyFromSettlement = (state: GameState, shipId: string, settlementId
   };
 };
 
-/** Colônias perto demais de uma aldeia: a não ser que deliberadamente se coloque longe, isso irrita. */
+/** Colônias perto demais de uma aldeia irritam, a não ser que as terras tenham sido compradas. */
 export const coloniesPressing = (state: GameState, settlement: Settlement, owner: PlayerId): Colony[] =>
-  state.colonies.filter((c) => c.owner === owner && chebyshevDistance(c.position, settlement.position) <= LAND_PRESSURE_RANGE);
+  settlement.landGranted.includes(owner)
+    ? []
+    : state.colonies.filter((c) => c.owner === owner && chebyshevDistance(c.position, settlement.position) <= LAND_PRESSURE_RANGE);
+
+// ── Relações com as aldeias ─────────────────────────────────────
+
+/** Atitude ganha ao fundar uma missão. */
+export const MISSION_ATTITUDE = 15;
+/** Chance por turno de uma missão trazer um convertido. */
+export const CONVERT_CHANCE = 0.08;
+/** Ouro para comprar as terras ao redor da aldeia. */
+export const LAND_PRICE = 300;
+/** Ouro para contratar um guia (vira um batedor). */
+export const GUIDE_PRICE = 400;
+/** Turnos entre dois tributos da mesma aldeia. */
+export const TRIBUTE_COOLDOWN = 12;
+/** Bens dados de uma vez como presente. */
+export const GOODS_GIFT_AMOUNT = 100;
+
+/** Um colono funda uma missão na aldeia: ele fica por lá e a aldeia passa a gerar convertidos. */
+export const foundMission = (state: GameState, unitId: string, settlementId: string): NativeResult => {
+  const met = encounter(state, unitId, settlementId);
+  if (typeof met === "string") return fail(met);
+  const { unit, settlement } = met;
+  if (unit.kind !== "colonist") return fail("wrong-unit");
+  if (settlement.mission !== null) return fail("has-mission");
+  if (settlement.attitude < ATTITUDE_WARY) return fail("refused");
+  const withoutMissionary = { ...state, units: state.units.filter((u) => u.id !== unit.id) };
+  return {
+    ok: true,
+    state: replaceSettlement(withoutMissionary, settlement.id, (s) => ({
+      ...s,
+      mission: unit.owner,
+      attitude: clampAttitude(s.attitude + MISSION_ATTITUDE)
+    })),
+    outcome: { kind: "missionFounded" }
+  };
+};
+
+/** Compra as terras ao redor: colônias próximas deixam de irritar a aldeia. */
+export const buyLand = (state: GameState, unitId: string, settlementId: string): NativeResult => {
+  const met = encounter(state, unitId, settlementId, false);
+  if (typeof met === "string") return fail(met);
+  const { unit, settlement } = met;
+  if (settlement.landGranted.includes(unit.owner)) return fail("already-granted");
+  if (settlement.attitude < ATTITUDE_HOSTILE) return fail("refused");
+  const player = findPlayer(state, unit.owner);
+  if (player === null || player.gold < LAND_PRICE) return fail("not-enough-gold");
+  const paid = updatePlayer(state, player.id, (p) => ({ ...p, gold: p.gold - LAND_PRICE }));
+  return {
+    ok: true,
+    state: replaceSettlement(paid, settlement.id, (s) => ({
+      ...s,
+      landGranted: [...s.landGranted, unit.owner],
+      attitude: clampAttitude(s.attitude + 5)
+    })),
+    outcome: { kind: "landBought", gold: LAND_PRICE }
+  };
+};
+
+/** Presente em bens: o que a aldeia quer vale muito mais que ouro. */
+export const giveGoods = (state: GameState, unitId: string, settlementId: string, good: Good): NativeResult => {
+  const met = encounter(state, unitId, settlementId, false);
+  if (typeof met === "string") return fail(met);
+  const { unit, settlement } = met;
+  if (UNIT_INFO[unit.kind].cargoSlots === 0) return fail("wrong-unit");
+  const amount = Math.min(GOODS_GIFT_AMOUNT, amountOf(unit.goods, good));
+  if (amount <= 0) return fail("no-goods");
+  const wanted = TRIBE_INFO[settlement.tribe].wants.includes(good);
+  const diplomat = hasNationBonus(findPlayer(state, unit.owner)?.nation, "diplomat") ? 2 : 1;
+  const boost = Math.round((wanted ? 20 : 8) * (amount / GOODS_GIFT_AMOUNT) * diplomat);
+  const given = replaceUnit(state, unit.id, (u) => ({ ...u, goods: addAmounts(u.goods, goodAmount(good, -amount)) }));
+  return {
+    ok: true,
+    state: replaceSettlement(given, settlement.id, (s) => ({ ...s, attitude: clampAttitude(s.attitude + boost) })),
+    outcome: { kind: "goodsGiven", good, amount, wanted }
+  };
+};
+
+/** Aldeia amiga cede um guia: aparece um batedor ao lado da unidade. */
+export const hireGuide = (state: GameState, unitId: string, settlementId: string): NativeResult => {
+  const met = encounter(state, unitId, settlementId, false);
+  if (typeof met === "string") return fail(met);
+  const { unit, settlement } = met;
+  if (settlement.attitude < ATTITUDE_FRIENDLY) return fail("not-friendly-enough");
+  const player = findPlayer(state, unit.owner);
+  if (player === null || player.gold < GUIDE_PRICE) return fail("not-enough-gold");
+  const land = isWaterAt(state.map, unit.position)
+    ? approachTiles(state.map, settlement).find((p) => !isWaterAt(state.map, p))
+    : unit.position;
+  if (land === undefined) return fail("not-adjacent");
+  const paid = updatePlayer(state, player.id, (p) => ({ ...p, gold: p.gold - GUIDE_PRICE }));
+  const guide = addUnit(paid, { kind: "scout", owner: unit.owner, position: land });
+  return {
+    ok: true,
+    state: replaceSettlement(guide.state, settlement.id, (s) => ({ ...s, attitude: clampAttitude(s.attitude - 5) })),
+    outcome: { kind: "guideHired", gold: GUIDE_PRICE }
+  };
+};
+
+/** Soldado exige tributo: ouro na hora, mas a aldeia guarda rancor. Aldeia grande pode recusar. */
+export const demandTribute = (state: GameState, unitId: string, settlementId: string): NativeResult => {
+  const met = encounter(state, unitId, settlementId);
+  if (typeof met === "string") return fail(met);
+  const { unit, settlement } = met;
+  if (unit.kind !== "soldier") return fail("wrong-unit");
+  if (state.turn - settlement.lastTribute < TRIBUTE_COOLDOWN) return fail("too-soon");
+  const info = TRIBE_INFO[settlement.tribe];
+  const refuseChance = info.cities ? 0.45 : 0.25;
+  const marked = replaceSettlement(spendTurn(state, unit.id), settlement.id, (s) => ({
+    ...s,
+    lastTribute: state.turn,
+    attitude: clampAttitude(s.attitude - 25)
+  }));
+  if (roll(state, settlement, 11) < refuseChance) return { ok: true, state: marked, outcome: { kind: "tributeRefused" } };
+  const gold = (info.cities ? 150 : 60) + Math.floor(roll(state, settlement, 12) * 100);
+  return {
+    ok: true,
+    state: updatePlayer(marked, unit.owner, (p) => ({ ...p, gold: p.gold + gold })),
+    outcome: { kind: "tribute", gold }
+  };
+};
+
+/** Missões: um pouco mais de amizade a cada turno e, às vezes, um convertido vem à colônia. */
+const runMissions = (state: GameState, playerIds: readonly PlayerId[]): { state: GameState; events: GameEvent[] } => {
+  let current = state;
+  const events: GameEvent[] = [];
+  for (const settlement of state.settlements) {
+    const owner = settlement.mission;
+    if (owner === null || !playerIds.includes(owner)) continue;
+    current = replaceSettlement(current, settlement.id, (s) => ({ ...s, attitude: clampAttitude(s.attitude + 1) }));
+    if (settlement.attitude < ATTITUDE_WARY || roll(current, settlement, 13) >= CONVERT_CHANCE) continue;
+    const land = approachTiles(current.map, settlement).find((p) => !isWaterAt(current.map, p) && !current.units.some((u) => u.owner !== owner && u.europe === null && samePosition(u.position, p)));
+    if (land === undefined) continue;
+    const convert = addUnit(current, { kind: "colonist", owner, position: land, origin: "convert" });
+    current = convert.state;
+    events.push({ kind: "convertJoined", playerId: owner, settlementId: settlement.id, unitId: convert.unitId });
+  }
+  return { state: current, events };
+};
 
 /**
  * Turno dos nativos: a atitude volta devagar ao temperamento do povo,
  * colônias próximas irritam, o estoque se refaz, e aldeias hostis atacam.
  */
 export const runNatives = (state: GameState, playerIds: readonly PlayerId[]): { state: GameState; events: GameEvent[] } => {
-  let current = state;
-  const events: GameEvent[] = [];
+  const missions = runMissions(state, playerIds);
+  let current = missions.state;
+  const events: GameEvent[] = [...missions.events];
 
   for (const settlement of state.settlements) {
     const temperament = TRIBE_INFO[settlement.tribe].temperament;
