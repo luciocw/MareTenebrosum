@@ -87,3 +87,28 @@ Com batalhas, o número de soldados pesa mais: quem prepara 2 ou mais por colôn
 ## Próximo passo
 
 Comparar com as partidas reais do Lucio (ano, colônias, se declarou e como terminou) e, se a independência ainda sair tarde para quem joga de verdade, baixar de novo os sinos por rebelde ou o custo dos personagens (`fatherCost`).
+
+## Fome (dez/2026)
+
+Pergunta: as colônias novas morrem de fome cedo demais? Vale dar um turno de folga antes da primeira morte?
+
+```sh
+npm run famine --workspace @mare/engine -- 4 150 all             # IA contra IA
+npm run famine --workspace @mare/engine -- 4 150 all descuidado  # jogador que põe metade dos colonos nas oficinas
+```
+
+| Campanha | Perfil | Colônias | Com fome | Mortes | Mortes em colônias jovens (até 20 turnos) | Turnos de aviso antes de cada morte |
+| --- | --- | --- | --- | --- | --- | --- |
+| Américas | IA | 84 | 0 | 0 | 0 | — |
+| Vinland | IA | 87 | 1 | 1 | 0 | — |
+| Oceania | IA | 82 | 0 | 0 | 0 | — |
+| Américas | descuidado | 24 | 5 | 6 | 0 | 5, 5, 5, 5, 6, 5 |
+| Vinland | descuidado | 19 | 4 | 5 | 0 | 5, 6, 5, 5, 5 |
+| Oceania | descuidado | 17 | 6 | 6 | 0 | 4, 4, 5, 5, 4, 5 |
+
+- Mesmo jogando mal, a fome é rara e chega tarde (a partir do turno 50).
+- Toda morte veio depois de 4 a 6 turnos de aviso (cabeçalho da colônia, pendências do turno e confirmação ao encerrar o turno).
+- Nenhuma colônia jovem perdeu colono.
+
+**Decisão:** sem turno de folga. Os avisos já dão tempo de reagir; a folga só tiraria a consequência.
+O único caso de aviso curto é encher uma colônia recém-fundada (armazém vazio) de colonos nas oficinas: aí a morte vem no fim do mesmo turno, e o aviso é a confirmação do "Fim do turno".
