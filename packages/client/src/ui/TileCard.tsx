@@ -9,6 +9,7 @@ import {
   terrainAt,
   tileGoods,
   tileYield,
+  treatyPartnerAt,
   unitsAt,
   visibleTiles,
   type GameState,
@@ -98,6 +99,11 @@ export const TileCard = ({ game, position, onClose }: TileCardProps) => {
               </ul>
             )}
             {!seen && <p className="ledger__note">{t("inspect.notSeen")}</p>}
+            {(() => {
+              const partner = treatyPartnerAt(game, me, position);
+              const nation = partner === null ? null : nationOf(partner);
+              return nation === null ? null : <p className="ledger__note">{t("inspect.treatyZone", { nation: t(NATION_NAME_KEYS[nation]) })}</p>;
+            })()}
           </>
         )}
         <button type="button" className="ink-button sheet__close" onClick={onClose}>

@@ -69,7 +69,9 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     reports: mapObjects(save["reports"], (event) =>
       event["kind"] === "navalBattle" ? { ...event, privateer: false, exposed: true } : event
     )
-  })
+  }),
+  // v19: tratados de fronteira. Nenhum assinado nas partidas antigas.
+  18: (save) => ({ ...save, diplomacy: mapObjects(save["diplomacy"], (relation) => ({ ...relation, treaty: null })) })
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {

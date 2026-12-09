@@ -940,6 +940,11 @@ button {
   color: var(--ink-soft);
 }
 
+.diplomacy__treaty {
+  font-size: 0.85rem;
+  font-style: italic;
+}
+
 .diplomacy__row--war {
   border: 1px solid var(--wax);
   background: rgba(142, 42, 31, 0.07);

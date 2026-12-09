@@ -50,6 +50,7 @@ export const DiplomacyScreen = ({ game, journal, dispatch }: DiplomacyScreenProp
                       <span className="progress__fill diplomacy__fill" style={{ width: `${relation.tension}%` }} />
                     </span>
                   </span>
+                  {relation.treaty !== null && <span className="diplomacy__treaty">{t("diplomacy.treatySince", { year: game.year - (game.turn - relation.treaty) })}</span>}
                   {me?.embassies.includes(rival.id) === true && (
                     <span className="diplomacy__treasury">
                       {t("diplomacy.treasury", { gold: rival.gold, colonies: game.colonies.filter((c) => c.owner === rival.id).length })}
@@ -60,6 +61,16 @@ export const DiplomacyScreen = ({ game, journal, dispatch }: DiplomacyScreenProp
                 {me?.embassies.includes(rival.id) !== true && (
                   <button type="button" className="ink-button" onClick={() => dispatch({ type: "openEmbassy", rivalId: rival.id })}>
                     {t("diplomacy.embassy", { gold: EMBASSY_PRICE })}
+                  </button>
+                )}
+                {!atWar && relation.treaty === null && (
+                  <button type="button" className="ink-button" onClick={() => dispatch({ type: "proposeTreaty", rivalId: rival.id })}>
+                    {t("diplomacy.proposeTreaty")}
+                  </button>
+                )}
+                {relation.treaty !== null && (
+                  <button type="button" className="ink-button" onClick={() => dispatch({ type: "renounceTreaty", rivalId: rival.id })}>
+                    {t("diplomacy.renounceTreaty")}
                   </button>
                 )}
                 <button type="button" className="ink-button" onClick={() => dispatch({ type: "sendGold", rivalId: rival.id, gold: GOLD_GIFT })}>

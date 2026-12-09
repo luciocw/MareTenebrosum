@@ -1,3 +1,4 @@
+import { breakTreaty, treatyPartnerAt } from "./diplomacy.ts";
 import {
   addAmounts,
   amountOf,
@@ -147,10 +148,13 @@ export const foundColony = (state: GameState, unitId: string): ColonyResult => {
   const asColonist = replaceUnit(founded, unit.id, (u) => ({ ...u, destination: null }));
   const revealed = revealForPlayer(asColonist, unit.owner, colony.position, COLONY_SIGHT);
 
-  const tile = bestFoodTile(revealed, colony);
+  // Fundar dentro da zona de um tratado de fronteira quebra o tratado.
+  const partner = treatyPartnerAt(state, unit.owner, unit.position);
+  const honored = partner === null ? revealed : breakTreaty(revealed, unit.owner, partner);
+  const tile = bestFoodTile(honored, colony);
   const job: Job = tile === null ? { kind: "building", building: "carpenter" } : { kind: "tile", position: tile, good: "food" };
-  const working = assignWork(revealed, unit.id, colony.id, job);
-  return working.ok ? working : { ok: true, state: revealed };
+  const working = assignWork(honored, unit.id, colony.id, job);
+  return working.ok ? working : { ok: true, state: honored };
 };
 
 /** Id do colono que trabalha este tile para esta colônia, ou null. */

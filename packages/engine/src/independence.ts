@@ -138,7 +138,7 @@ export const declareIndependence = (state: GameState): IndependenceResult => {
       units: declared.units.filter((u) => !seized.includes(u.id) && (u.carriedBy === null || !seized.includes(u.carriedBy))),
       diplomacy: [
         ...declared.diplomacy.filter((r) => r.a !== CROWN_ID && r.b !== CROWN_ID),
-        { a: player.id, b: CROWN_ID, stance: "war", tension: 100, since: state.turn }
+        { a: player.id, b: CROWN_ID, stance: "war", tension: 100, since: state.turn, treaty: null }
       ]
     }
   };

@@ -27,8 +27,9 @@ import type { GameState } from "./types.ts";
  * v16: prática nos ofícios e tempo de serviço.
  * v17: combate naval (navios avariados em reparo) e fragatas.
  * v18: corsários.
+ * v19: tratados de fronteira.
  */
-export const SAVE_VERSION = 18;
+export const SAVE_VERSION = 19;
 
 const positionSchema = z.object({ x: z.number().int(), y: z.number().int() });
 const amountsSchema = z.record(z.enum(GOODS), z.number().int());
@@ -193,7 +194,8 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
       b: z.string(),
       stance: z.enum(["peace", "war"]),
       tension: z.number().int().min(0).max(100),
-      since: z.number().int()
+      since: z.number().int(),
+      treaty: z.number().int().nullable()
     })
   ),
   outcome: z.enum(["won", "lost", "timeUp"]).nullable(),

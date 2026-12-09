@@ -81,6 +81,8 @@ export interface Relation {
   readonly tension: number;
   /** Turno em que a situação atual começou. */
   readonly since: number;
+  /** Turno em que assinaram um tratado de fronteira, ou null. */
+  readonly treaty: number | null;
 }
 
 /** Viagem entre o Novo Mundo e a Europa. */
@@ -256,7 +258,7 @@ export type GameEvent =
     };
 
 export interface GameState {
-  readonly version: 18;
+  readonly version: 19;
   /** Continente e época da partida. */
   readonly campaign: CampaignId;
   /** Tiles com estrada (índices do mapa). */
