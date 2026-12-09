@@ -1,4 +1,4 @@
-import { findColony, findPlayer, findSettlement, findUnit } from "@mare/engine";
+import { dailyChallenge, findColony, findPlayer, findSettlement, findUnit, score } from "@mare/engine";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { buzz } from "./audio/haptics.ts";
 import { isSoundEnabled, playCue, setSoundEnabled, startMusic } from "./audio/sound.ts";
@@ -10,7 +10,7 @@ import { RouteEditor } from "./ui/RouteEditor.tsx";
 import { TileCard } from "./ui/TileCard.tsx";
 import { PilotHint } from "./ui/PilotHint.tsx";
 import { MapView } from "./map/MapView.tsx";
-import { clearAutosave, loadAutosave, writeAutosave } from "./state/storage.ts";
+import { clearAutosave, dailyBest, loadAutosave, saveDailyScore, todayKey, writeAutosave } from "./state/storage.ts";
 import { initialUiState, uiReducer, type UiAction } from "./state/uiReducer.ts";
 import { ColonyScreen } from "./ui/ColonyScreen.tsx";
 import { CouncilScreen } from "./ui/CouncilScreen.tsx";
@@ -63,6 +63,7 @@ export const App = () => {
   const [ui, dispatch] = useReducer(uiReducer, initialUiState);
   const [zoomRequest, setZoomRequest] = useState<{ step: number; id: number } | null>(null);
   const [savedGame, setSavedGame] = useState(loadAutosave);
+  const today = todayKey();
   const [menuOpen, setMenuOpen] = useState(false);
   const [soundOn, setSoundOn] = useState(isSoundEnabled);
   const [seenHints, setSeenHints] = useState<readonly HintId[]>(loadSeenHints);
@@ -94,6 +95,13 @@ export const App = () => {
   // Save automático a cada mudança na partida.
   useEffect(() => {
     if (ui.game !== null) writeAutosave(ui.game);
+  }, [ui.game]);
+
+  // Fim do desafio do dia: guarda o recorde neste aparelho.
+  useEffect(() => {
+    const game = ui.game;
+    if (game === null || game.outcome === null || game.mode.kind !== "expedition" || game.mode.daily === null) return;
+    saveDailyScore(game.mode.daily, score(game, game.currentPlayerId));
   }, [ui.game]);
 
   // Atalhos de teclado para quem joga no desktop.
@@ -160,10 +168,19 @@ export const App = () => {
         onResume={() => {
           if (savedGame !== null) dispatch({ type: "loadGame", game: savedGame });
         }}
-        onStart={(nation, campaign) => {
+        onStart={(nation, campaign, mode) => {
           clearAutosave();
           setSavedGame(null);
-          dispatch({ type: "newGame", nation, campaign, seed: Math.floor(Math.random() * 2 ** 31) });
+          dispatch({ type: "newGame", nation, campaign, mode, seed: Math.floor(Math.random() * 2 ** 31) });
+        }}
+        today={today}
+        todayBest={dailyBest(today)}
+        onDaily={() => {
+          // O desafio substitui a partida salva (o título já avisa ao recomeçar).
+          const daily = dailyChallenge(today);
+          clearAutosave();
+          setSavedGame(null);
+          dispatch({ type: "newGame", nation: daily.nation, campaign: daily.campaign, mode: daily.mode, seed: daily.seed });
         }}
       />
     );
@@ -206,6 +223,7 @@ export const App = () => {
         nation={player?.nation ?? "portugal"}
         year={game.year}
         turn={game.turn}
+        lastTurn={game.mode.kind === "expedition" ? game.mode.turns : null}
         gold={player?.gold ?? 0}
         taxRate={player?.taxRate ?? 0}
         onEurope={() => dispatch({ type: "openEurope" })}

@@ -31,8 +31,9 @@ import type { GameState } from "./types.ts";
  * v20: alianças com aldeias.
  * v21: rumores no mapa e escola.
  * v22: cartas de evento.
+ * v23: modo Expedição e desafio do dia.
  */
-export const SAVE_VERSION = 22;
+export const SAVE_VERSION = 23;
 
 const positionSchema = z.object({ x: z.number().int(), y: z.number().int() });
 const amountsSchema = z.record(z.enum(GOODS), z.number().int());
@@ -252,7 +253,11 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
     })
   ),
   reports: z.array(eventSchema),
-  rumors: z.array(positionSchema)
+  rumors: z.array(positionSchema),
+  mode: z.union([
+    z.object({ kind: z.literal("campaign") }),
+    z.object({ kind: z.literal("expedition"), turns: z.number().int().positive(), daily: z.string().nullable() })
+  ])
 });
 
 export type LoadResult = { readonly ok: true; readonly state: GameState } | { readonly ok: false; readonly error: string };

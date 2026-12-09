@@ -234,6 +234,11 @@ A partida é salva automaticamente no navegador a cada ação.
 - São oito cartas: tempestade no mar, colheita farta, febre na colônia, desertor rival com mapas, mercador estrangeiro, pedido de capela, presentes de uma aldeia amiga e veio de prata.
 - Cada escolha tem consequência: ouro, comida, sinos de liberdade, tensão com rivais, amizade das aldeias, carga perdida ou imposto. As escolhas que custam ouro ficam desativadas quando falta dinheiro.
 
+## Expedição e desafio do dia
+
+- **Expedição:** na tela inicial, escolha "Expedição" em vez de "Partida completa". É uma partida curta, de 40 turnos (a barra do topo mostra "Turno 12/40"), que termina com a pontuação. Explorar o mapa também soma pontos.
+- **Desafio do dia:** uma expedição com a mesma seed, campanha e nação para todo mundo naquele dia. A tela inicial mostra o seu recorde de hoje, e no fim dá para copiar o resultado e mandar para os amigos.
+
 ## Funções dos personagens
 
 - **Quem funda colônias:** só colonos livres. Soldados guardam e conquistam; numa colônia podem dar baixa e virar colonos.

@@ -1,5 +1,5 @@
 import { generateRumors } from "./rumors.ts";
-import { CAMPAIGN_INFO, type CampaignId } from "./campaigns.ts";
+import { CAMPAIGN_INFO, CAMPAIGNS, type CampaignId } from "./campaigns.ts";
 import { initialDiplomacy } from "./diplomacy.ts";
 import { newPlayer } from "./europe.ts";
 import { emptyExplored, revealAllUnits } from "./fog.ts";
@@ -7,7 +7,7 @@ import { generateMap, startingSeaPosition } from "./generate.ts";
 import { generateSettlements } from "./natives.ts";
 import { hashToUnit } from "./rng.ts";
 import type { NationId } from "./rules.ts";
-import type { GameState } from "./types.ts";
+import type { GameMode, GameState } from "./types.ts";
 import { addUnit } from "./units.ts";
 
 export const DEFAULT_MAP_WIDTH = 40;
@@ -33,7 +33,28 @@ export interface NewGameOptions {
   readonly campaign?: CampaignId;
   readonly width?: number;
   readonly height?: number;
+  /** Partida completa (padrão) ou expedição curta. */
+  readonly mode?: GameMode;
 }
+
+/** Turnos de uma expedição. */
+export const EXPEDITION_TURNS = 40;
+
+/** Transforma o texto do dia ("2026-12-09") num número, sempre o mesmo para o mesmo dia. */
+const hashText = (text: string): number => {
+  let hash = 2166136261;
+  for (const char of text) hash = Math.imul(hash ^ (char.codePointAt(0) ?? 0), 16777619);
+  return (hash >>> 0) % 2 ** 31;
+};
+
+/** Desafio do dia: a mesma seed, campanha e nação para todo mundo naquele dia. */
+export const dailyChallenge = (day: string): { readonly seed: number; readonly campaign: CampaignId; readonly nation: NationId; readonly mode: GameMode } => {
+  const seed = hashText(`mare-tenebrosum:${day}`);
+  const campaign = CAMPAIGNS[seed % CAMPAIGNS.length] ?? "americas";
+  const nations = CAMPAIGN_INFO[campaign].nations;
+  const nation = nations[Math.floor(seed / 7) % nations.length] ?? "portugal";
+  return { seed, campaign, nation, mode: { kind: "expedition", turns: EXPEDITION_TURNS, daily: day } };
+};
 
 /**
  * Nova partida: o jogador começa em alto-mar com uma caravela
@@ -53,7 +74,7 @@ export const createGame = (options: NewGameOptions): GameState => {
   const rivals = pickRivals(options.seed, options.nation, campaign);
   const rivalIds = rivals.map((_, i) => `ai${i + 1}`);
   const initial: GameState = {
-    version: 22,
+    version: 23,
     campaign,
     roads: [],
     plowed: [],
@@ -74,7 +95,8 @@ export const createGame = (options: NewGameOptions): GameState => {
     diplomacy: initialDiplomacy([HUMAN_PLAYER_ID, ...rivalIds]),
     outcome: null,
     reports: [],
-    rumors: []
+    rumors: [],
+    mode: options.mode ?? { kind: "campaign" }
   };
 
   const start = startingSeaPosition(map);

@@ -205,6 +205,8 @@ export const checkOutcome = (state: GameState, playerId: PlayerId): GameState["o
     if (regulars === 0 && player.refRemaining === 0) return "won";
   }
   if (state.year >= CAMPAIGN_INFO[state.campaign].endYear) return "timeUp";
+  // Expedição: termina depois do número de turnos combinado, e vale a pontuação.
+  if (state.mode.kind === "expedition" && state.turn > state.mode.turns) return "timeUp";
   return null;
 };
 
@@ -216,5 +218,7 @@ export const score = (state: GameState, playerId: PlayerId): number => {
     .filter((c) => c.owner === playerId)
     .reduce((sum, c) => sum + workersOf(state, c.id).length, 0);
   const independence = state.outcome === "won" ? 500 : 0;
-  return population * 10 + Math.floor(player.gold / 100) + nationRebelPercent(state, playerId) + player.fathers.length * 20 + independence;
+  // Na expedição, explorar também conta: 1 ponto a cada 20 casas conhecidas.
+  const explored = state.mode.kind === "expedition" ? Math.floor(player.explored.reduce((sum, seen) => sum + seen, 0) / 20) : 0;
+  return population * 10 + Math.floor(player.gold / 100) + nationRebelPercent(state, playerId) + player.fathers.length * 20 + independence + explored;
 };
