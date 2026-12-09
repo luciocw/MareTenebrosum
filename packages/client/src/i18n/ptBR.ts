@@ -998,7 +998,22 @@ export const ptBR = {
   "assault.wave.1": "2ª onda",
   "assault.wave.2": "3ª onda",
   "assault.cancel": "Cancelar",
-  "assault.go": "Atacar!"
+  "assault.go": "Atacar!",
+  "battle.abilities": "Habilidades",
+  "battle.ability.volley": "Salva",
+  "battle.ability.volley.hint": "Todos os mosquetes atiram juntos, com mira melhor. Recarga de 30 s.",
+  "battle.ability.militia": "Chamar milícia",
+  "battle.ability.militia.hint": "Os colonos lutam por 20 s. A colônia perde a produção do turno.",
+  "battle.ability.charge": "Carga",
+  "battle.ability.charge.hint": "Suas tropas correm por 5 s. Recarga de 25 s.",
+  "battle.ability.retreat": "Recuar",
+  "battle.ability.retreat.hint": "Salva quem ainda está de pé e termina a batalha.",
+  "battle.ability.used": "{name} (usada)",
+  "battle.militiaCost": "Os colonos largaram o trabalho: a colônia perde a produção deste turno.",
+  "resume.title": "Batalha em {colony}",
+  "resume.body": "A batalha contra {nation} em {colony} começou e ficou pela metade. Continue de onde parou ou resolva automaticamente; o resultado da mesma posição é sempre o mesmo.",
+  "resume.continue": "Continuar",
+  "journal.defense-locked": "A defesa já está posicionada."
 } as const;
 
 export type MessageKey = keyof typeof ptBR;

@@ -37,7 +37,7 @@ import type { GameState } from "./types.ts";
  * v25: dois jogadores no mesmo aparelho (caixa de entrada por jogador) e histórico para o gráfico final.
  * v26: pedidos da Coroa.
  */
-export const SAVE_VERSION = 29;
+export const SAVE_VERSION = 30;
 
 const positionSchema = z.object({ x: z.number().int(), y: z.number().int() });
 const amountsSchema = z.record(z.enum(GOODS), z.number().int());
@@ -154,7 +154,8 @@ const battleSetupSchema = z.object({
       reload: z.number().int().positive(),
       step: z.number().int().positive(),
       splash: z.boolean(),
-      reserve: z.boolean()
+      reserve: z.boolean(),
+      delay: z.number().int().nonnegative()
     })
   ),
   seed: z.number().int()
@@ -287,7 +288,8 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
       hammers: z.number().int().min(0),
       liberty: z.number().int().min(0),
       lessons: z.number().int().min(0),
-      wanting: z.boolean()
+      wanting: z.boolean(),
+      mustered: z.boolean()
     })
   ),
   nextColonyId: z.number().int().positive(),
@@ -328,7 +330,9 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
   pendingBattles: z.array(
     z.object({
       setup: battleSetupSchema,
-      attack: z.array(z.object({ id: z.string(), entry: z.number().int().nonnegative(), wave: z.number().int().nonnegative() }))
+      attack: z.array(z.object({ id: z.string(), entry: z.number().int().nonnegative(), wave: z.number().int().nonnegative() })),
+      defense: z.array(z.object({ id: z.string(), cell: positionSchema })).nullable(),
+      resolver: z.string()
     })
   )
 });

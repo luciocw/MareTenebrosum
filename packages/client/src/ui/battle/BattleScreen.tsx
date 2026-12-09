@@ -1,10 +1,15 @@
 import {
+  abilityStatus,
+  acceptedOrders,
   findColony,
   findPlayer,
   simulateBattle,
   TICKS_PER_SECOND,
   VETERAN_KNOCKOUTS,
-  type BattleRecord,
+  type BattleOrder,
+  type BattleOrderKind,
+  type BattlePlacement,
+  type BattleSetup,
   type BattleSide,
   type GameState
 } from "@mare/engine";
@@ -16,28 +21,47 @@ import { drawBattle, SIDE_COLORS } from "./drawBattle.ts";
 import { buildTracks } from "./replay.ts";
 
 interface BattleScreenProps {
-  /** A partida depois da batalha (para nomes e veteranos). */
+  /** A partida (para nomes e nações). */
   readonly game: GameState;
-  readonly record: BattleRecord;
-  /** Jogador que assiste: define o que é vitória e derrota. */
+  readonly setup: BattleSetup;
+  readonly placement: BattlePlacement;
+  /** Ordens já dadas (numa reprodução) ou nenhuma (ao vivo). */
+  readonly orders: readonly BattleOrder[];
+  /** Jogador que assiste: define o que é vitória e derrota e quais habilidades aparecem. */
   readonly viewer: string;
-  readonly onClose: () => void;
+  /** Ao vivo: o jogador pode usar as habilidades; o resultado só vale ao fechar. */
+  readonly live: boolean;
   /** Abrir já no fim (resolução automática). */
   readonly startAtEnd?: boolean;
+  /** Fecha a tela, devolvendo as ordens dadas. */
+  readonly onClose: (orders: readonly BattleOrder[]) => void;
 }
 
-/** Tela que reproduz a batalha: velocidade normal ou 2×, pausa e "pular para o fim". */
-export const BattleScreen = ({ game, record, viewer, onClose, startAtEnd = false }: BattleScreenProps) => {
+const ABILITIES: Readonly<Record<BattleSide, readonly BattleOrderKind[]>> = {
+  defense: ["volley", "militia"],
+  attack: ["charge", "retreat"]
+};
+
+/** Recargas maiores que isto significam "não volta mais nesta batalha". */
+const MAX_COOLDOWN = 60 * TICKS_PER_SECOND;
+
+/**
+ * Tela da batalha: reproduz a simulação com velocidade normal ou 2×, pausa e "pular para o fim".
+ * Ao vivo, as habilidades entram como ordens com hora marcada e a simulação roda de novo do início.
+ */
+export const BattleScreen = ({ game, setup, placement, orders: given, viewer, live, startAtEnd = false, onClose }: BattleScreenProps) => {
   const t = useTranslate();
-  const { setup, result } = record;
-  const replay = useMemo(() => simulateBattle(setup, record.placement, record.orders, { record: true }), [setup, record.placement, record.orders]);
+  const [orders, setOrders] = useState<readonly BattleOrder[]>(given);
+  const replay = useMemo(() => simulateBattle(setup, placement, orders, { record: true }), [setup, placement, orders]);
   const tracks = useMemo(() => buildTracks(replay.frames), [replay.frames]);
   const total = Math.max(1, replay.frames.length - 1);
-  const [tick, setTick] = useState(startAtEnd ? total : 0);
+  const [tick, setTick] = useState(startAtEnd ? Number.MAX_SAFE_INTEGER : 0);
   const [speed, setSpeed] = useState(1);
   const [playing, setPlaying] = useState(true);
   const canvas = useRef<HTMLCanvasElement | null>(null);
-  const finished = tick >= total;
+  const now = Math.min(tick, total);
+  const finished = now >= total;
+  const { result } = replay;
 
   const attacker = findPlayer(game, setup.attacker);
   const defender = findPlayer(game, setup.defender);
@@ -50,9 +74,9 @@ export const BattleScreen = ({ game, record, viewer, onClose, startAtEnd = false
   useEffect(() => {
     if (!playing || finished) return;
     let last = performance.now();
-    let frame = requestAnimationFrame(function advance(now) {
-      const elapsed = Math.min(250, now - last);
-      last = now;
+    let frame = requestAnimationFrame(function advance(moment) {
+      const elapsed = Math.min(250, moment - last);
+      last = moment;
       setTick((current) => Math.min(total, current + (elapsed / 1000) * TICKS_PER_SECOND * speed));
       frame = requestAnimationFrame(advance);
     });
@@ -62,20 +86,29 @@ export const BattleScreen = ({ game, record, viewer, onClose, startAtEnd = false
   useEffect(() => {
     const context = canvas.current?.getContext("2d");
     if (context === null || context === undefined) return;
-    drawBattle(context, setup, replay.frames, tracks, tick, art);
-  }, [setup, replay.frames, tracks, tick, art]);
+    drawBattle(context, setup, replay.frames, tracks, now, art);
+  }, [setup, replay.frames, tracks, now, art]);
 
   const colony = findColony(game, setup.colonyId)?.name ?? "";
   const mySide: BattleSide | null = viewer === setup.attacker ? "attack" : viewer === setup.defender ? "defense" : null;
   const won = mySide !== null && result.winner === mySide;
   const fallen = (side: BattleSide): number =>
-    result.fighters.filter((f) => f.down && setup.combatants.some((c) => c.id === f.id && c.side === side && c.role !== "militia")).length;
+    result.fighters.filter((f) => f.down && setup.combatants.some((c) => c.id === f.id && c.side === side && c.unitId !== null && c.role !== "militia")).length;
   const veterans = result.fighters.filter((f) => {
     const c = setup.combatants.find((x) => x.id === f.id);
     return c?.side === mySide && (c.role === "musket" || c.role === "regular") && !f.down && f.knockouts >= VETERAN_KNOCKOUTS;
   }).length;
   const enemySide: BattleSide = mySide === "defense" ? "attack" : "defense";
-  const seconds = Math.floor(tick / TICKS_PER_SECOND);
+  const seconds = Math.floor(now / TICKS_PER_SECOND);
+
+  // Habilidade usada agora vale a partir do próximo passo: o que já passou não muda.
+  const nextTick = Math.floor(now) + 1;
+  const accepted = acceptedOrders(setup, orders);
+  const use = (kind: BattleOrderKind): void => {
+    setOrders([...orders, { tick: nextTick, kind }]);
+    setPlaying(true);
+  };
+  const abilities = live && mySide !== null && !finished ? ABILITIES[mySide] : [];
 
   return (
     <div className="battle-backdrop" role="dialog" aria-label={t("battle.title", { colony })}>
@@ -102,9 +135,32 @@ export const BattleScreen = ({ game, record, viewer, onClose, startAtEnd = false
               <p>{t(`battle.end.${result.end}.${result.winner}`, { colony })}</p>
               <p>{t("battle.fallen", { ours: mySide === null ? 0 : fallen(mySide), theirs: fallen(enemySide) })}</p>
               {veterans > 0 && <p>{t("battle.veterans", { count: veterans })}</p>}
+              {result.militiaCalled && mySide === "defense" && <p>{t("battle.militiaCost")}</p>}
             </div>
           )}
         </div>
+        {abilities.length > 0 && (
+          <div className="battle__abilities" role="group" aria-label={t("battle.abilities")}>
+            {abilities.map((kind) => {
+              const status = abilityStatus(setup, accepted, kind, nextTick);
+              if (!status.available) return null;
+              const name = t(`battle.ability.${kind}`);
+              const label = status.wait > MAX_COOLDOWN ? t("battle.ability.used", { name }) : status.wait > 0 ? `${name} · ${Math.ceil(status.wait / TICKS_PER_SECOND)} s` : name;
+              return (
+                <button
+                  key={kind}
+                  type="button"
+                  className="ink-button battle__ability"
+                  disabled={status.wait > 0}
+                  title={t(`battle.ability.${kind}.hint`)}
+                  onClick={() => use(kind)}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        )}
         <footer className="battle__controls">
           <span className="battle__clock" aria-live="off">
             {t("battle.clock", { seconds })}
@@ -123,7 +179,7 @@ export const BattleScreen = ({ game, record, viewer, onClose, startAtEnd = false
             </>
           )}
           {finished && (
-            <button type="button" className="ink-button ink-button--primary" onClick={onClose}>
+            <button type="button" className="ink-button ink-button--primary" onClick={() => onClose(orders)}>
               {t("battle.close")}
             </button>
           )}

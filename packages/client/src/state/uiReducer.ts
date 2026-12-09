@@ -1,4 +1,4 @@
-import { type AttackPlan, assaultPreview, colonyAssault, type BattleRecord, type DefenderPlacement, type PendingError, resolvePendingBattle, answerCrownRequest, type CrownError, humanPlayers, startEscort, type EscortError, resolveEvent, type EventError, type GameMode, ALLY_UPKEEP, formAlliance, giftAlly, buyColony, sellColony, swapColonies, type DealError, proposeTreaty, renounceTreaty, TREATY_RADIUS, treatyPartnerAt } from "@mare/engine";
+import { type AttackPlan, type BattleOrder, lockDefense, assaultPreview, colonyAssault, type BattleRecord, type DefenderPlacement, type PendingError, resolvePendingBattle, answerCrownRequest, type CrownError, humanPlayers, startEscort, type EscortError, resolveEvent, type EventError, type GameMode, ALLY_UPKEEP, formAlliance, giftAlly, buyColony, sellColony, swapColonies, type DealError, proposeTreaty, renounceTreaty, TREATY_RADIUS, treatyPartnerAt } from "@mare/engine";
 import {
   startExploring,
   type ExploreError,
@@ -171,6 +171,8 @@ export interface UiState {
   readonly battleAtEnd: boolean;
   /** Ataque a colônia sendo planejado (soldado escolhido e alvo), ou null. */
   readonly assault: { readonly attackerId: string; readonly target: Position } | null;
+  /** Batalha marcada sendo jogada ao vivo (id da colônia), ou null. */
+  readonly live: string | null;
 }
 
 export type UiAction =
@@ -194,7 +196,10 @@ export type UiAction =
   | { readonly type: "holdTile"; readonly position: Position }
   | { readonly type: "closeInspect" }
   | { readonly type: "closeBattle" }
-  | { readonly type: "launchAssault"; readonly attackerIds: readonly string[]; readonly colonyId: string; readonly plan: readonly AttackPlan[] | null }
+  | { readonly type: "launchAssault"; readonly attackerIds: readonly string[]; readonly colonyId: string; readonly plan: readonly AttackPlan[] | null; readonly live: boolean }
+  | { readonly type: "fightBattle"; readonly colonyId: string; readonly defense: readonly DefenderPlacement[] }
+  | { readonly type: "playBattle"; readonly colonyId: string }
+  | { readonly type: "finishBattle"; readonly colonyId: string; readonly orders: readonly BattleOrder[] }
   | { readonly type: "cancelAssault" }
   | { readonly type: "defendBattle"; readonly colonyId: string; readonly defense: readonly DefenderPlacement[] | null }
   | { readonly type: "dragMove"; readonly position: Position }
@@ -304,7 +309,8 @@ export const initialUiState: UiState = {
   outcomeDismissed: false,
   battle: null,
   battleAtEnd: false,
-  assault: null
+  assault: null,
+  live: null
 };
 
 type ActionError =
@@ -1095,13 +1101,28 @@ const reduce = (state: UiState, action: UiAction): UiState => {
       return { ...state, councilOpen: true, confirmDeclare: false, journal: [] };
 
     case "closeBattle":
-      return { ...state, battle: null, battleAtEnd: false };
+      return { ...state, battle: null, battleAtEnd: false, live: null };
+
+    case "fightBattle": {
+      const locked = lockDefense(game, action.colonyId, action.defense);
+      if (!locked.ok) return { ...state, journal: journalForError(locked.error) };
+      return { ...state, game: locked.state, live: action.colonyId };
+    }
+
+    case "playBattle":
+      return { ...state, live: action.colonyId };
+
+    case "finishBattle": {
+      const result = resolvePendingBattle(game, action.colonyId, null, action.orders);
+      if (!result.ok) return { ...state, live: null, journal: journalForError(result.error) };
+      return { ...state, game: result.state, live: null, battle: null, journal: [journalForEvent(result.state, result.event)] };
+    }
 
     case "cancelAssault":
       return { ...state, assault: null };
 
     case "launchAssault": {
-      const result = colonyAssault(game, action.attackerIds, action.colonyId, action.plan);
+      const result = colonyAssault(game, action.attackerIds, action.colonyId, action.plan, action.live);
       if (!result.ok) return { ...state, assault: null, journal: journalForError(result.error) };
       const outcome = result.outcome;
       const colony = findColony(result.state, action.colonyId)?.name ?? "";
@@ -1112,6 +1133,9 @@ const reduce = (state: UiState, action: UiAction): UiState => {
             ? { key: "journal.colonyConquered", params: { colony } }
             : { key: "journal.attackLost", keyParams: { nation: nationKeyOf(game, outcome.defenderOwner) } };
       const lead = action.attackerIds[0] ?? "";
+      // Ataque ao vivo contra a IA: a batalha fica marcada e a tela abre para jogar.
+      const mine = result.state.pendingBattles.some((b) => b.setup.colonyId === action.colonyId && b.resolver === game.currentPlayerId);
+      if (outcome.kind === "pending" && mine) return { ...state, game: result.state, assault: null, live: action.colonyId, journal: [] };
       return {
         ...afterAction({ ...state, assault: null }, result.state, lead),
         journal: [entry],

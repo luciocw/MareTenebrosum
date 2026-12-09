@@ -162,7 +162,7 @@ export const AttackPrep = ({ game, preview, dispatch }: AttackPrepProps) => {
             type="button"
             className="ink-button"
             disabled={ids.length === 0}
-            onClick={() => dispatch({ type: "launchAssault", attackerIds: ids, colonyId: preview.colonyId, plan: null })}
+            onClick={() => dispatch({ type: "launchAssault", attackerIds: ids, colonyId: preview.colonyId, plan: null, live: false })}
           >
             {t("prep.resolve")}
           </button>
@@ -170,7 +170,7 @@ export const AttackPrep = ({ game, preview, dispatch }: AttackPrepProps) => {
             type="button"
             className="ink-button ink-button--primary"
             disabled={ids.length === 0}
-            onClick={() => dispatch({ type: "launchAssault", attackerIds: ids, colonyId: preview.colonyId, plan })}
+            onClick={() => dispatch({ type: "launchAssault", attackerIds: ids, colonyId: preview.colonyId, plan, live: true })}
           >
             {t("assault.go")}
           </button>

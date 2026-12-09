@@ -1,6 +1,7 @@
 import {
   autoPlace,
   defenderCells,
+  placeableDefenders,
   findColony,
   findPlayer,
   type BattleSetup,
@@ -24,9 +25,9 @@ interface DefensePrepProps {
 
 const sameCell = (a: Position, b: Position): boolean => a.x === b.x && a.y === b.y;
 
-/** Quem o jogador posiciona: os defensores que lutam desde o início (a reserva entra depois). */
+/** Quem o jogador posiciona: os defensores que lutam desde o início (a milícia de reserva e os aliados chegam depois). */
 const startingDefaults = (setup: BattleSetup): DefenderPlacement[] =>
-  autoPlace(setup, "defense").defense.filter((p) => setup.combatants.some((c) => c.id === p.id && !c.reserve));
+  autoPlace(setup, "defense").defense.filter((p) => placeableDefenders(setup).some((c) => c.id === p.id && !c.reserve));
 
 /** Converte o toque na tela numa casa do campo (o canvas pode estar com bordas por causa da proporção). */
 const cellFromPointer = (event: PointerEvent<HTMLCanvasElement>, setup: BattleSetup): Position | null => {
@@ -178,7 +179,7 @@ export const DefensePrep = ({ game, battle, dispatch }: DefensePrepProps) => {
           <button
             type="button"
             className="ink-button ink-button--primary"
-            onClick={() => dispatch({ type: "defendBattle", colonyId: setup.colonyId, defense: placement })}
+            onClick={() => dispatch({ type: "fightBattle", colonyId: setup.colonyId, defense: placement })}
           >
             {t("prep.fight")}
           </button>

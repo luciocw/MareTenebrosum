@@ -91,7 +91,22 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   // v28: batalhas de colônia. Ninguém era veterano.
   27: (save) => ({ ...save, units: mapObjects(save["units"], (unit) => ({ ...unit, veteran: false })) }),
   // v29: batalhas pendentes. Nenhuma nas partidas antigas.
-  28: (save) => ({ ...save, pendingBattles: [] })
+  28: (save) => ({ ...save, pendingBattles: [] }),
+  // v30: habilidades e terreno nas batalhas. Batalhas marcadas são do defensor, ainda sem defesa;
+  // ninguém esperava emboscada; nenhuma colônia tinha chamado a milícia.
+  29: (save) => ({
+    ...save,
+    colonies: mapObjects(save["colonies"], (c) => ({ ...c, mustered: false })),
+    pendingBattles: mapObjects(save["pendingBattles"], (b) => {
+      const setup = isRecord(b["setup"]) ? b["setup"] : {};
+      return {
+        ...b,
+        defense: null,
+        resolver: setup["defender"],
+        setup: { ...setup, combatants: mapObjects(setup["combatants"], (c) => ({ ...c, delay: 0 })) }
+      };
+    })
+  })
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {

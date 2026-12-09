@@ -2,7 +2,7 @@
  * O campo de batalha: uma grade de 7×11 gerada das casas do mapa em volta da colônia.
  * O inimigo entra por cima (o lado de onde veio no mapa) e a colônia fica embaixo, no meio.
  */
-import { isWaterAt } from "../map.ts";
+import { inBounds, isWaterAt, terrainAt, tileIndex } from "../map.ts";
 import type { GameState, Position } from "../types.ts";
 import { type BattleField, type CellKind, FIELD_HEIGHT, FIELD_WIDTH, TOWN_ROW, WALL_ROW } from "./types.ts";
 
@@ -80,10 +80,22 @@ export const mapTileForCell = (colony: Position, forward: Position, cell: Positi
 
 const ENTRY_COLUMNS: readonly number[] = [1, 3, 5];
 
-/** Terreno do campo a partir de uma casa do mapa (mata, colina e estrada entram na etapa T5). */
+/** Terreno do campo a partir de uma casa do mapa. */
 export type TerrainReader = (state: GameState, tile: Position) => CellKind;
 
-const waterOnly: TerrainReader = (state, tile) => (isWaterAt(state.map, tile) ? "water" : "open");
+/**
+ * Mata e pântano viram mata (atrasa quem anda, protege quem defende); colina e montanha viram
+ * colina (mais alcance); estrada acelera; água bloqueia; o resto é campo aberto.
+ */
+export const mapTerrain: TerrainReader = (state, tile) => {
+  if (!inBounds(state.map, tile)) return "open";
+  if (isWaterAt(state.map, tile)) return "water";
+  if (state.roads.includes(tileIndex(state.map, tile))) return "road";
+  const terrain = terrainAt(state.map, tile);
+  if (terrain === "forest" || terrain === "marsh") return "forest";
+  if (terrain === "hills" || terrain === "mountains") return "hill";
+  return "open";
+};
 
 /**
  * Monta o campo: terreno do mapa em volta, a vila embaixo e a paliçada (se houver).
@@ -94,7 +106,7 @@ export const buildField = (
   colony: Position,
   from: Position,
   stockade: boolean,
-  readTerrain: TerrainReader = waterOnly
+  readTerrain: TerrainReader = mapTerrain
 ): BattleField => {
   const forward = attackDirection(colony, from);
   const center = { x: Math.floor(FIELD_WIDTH / 2), y: FIELD_HEIGHT - 1 };

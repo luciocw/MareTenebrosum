@@ -254,6 +254,8 @@ const advanceConstruction = (colony: Colony, hammers: number): { colony: Colony;
 const runColony = (state: GameState, colonyId: string): ColonyTurn => {
   const colony = findColony(state, colonyId);
   if (colony === null) return { state, events: [], bells: 0, crosses: 0 };
+  // Milícia chamada numa batalha: neste turno ninguém trabalhou.
+  if (colony.mustered) return { state: replaceColony(state, colony.id, (c) => ({ ...c, mustered: false })), events: [], bells: 0, crosses: 0 };
   const production = colonyProduction(state, colony);
   const events: GameEvent[] = [];
 

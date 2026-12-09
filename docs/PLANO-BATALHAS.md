@@ -168,3 +168,17 @@ Comece pela etapa T1. Leia antes `CLAUDE.md`, este arquivo e as seções de comb
 - "Atacar!" usa o plano; "Resolver automaticamente" usa entradas automáticas e mostra direto o resultado; "Cancelar" não gasta o turno.
 - A IA posiciona a defesa dela sozinha (`autoPlace`). Contra outro jogador humano (modo de dois), o plano fica guardado na batalha marcada e o defensor posiciona na vez dele.
 - Motor: `assaultPreview` e `launchAssault` (`battle/assault.ts`), e `colonyAssault` em `combat.ts`, com o resultado no formato do ataque comum.
+
+### T5a — Habilidades e terreno (feito)
+
+- **Terreno do mapa** entra no campo:
+  - mata e pântano deixam mais lento e dão cobertura a quem defende;
+  - colina e montanha dão +1 de alcance;
+  - estrada deixa mais rápido.
+- **Ordens ao vivo**, com tempo de recarga visível no botão:
+  - defesa: "Salva" (+15 de pontaria; recarga de 30 s) e "Chamar milícia" (uma vez, 20 s de reforço; a colônia perde a produção do turno);
+  - ataque: "Carga" (5 s com o dobro da velocidade; recarga de 25 s) e "Recuar" (encerra a batalha como derrota, sem mais perdas).
+  - A mesma validação (`abilityStatus` e `acceptedOrders`) serve à interface e à simulação.
+- **Emboscada aliada**: com aldeia aliada por perto, 2 guerreiros entram pelo flanco depois de 20 s. Eles têm sprite próprio.
+- **Batalha ao vivo sem trapaça**: a posição fica gravada na batalha marcada. Ao recarregar no meio, a tela oferece "Continuar" ou "Resolver automaticamente", e o resultado é o mesmo para as mesmas ordens.
+- Save v30: `Colony.mustered`, `Combatant.delay`, e `defense` e `resolver` em `PendingBattle`.

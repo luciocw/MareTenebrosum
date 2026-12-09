@@ -1,13 +1,15 @@
 /**
- * Batalhas pendentes: quando um jogador humano é atacado numa colônia, a batalha fica marcada
- * (e salva) até ele posicionar a defesa. Fechar o app no meio não muda nada: a seed é a mesma.
+ * Batalhas marcadas: quando um jogador humano é atacado numa colônia (ou ataca a IA e quer
+ * assistir e dar ordens), a batalha fica salva no jogo até ele jogá-la. Fechar o app no meio
+ * não muda nada: a seed, o posicionamento travado e o resultado são os mesmos.
  */
 import type { GameEvent, GameState, PlayerId } from "../types.ts";
 import { applyBattleResult, autoResolve } from "./apply.ts";
 import { autoPlace, completeDefense, isValidDefense, setupBattle } from "./setup.ts";
-import type { AttackerPlacement, BattleOrder, BattleRecord, DefenderPlacement, PendingBattle } from "./types.ts";
+import { ORDER_SIDE } from "./simulate.ts";
+import type { AttackerPlacement, BattleOrder, BattleRecord, BattleSide, DefenderPlacement, PendingBattle } from "./types.ts";
 
-export type PendingError = "no-battle" | "not-your-battle" | "invalid-placement" | "battle-expired";
+export type PendingError = "no-battle" | "not-your-battle" | "invalid-placement" | "battle-expired" | "defense-locked";
 
 export type PendingResult =
   | { readonly ok: true; readonly state: GameState; readonly record: BattleRecord; readonly event: GameEvent }
@@ -17,9 +19,12 @@ export type PendingResult =
 export const pendingBattleAt = (state: GameState, colonyId: string): PendingBattle | null =>
   state.pendingBattles.find((b) => b.setup.colonyId === colonyId) ?? null;
 
-/** Batalhas esperando a defesa deste jogador. */
+/** Batalhas que este jogador precisa jogar. */
 export const pendingBattlesFor = (state: GameState, playerId: PlayerId): PendingBattle[] =>
-  state.pendingBattles.filter((b) => b.setup.defender === playerId);
+  state.pendingBattles.filter((b) => b.resolver === playerId);
+
+/** Lado de quem joga a batalha marcada. */
+export const resolverSide = (battle: PendingBattle): BattleSide => (battle.resolver === battle.setup.attacker ? "attack" : "defense");
 
 /** Quem defende é um jogador humano (que posiciona a defesa na tela)? */
 export const defendsInPerson = (state: GameState, playerId: PlayerId): boolean => {
@@ -27,23 +32,32 @@ export const defendsInPerson = (state: GameState, playerId: PlayerId): boolean =
   return player !== undefined && !player.ai && !player.crown;
 };
 
+export interface ScheduleOptions {
+  /** Como o ataque entra; sem isso, entradas automáticas. */
+  readonly attack?: readonly AttackerPlacement[];
+  /** Quem joga: por padrão o defensor. */
+  readonly resolver?: PlayerId;
+  /** Defesa já posicionada (a da IA, quando quem joga é o atacante). */
+  readonly lockedDefense?: boolean;
+}
+
 /**
  * Marca a batalha: os atacantes gastam o turno e esperam. Um segundo ataque à mesma colônia
  * no mesmo turno junta as tropas na batalha já marcada.
  */
-export const schedulePendingBattle = (
-  state: GameState,
-  attackerIds: readonly string[],
-  colonyId: string,
-  attack?: readonly AttackerPlacement[]
-): GameState | null => {
+export const schedulePendingBattle = (state: GameState, attackerIds: readonly string[], colonyId: string, options: ScheduleOptions = {}): GameState | null => {
   const existing = pendingBattleAt(state, colonyId);
   const previous = existing?.setup.combatants.filter((c) => c.side === "attack").flatMap((c) => (c.unitId === null ? [] : [c.unitId])) ?? [];
   const ids = [...new Set([...previous, ...attackerIds])];
   const setup = setupBattle(state, ids, colonyId);
   if (setup === null) return null;
-  const valid = attack !== undefined && attack.length > 0 && existing === null ? attack : autoPlace(setup, "attack").attack;
-  const battle: PendingBattle = { setup, attack: valid };
+  const attack = options.attack !== undefined && options.attack.length > 0 && existing === null ? options.attack : autoPlace(setup, "attack").attack;
+  const battle: PendingBattle = {
+    setup,
+    attack,
+    defense: options.lockedDefense === true ? autoPlace(setup, "defense").defense : null,
+    resolver: options.resolver ?? setup.defender
+  };
   return {
     ...state,
     units: state.units.map((u) => (ids.includes(u.id) ? { ...u, movesLeft: 0, destination: null, fortified: false } : u)),
@@ -56,9 +70,31 @@ const withoutBattle = (state: GameState, colonyId: string): GameState => ({
   pendingBattles: state.pendingBattles.filter((b) => b.setup.colonyId !== colonyId)
 });
 
+const check = (state: GameState, colonyId: string): PendingBattle | PendingError => {
+  const battle = pendingBattleAt(state, colonyId);
+  if (battle === null) return "no-battle";
+  if (battle.resolver !== state.currentPlayerId) return "not-your-battle";
+  const colony = state.colonies.find((c) => c.id === colonyId);
+  if (colony === undefined || colony.owner !== battle.setup.defender) return "battle-expired";
+  return battle;
+};
+
 /**
- * Resolve a batalha marcada com a defesa escolhida (ou automática, se `defense` for null).
- * Só o dono da colônia resolve; se a colônia mudou de dono antes, a batalha é cancelada.
+ * Trava a defesa escolhida antes de lutar: daqui em diante, fechar o app e voltar
+ * só oferece "continuar" ou "resolver automaticamente" — com esta mesma defesa.
+ */
+export const lockDefense = (state: GameState, colonyId: string, defense: readonly DefenderPlacement[]): { ok: true; state: GameState } | { ok: false; error: PendingError } => {
+  const battle = check(state, colonyId);
+  if (typeof battle === "string") return { ok: false, error: battle };
+  if (battle.defense !== null) return { ok: false, error: "defense-locked" };
+  if (!isValidDefense(battle.setup, defense)) return { ok: false, error: "invalid-placement" };
+  const locked: PendingBattle = { ...battle, defense: completeDefense(battle.setup, defense) };
+  return { ok: true, state: { ...state, pendingBattles: state.pendingBattles.map((b) => (b === battle ? locked : b)) } };
+};
+
+/**
+ * Resolve a batalha marcada com as ordens de quem joga. A defesa é a travada; se ainda não há,
+ * a escolhida aqui (ou a automática, com `defense` null). Ordens do outro lado são ignoradas.
  */
 export const resolvePendingBattle = (
   state: GameState,
@@ -66,14 +102,13 @@ export const resolvePendingBattle = (
   defense: readonly DefenderPlacement[] | null,
   orders: readonly BattleOrder[] = []
 ): PendingResult => {
-  const battle = pendingBattleAt(state, colonyId);
-  if (battle === null) return { ok: false, error: "no-battle" };
-  if (battle.setup.defender !== state.currentPlayerId) return { ok: false, error: "not-your-battle" };
-  const colony = state.colonies.find((c) => c.id === colonyId);
-  if (colony === undefined || colony.owner !== battle.setup.defender) return { ok: false, error: "battle-expired" };
-  if (defense !== null && !isValidDefense(battle.setup, defense)) return { ok: false, error: "invalid-placement" };
-  const chosen = completeDefense(battle.setup, defense ?? []);
-  const record = autoResolve(battle.setup, { defense: chosen, attack: battle.attack }, orders);
+  const battle = check(state, colonyId);
+  if (typeof battle === "string") return { ok: false, error: battle };
+  if (battle.defense === null && defense !== null && !isValidDefense(battle.setup, defense)) return { ok: false, error: "invalid-placement" };
+  const chosen = battle.defense ?? completeDefense(battle.setup, defense ?? []);
+  const side = resolverSide(battle);
+  const mine = orders.filter((o) => ORDER_SIDE[o.kind] === side);
+  const record = autoResolve(battle.setup, { defense: chosen, attack: battle.attack }, mine);
   const applied = applyBattleResult(withoutBattle(state, colonyId), battle.setup, record.result);
   const won = record.result.winner === "attack";
   const event: GameEvent = {
@@ -87,7 +122,7 @@ export const resolvePendingBattle = (
   return { ok: true, state: applied, record, event };
 };
 
-/** Fallback: resolve automaticamente tudo o que este jogador deixou pendente (ou descarta o que expirou). */
+/** Fallback: resolve automaticamente tudo o que este jogador deixou marcado (ou descarta o que expirou). */
 export const resolveAllPending = (state: GameState, playerId: PlayerId): { readonly state: GameState; readonly events: GameEvent[] } => {
   const events: GameEvent[] = [];
   let current = state;

@@ -177,13 +177,19 @@ export const attack = (state: GameState, attackerId: string, target: Position): 
  * Ataque planejado a uma colônia (tropas, entradas e ondas escolhidas), com o resultado
  * no mesmo formato do ataque comum.
  */
-export const colonyAssault = (state: GameState, attackerIds: readonly string[], colonyId: string, plan: readonly AttackPlan[] | null): CombatResult => {
+export const colonyAssault = (
+  state: GameState,
+  attackerIds: readonly string[],
+  colonyId: string,
+  plan: readonly AttackPlan[] | null,
+  live = false
+): CombatResult => {
   const colony = state.colonies.find((c) => c.id === colonyId);
   const lead = findUnit(state, attackerIds[0] ?? "");
   if (colony === undefined || lead === null) return fail("no-target");
   const defender = chooseDefender(state, colony.position, lead.owner, colony);
   const defenderKind = defender?.kind ?? "colonist";
-  const launched = launchAssault(state, attackerIds, colonyId, plan);
+  const launched = launchAssault(state, attackerIds, colonyId, plan, live);
   if (!launched.ok) return fail(launched.error);
   if (launched.record === null) {
     return { ok: true, state: launched.state, outcome: { kind: "pending", defender: defenderKind, defenderOwner: colony.owner, colonyId } };
