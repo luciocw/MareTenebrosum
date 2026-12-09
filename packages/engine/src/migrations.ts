@@ -47,7 +47,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     }))
   }),
   // v11: rotas automáticas. Nenhuma unidade antiga tinha rota.
-  10: (save) => ({ ...save, units: mapObjects(save["units"], (unit) => ({ ...unit, route: null })) })
+  10: (save) => ({ ...save, units: mapObjects(save["units"], (unit) => ({ ...unit, route: null })) }),
+  // v12: relações com aldeias. Nenhuma missão, terra comprada ou tributo nas partidas antigas.
+  11: (save) => ({
+    ...save,
+    settlements: mapObjects(save["settlements"], (settlement) => ({ ...settlement, mission: null, landGranted: [], lastTribute: -100 }))
+  })
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {

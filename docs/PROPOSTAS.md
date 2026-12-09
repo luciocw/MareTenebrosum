@@ -51,7 +51,7 @@ Um colono com 20 ferramentas vira **pioneiro** e trabalha alguns turnos num tile
 - **Avisos:** a rota pausa e avisa no diário quando faltam bens, não há espaço ou há inimigo no caminho.
 - O piloto também pode automatizar a exploração do mapa por batedores.
 
-## 5. Interação com povos nativos
+## 5. Interação com povos nativos ✅ (missões, compra de terra, presentes em bens, guias e tributo; alianças ficam para depois)
 
 - **Missão:** um missionário na aldeia melhora a atitude e gera convertidos.
 - **Comércio regular:** a carroça ou o navio (✅) e, depois, rotas automáticas.

@@ -59,7 +59,10 @@ export const RECRUIT_POOL_SIZE = 6;
 export const STARTING_POOL: readonly RecruitProfile[] = ["colonist", "servant", "farmer", "convict", "lumberjack", "pioneer"];
 
 /** Rendimento nas oficinas, paço e igreja, conforme a origem do colono. */
-export const WORKSHOP_FACTOR: Readonly<Record<UnitOrigin, number>> = { free: 1, servant: 0.67, convict: 0.5 };
+export const WORKSHOP_FACTOR: Readonly<Record<UnitOrigin, number>> = { free: 1, servant: 0.67, convict: 0.5, convert: 0.5 };
+
+/** Convertidos conhecem a terra: +1 nos bens do campo (comida, peles e lavouras). */
+export const CONVERT_FIELD_GOODS: ReadonlySet<Good> = new Set(["food", "furs", "cotton", "tobacco", "sugar", "lumber"]);
 
 /** Cruzes (fé): toda colônia reza um pouco; pregadores na igreja rezam mais. */
 export const BASE_CROSSES = 1;
