@@ -31,7 +31,10 @@ export const TopBar = ({ nation, year, turn, gold, taxRate, onEurope, onDiplomac
         <span className="topbar__tax">{t("hud.tax", { rate: taxRate })}</span>
       </div>
       <div className="topbar__date">
-        <span className="topbar__year">{t("hud.year", { year })}</span>
+        <span className="topbar__year">
+          <span className="year-long">{t("hud.year", { year })}</span>
+          <span className="year-short">{year}</span>
+        </span>
         <span className="topbar__turn">{t("hud.turn", { turn })}</span>
       </div>
       <div className="topbar__tools">
