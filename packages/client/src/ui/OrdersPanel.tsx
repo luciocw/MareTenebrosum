@@ -235,7 +235,7 @@ export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, actionShe
           >
             {t("action.endTurn")}
           </button>
-          {idle.length > 0 && <span className="ledger__idle numeral">{t("hud.idleCount", { count: idle.length })}</span>}
+          {idle.length > 0 && <span className="ledger__idle">{t("hud.idleCount", { count: idle.length })}</span>}
         </div>
         {confirmEndTurn && (idle.length > 0 || starving.length > 0) && (
           <div className="end-turn-warning" role="alert">
