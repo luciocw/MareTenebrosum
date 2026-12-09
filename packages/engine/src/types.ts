@@ -343,7 +343,7 @@ export type GameEvent =
     };
 
 export interface GameState {
-  readonly version: 31;
+  readonly version: 32;
   /** Continente e época da partida. */
   readonly campaign: CampaignId;
   /** Tiles com estrada (índices do mapa). */
@@ -370,8 +370,12 @@ export interface GameState {
   readonly rumors: readonly Position[];
   /** Partida completa ou expedição curta (com o dia do desafio, se for o desafio diário). */
   readonly mode: GameMode;
+  readonly pace: GamePace;
   /** Ataques a colônias de jogadores humanos esperando a defesa ser posicionada. */
   readonly pendingBattles: readonly PendingBattle[];
 }
+
+/** Ritmo da partida: o rápido cresce, constrói e acontece mais depressa. */
+export type GamePace = "normal" | "fast";
 
 export type GameMode = { readonly kind: "campaign" } | { readonly kind: "expedition"; readonly turns: number; readonly daily: string | null };

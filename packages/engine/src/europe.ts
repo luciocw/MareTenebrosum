@@ -10,7 +10,7 @@ import { EAST_OCEAN_COLUMNS, startingSeaPosition } from "./generate.ts";
 import { isWaterAt } from "./map.ts";
 import { applyTrade, askPrice, bidPrice } from "./market.ts";
 import { hashToUnit } from "./rng.ts";
-import { UNIT_INFO, type UnitKind, hasNationBonus } from "./rules.ts";
+import { UNIT_INFO, type UnitKind, hasNationBonus, pacedTurns } from "./rules.ts";
 import type { GameEvent, GameState, Player, PlayerId, Unit } from "./types.ts";
 import { addUnit, cargoOf, findUnit, freeSlots, maxMoves, replaceUnit } from "./units.ts";
 
@@ -119,7 +119,7 @@ export const sailToEurope = (state: GameState, shipId: string): EuropeResult => 
       ...u,
       movesLeft: 0,
       destination: null,
-      europe: { status: "outbound", turnsLeft: VOYAGE_TURNS, returnTo: u.position }
+      europe: { status: "outbound", turnsLeft: pacedTurns(state, VOYAGE_TURNS), returnTo: u.position }
     }))
   };
 };
@@ -130,7 +130,7 @@ export const sailToNewWorld = (state: GameState, shipId: string): EuropeResult =
   if (typeof ship === "string") return fail(ship);
   if (ship.europe === null || ship.europe.status !== "docked") return fail("not-in-europe");
   const returnTo = ship.europe.returnTo;
-  return { ok: true, state: replaceUnit(state, ship.id, (u) => ({ ...u, europe: { status: "inbound", turnsLeft: VOYAGE_TURNS, returnTo } })) };
+  return { ok: true, state: replaceUnit(state, ship.id, (u) => ({ ...u, europe: { status: "inbound", turnsLeft: pacedTurns(state, VOYAGE_TURNS), returnTo } })) };
 };
 
 /** Avança as viagens no fim do turno. */

@@ -112,3 +112,25 @@ npm run famine --workspace @mare/engine -- 4 150 all descuidado  # jogador que p
 
 **Decisão:** sem turno de folga. Os avisos já dão tempo de reagir; a folga só tiraria a consequência.
 O único caso de aviso curto é encher uma colônia recém-fundada (armazém vazio) de colonos nas oficinas: aí a morte vem no fim do mesmo turno, e o aviso é a confirmação do "Fim do turno".
+
+## Ritmo rápido (dez/2026)
+
+Opção "Em que ritmo?" na partida nova. No rápido (`pace: "fast"`):
+
+| Regra | Normal | Rápido |
+| --- | --- | --- |
+| Comida para nascer um colono | 200 | 120 (×0,6) |
+| Martelos, sinos e cruzes | ×1 | ×1,5 |
+| Viagem à Europa / tarefas de pioneiro | 2 turnos / 2–4 turnos | metade (mínimo 1) |
+| Primeira carta de evento / intervalo / chance | turno 6 / 8 / 25% | turno 3 / 4 / 40% |
+| Ouro inicial (todos, IA inclusive) | 1000 | 2000 |
+
+IA contra IA, Américas, 4 partidas, colônias do jogador (média aproximada):
+
+| Turno | Normal: colonos / rebeldes | Rápido: colonos / rebeldes |
+| --- | --- | --- |
+| 20 | 2 / 7% | 2 / 15% |
+| 40 | 3 / 15% | 4 / 20% |
+| 80 | 7–9 / 14% | 7–13 / 26% |
+
+A primeira carta de evento chega no turno 4–6 (no normal, 8–20).

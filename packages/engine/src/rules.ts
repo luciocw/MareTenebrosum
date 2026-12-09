@@ -139,3 +139,14 @@ export const START_YEAR = 1492;
 
 /** Raio de visão de uma colônia. */
 export const COLONY_SIGHT = 2;
+
+/** Ritmo rápido: a comida para nascer um colono cai para esta fração. */
+export const FAST_GROWTH = 0.6;
+/** Ritmo rápido: martelos, sinos e cruzes rendem este tanto a mais. */
+export const FAST_OUTPUT = 1.5;
+
+export const isFastPace = (state: { readonly pace: "normal" | "fast" }): boolean => state.pace === "fast";
+
+/** Turnos de uma tarefa no ritmo da partida (no rápido, metade, no mínimo 1). */
+export const pacedTurns = (state: { readonly pace: "normal" | "fast" }, turns: number): number =>
+  isFastPace(state) ? Math.max(1, Math.ceil(turns / 2)) : turns;

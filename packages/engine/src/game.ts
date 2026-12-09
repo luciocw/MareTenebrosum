@@ -6,8 +6,8 @@ import { emptyExplored, revealAllUnits } from "./fog.ts";
 import { generateMap, startingSeaPosition } from "./generate.ts";
 import { generateSettlements } from "./natives.ts";
 import { hashToUnit } from "./rng.ts";
-import type { NationId } from "./rules.ts";
-import type { GameMode, GameState } from "./types.ts";
+import { isFastPace, type NationId } from "./rules.ts";
+import type { GameMode, GameState, GamePace } from "./types.ts";
 import { addUnit } from "./units.ts";
 
 export const DEFAULT_MAP_WIDTH = 40;
@@ -37,10 +37,15 @@ export interface NewGameOptions {
   readonly mode?: GameMode;
   /** Nação do segundo jogador, no modo de dois jogadores no mesmo aparelho. */
   readonly secondNation?: NationId;
+  /** Ritmo: normal (padrão) ou rápido. */
+  readonly pace?: GamePace;
 }
 
 /** Id do segundo jogador humano. */
 export const SECOND_PLAYER_ID = "p2";
+
+/** Ouro a mais para cada jogador no ritmo rápido. */
+export const FAST_EXTRA_GOLD = 1000;
 
 /** Turnos de uma expedição. */
 export const EXPEDITION_TURNS = 40;
@@ -83,7 +88,7 @@ export const createGame = (options: NewGameOptions): GameState => {
     .slice(0, second === null ? info.rivalCount : Math.max(1, info.rivalCount - 1));
   const rivalIds = rivals.map((_, i) => `ai${i + 1}`);
   const initial: GameState = {
-    version: 31,
+    version: 32,
     campaign,
     roads: [],
     plowed: [],
@@ -107,6 +112,7 @@ export const createGame = (options: NewGameOptions): GameState => {
     reports: [],
     rumors: [],
     mode: options.mode ?? { kind: "campaign" },
+    pace: options.pace ?? "normal",
     pendingBattles: []
   };
 
@@ -136,6 +142,8 @@ export const createGame = (options: NewGameOptions): GameState => {
     return revealAllUnits(rivalSoldier.state, id);
   }, soldier.state);
 
-  const settled = { ...withRivals, rumors: generateRumors(map, options.seed, withRivals.settlements, start) };
+  // Ritmo rápido: todos começam com o dobro do ouro, para comprar o primeiro colono logo.
+  const funded = isFastPace(withRivals) ? { ...withRivals, players: withRivals.players.map((p) => ({ ...p, gold: p.gold + FAST_EXTRA_GOLD })) } : withRivals;
+  const settled = { ...funded, rumors: generateRumors(map, options.seed, funded.settlements, start) };
   return revealAllUnits(settled, HUMAN_PLAYER_ID);
 };

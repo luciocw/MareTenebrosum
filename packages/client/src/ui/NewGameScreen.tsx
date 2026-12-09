@@ -1,4 +1,4 @@
-import { CAMPAIGN_INFO, CAMPAIGNS, dailyChallenge, EXPEDITION_TURNS, findPlayer, type CampaignId, type GameMode, type GameState, type NationId } from "@mare/engine";
+import { CAMPAIGN_INFO, CAMPAIGNS, dailyChallenge, EXPEDITION_TURNS, findPlayer, type CampaignId, type GameMode, type GamePace, type GameState, type NationId } from "@mare/engine";
 import { useState } from "react";
 import { useTranslate } from "../i18n/i18n.tsx";
 import { CAMPAIGN_KEYS } from "../i18n/names.ts";
@@ -10,7 +10,7 @@ interface NewGameScreenProps {
   /** Partida salva no aparelho, se houver. */
   readonly saved: GameState | null;
   readonly onResume: () => void;
-  readonly onStart: (nation: NationId, campaign: CampaignId, mode: GameMode, secondNation: NationId | null) => void;
+  readonly onStart: (nation: NationId, campaign: CampaignId, mode: GameMode, secondNation: NationId | null, pace: GamePace) => void;
   /** Abre uma partida trazida de outro aparelho. */
   readonly onImport: (game: GameState) => void;
   /** Começa o desafio do dia. */
@@ -29,6 +29,7 @@ export const NewGameScreen = ({ saved, onResume, onStart, onImport, onDaily, tod
   const chosenNation = nations.includes(nation) ? nation : (nations[0] ?? "portugal");
   const [confirmNew, setConfirmNew] = useState(false);
   const [expedition, setExpedition] = useState(false);
+  const [fast, setFast] = useState(false);
   const [twoPlayers, setTwoPlayers] = useState(false);
   const [second, setSecond] = useState<NationId | null>(null);
   const others = nations.filter((id) => id !== chosenNation);
@@ -55,7 +56,8 @@ export const NewGameScreen = ({ saved, onResume, onStart, onImport, onDaily, tod
       chosenNation,
       campaign,
       expedition ? { kind: "expedition", turns: EXPEDITION_TURNS, daily: null } : { kind: "campaign" },
-      twoPlayers ? secondNation : null
+      twoPlayers ? secondNation : null,
+      fast ? "fast" : "normal"
     );
   };
 
@@ -132,6 +134,18 @@ export const NewGameScreen = ({ saved, onResume, onStart, onImport, onDaily, tod
           <button type="button" role="radio" aria-checked={expedition} className={`campaign${expedition ? " campaign--chosen" : ""}`} onClick={() => setExpedition(true)}>
             <span className="campaign__name">{t("mode.expedition")}</span>
             <span className="campaign__text">{t("mode.expedition.text", { turns: EXPEDITION_TURNS })}</span>
+          </button>
+        </div>
+
+        <h2 className="captain-table__prompt">{t("newGame.pace")}</h2>
+        <div className="mode-picker" role="radiogroup" aria-label={t("newGame.pace")}>
+          <button type="button" role="radio" aria-checked={!fast} className={`campaign${fast ? "" : " campaign--chosen"}`} onClick={() => setFast(false)}>
+            <span className="campaign__name">{t("pace.normal")}</span>
+            <span className="campaign__text">{t("pace.normal.text")}</span>
+          </button>
+          <button type="button" role="radio" aria-checked={fast} className={`campaign${fast ? " campaign--chosen" : ""}`} onClick={() => setFast(true)}>
+            <span className="campaign__name">{t("pace.fast")}</span>
+            <span className="campaign__text">{t("pace.fast.text")}</span>
           </button>
         </div>
 

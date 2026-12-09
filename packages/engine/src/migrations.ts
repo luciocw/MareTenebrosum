@@ -108,7 +108,9 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     })
   }),
   // v31: pioneiros com rota de estrada. Nenhum nas partidas antigas.
-  30: (save) => ({ ...save, units: mapObjects(save["units"], (unit) => ({ ...unit, roadTo: null })) })
+  30: (save) => ({ ...save, units: mapObjects(save["units"], (unit) => ({ ...unit, roadTo: null })) }),
+  // v32: ritmo da partida. As antigas eram todas no ritmo normal.
+  31: (save) => ({ ...save, pace: "normal" })
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {

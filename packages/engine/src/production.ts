@@ -1,4 +1,4 @@
-import { hasNationBonus, TERRAIN_INFO } from "./rules.ts";
+import { FAST_GROWTH, FAST_OUTPUT, hasNationBonus, isFastPace, TERRAIN_INFO } from "./rules.ts";
 import { BASE_CROSSES, CONVERT_FIELD_GOODS, WORKSHOP_FACTOR } from "./immigration.ts";
 import { plowBonus } from "./pioneer.ts";
 import { hasEffect } from "./fathers.ts";
@@ -175,14 +175,16 @@ export const colonyProduction = (state: GameState, colony: Colony): ColonyProduc
   const needs = fillNeeds(addAmounts(colony.storage, beforeNeeds), colonyDemand(state, colony, workers.length));
   const net = addAmounts(beforeNeeds, needs.used, -1);
   const delivered = Object.values(needs.used).reduce((sum, n) => sum + (n ?? 0), 0);
+  // Ritmo rápido: obras, sinos e cruzes andam mais depressa.
+  const pace = isFastPace(state) ? FAST_OUTPUT : 1;
   return {
     center,
     harvested,
     buildings,
     foodEaten,
-    hammers: Math.floor(hammers * hammerBonus),
-    bells: colonyBells(state, colony, workers.length) + (needs.met ? delivered * CONTENT_BELLS : 0),
-    crosses: colonyCrosses(state, colony, workers.length),
+    hammers: Math.floor(hammers * hammerBonus * pace),
+    bells: Math.round((colonyBells(state, colony, workers.length) + (needs.met ? delivered * CONTENT_BELLS : 0)) * pace),
+    crosses: Math.round(colonyCrosses(state, colony, workers.length) * pace),
     needs,
     net
   };
@@ -204,8 +206,11 @@ const workingIn = (state: GameState, colony: Colony, building: BuildingKind): Un
   state.units.filter((u) => u.work?.colonyId === colony.id && u.work.job.kind === "building" && u.work.job.building === building);
 
 /** Comida para nascer um colono (francos precisam de menos). */
-export const growthFood = (state: GameState, colony: Colony): number =>
-  hasNationBonus(state.players.find((p) => p.id === colony.owner)?.nation, "growth") ? Math.round(GROWTH_FOOD * 0.8) : GROWTH_FOOD;
+export const growthFood = (state: GameState, colony: Colony): number => {
+  const nation = hasNationBonus(state.players.find((p) => p.id === colony.owner)?.nation, "growth") ? 0.8 : 1;
+  const pace = isFastPace(state) ? FAST_GROWTH : 1;
+  return Math.round(GROWTH_FOOD * nation * pace);
+};
 
 /** Cruzes: toda colônia reza um pouco; pregadores na capela ou igreja rezam mais. */
 export const colonyCrosses = (state: GameState, colony: Colony, population: number): number => {

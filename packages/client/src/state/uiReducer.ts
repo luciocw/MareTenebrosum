@@ -1,4 +1,4 @@
-import { starvingColonies, type AttackPlan, type BattleOrder, lockDefense, assaultPreview, colonyAssault, type BattleRecord, type DefenderPlacement, type PendingError, resolvePendingBattle, answerCrownRequest, type CrownError, humanPlayers, startEscort, type EscortError, resolveEvent, type EventError, type GameMode, ALLY_UPKEEP, formAlliance, giftAlly, buyColony, sellColony, swapColonies, type DealError, proposeTreaty, renounceTreaty, TREATY_RADIUS, treatyPartnerAt } from "@mare/engine";
+import { starvingColonies, type AttackPlan, type BattleOrder, lockDefense, assaultPreview, colonyAssault, type BattleRecord, type DefenderPlacement, type PendingError, resolvePendingBattle, answerCrownRequest, type CrownError, humanPlayers, startEscort, type EscortError, resolveEvent, type EventError, type GameMode, type GamePace, ALLY_UPKEEP, formAlliance, giftAlly, buyColony, sellColony, swapColonies, type DealError, proposeTreaty, renounceTreaty, TREATY_RADIUS, treatyPartnerAt } from "@mare/engine";
 import {
   startExploring,
   type ExploreError,
@@ -184,7 +184,7 @@ export interface UiState {
 }
 
 export type UiAction =
-  | { readonly type: "newGame"; readonly nation: NationId; readonly seed: number; readonly campaign: CampaignId; readonly mode: GameMode; readonly secondNation: NationId | null }
+  | { readonly type: "newGame"; readonly nation: NationId; readonly seed: number; readonly campaign: CampaignId; readonly mode: GameMode; readonly secondNation: NationId | null; readonly pace?: GamePace }
   | { readonly type: "takeTurn" }
   | { readonly type: "loadGame"; readonly game: GameState }
   | { readonly type: "abandonGame" }
@@ -700,6 +700,7 @@ const reduce = (state: UiState, action: UiAction): UiState => {
       nation: action.nation,
       campaign: action.campaign,
       mode: action.mode,
+      pace: action.pace ?? "normal",
       ...(action.secondNation === null ? {} : { secondNation: action.secondNation })
     });
     const first = nextUnitToMove(game, null);
