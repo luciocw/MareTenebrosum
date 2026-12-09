@@ -80,8 +80,9 @@ export const AttackPrep = ({ game, preview, dispatch }: AttackPrepProps) => {
     // Atacantes da primeira onda em cada entrada, com um traço por tropa a mais.
     setup.field.entries.forEach((entry, index) => {
       const here = going.filter((u) => choices[u.id]?.entry === index);
-      if (here.length === 0) return;
-      context.drawImage(unitCanvas("soldier", art.attackerNation, art.campaign), entry.x * TILE, entry.y * TILE + 2);
+      const first = here[0];
+      if (first === undefined) return;
+      context.drawImage(unitCanvas(first.kind, art.attackerNation, art.campaign), entry.x * TILE, entry.y * TILE + 2);
       context.fillStyle = SIDE_COLORS.attack;
       for (let i = 0; i < here.length; i++) context.fillRect(entry.x * TILE + 1 + i * 3, entry.y * TILE + TILE + 2, 2, 2);
     });

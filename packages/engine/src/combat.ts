@@ -18,11 +18,21 @@ import { findUnit, replaceUnit } from "./units.ts";
 import { navalAttack, type NavalOutcome } from "./naval.ts";
 import { hasAllyNear } from "./natives.ts";
 
-export const ATTACK_STRENGTH: Readonly<Partial<Record<UnitKind, number>>> = { soldier: 2 };
+/** A artilharia bate forte em colônias, mas sozinha em campo aberto defende mal. */
+export const ATTACK_STRENGTH: Readonly<Partial<Record<UnitKind, number>>> = { soldier: 2, artillery: 3 };
 /** Unidade fortificada defende 50% melhor. */
 export const FORTIFY_BONUS = 1.5;
 
-export const DEFENSE_STRENGTH: Readonly<Record<UnitKind, number>> = { soldier: 2, colonist: 1, scout: 1, caravel: 1, wagon: 1, frigate: 1, privateer: 1 };
+export const DEFENSE_STRENGTH: Readonly<Record<UnitKind, number>> = {
+  soldier: 2,
+  colonist: 1,
+  scout: 1,
+  caravel: 1,
+  wagon: 1,
+  frigate: 1,
+  privateer: 1,
+  artillery: 1
+};
 
 export type CombatError = "unit-not-found" | "not-your-unit" | "cannot-attack" | "no-moves-left" | "not-adjacent" | "no-target" | "not-at-war";
 
@@ -143,9 +153,14 @@ export const attack = (state: GameState, attackerId: string, target: Position): 
   const won = roll < power / (power + defense);
 
   if (!won) {
+    // Soldado derrotado perde as armas; canhão derrotado se perde.
+    const beaten =
+      attacker.kind === "artillery"
+        ? { ...angered, units: angered.units.filter((u) => u.id !== attacker.id) }
+        : replaceUnit(angered, attacker.id, (u) => ({ ...u, kind: "colonist" }));
     return {
       ok: true,
-      state: replaceUnit(angered, attacker.id, (u) => ({ ...u, kind: "colonist" })),
+      state: beaten,
       outcome: { kind: "lost", defender: defender.kind, defenderOwner, colonyId }
     };
   }
@@ -155,6 +170,15 @@ export const attack = (state: GameState, attackerId: string, target: Position): 
       ok: true,
       state: replaceUnit(angered, defender.id, (u) => ({ ...u, kind: "colonist" })),
       outcome: { kind: "won", defender: "soldier", defenderOwner, captured: null, colonyId }
+    };
+  }
+
+  // Canhão vencido se perde, mesmo dentro da colônia (que não cai por isso).
+  if (defender.kind === "artillery") {
+    return {
+      ok: true,
+      state: { ...angered, units: angered.units.filter((u) => u.id !== defender.id) },
+      outcome: { kind: "won", defender: "artillery", defenderOwner, captured: null, colonyId }
     };
   }
 

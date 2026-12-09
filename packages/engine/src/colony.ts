@@ -263,6 +263,8 @@ export const setConstruction = (state: GameState, colonyId: string, building: Co
   if (colony.owner !== state.currentPlayerId) return fail("not-your-unit");
   if (building === "wagon") {
     if (!canBuildWagon(state, colony.owner)) return fail("max-level");
+  } else if (building === "artillery") {
+    if (!canBuildArtillery(colony)) return fail("building-missing");
   } else if (building !== null && nextLevelCost(colony.buildings, building) === null) return fail("max-level");
   return { ok: true, state: replaceColony(state, colonyId, (c) => ({ ...c, construction: building })) };
 };
@@ -277,6 +279,13 @@ export const canBuildWagon = (state: GameState, owner: string): boolean => {
   const building = colonies.filter((c) => c.construction === "wagon").length;
   return wagons + building < colonies.length;
 };
+
+/** Martelos e ferramentas para fundir uma peça de artilharia. */
+export const ARTILLERY_HAMMERS = 192;
+export const ARTILLERY_TOOLS = 40;
+
+/** Artilharia só sai de colônia com arsenal. */
+export const canBuildArtillery = (colony: Colony): boolean => buildingLevel(colony.buildings, "armory") >= 1;
 
 /** Prédios que ainda podem ser construídos ou melhorados nesta colônia. */
 export const buildableOptions = (colony: Colony): BuildingKind[] =>

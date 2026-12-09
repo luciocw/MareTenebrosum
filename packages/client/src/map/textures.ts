@@ -290,6 +290,25 @@ const UNIT_SPRITES: Readonly<Record<UnitKind, readonly string[]>> = {
     "................",
     "................",
     "................"
+  ],
+  // Artilharia: cano de bronze sobre a carreta, rodas grandes e flâmula da nação.
+  artillery: [
+    "................",
+    "..C.............",
+    "..CC............",
+    "..K.............",
+    "..K.............",
+    "..K......GG.....",
+    "..K....GGGGGK...",
+    ".....GGGGGGGGK..",
+    "...GGGGGGGGGK...",
+    "..GGGBBBB..K....",
+    "...KKDBBBB......",
+    "..KDDDKBBBBB....",
+    ".KDDDDDK..BBB...",
+    ".KDDKDDK....BB..",
+    "..KDDDK.........",
+    "...KKK.........."
   ]
 };
 

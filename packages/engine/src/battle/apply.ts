@@ -28,7 +28,13 @@ export const captureColony = (state: GameState, colony: Colony, newOwner: Player
 /** Aplica o resultado no mapa. Os atacantes gastam o turno. */
 export const applyBattleResult = (state: GameState, setup: BattleSetup, result: BattleResult): GameState => {
   const outcome = new Map(result.fighters.map((f) => [f.id, f]));
-  const units = state.units.map((unit): Unit => {
+  // Canhão derrubado se perde: não há colono para voltar.
+  const destroyed = new Set(
+    setup.combatants
+      .filter((c) => c.role === "artillery" && c.unitId !== null && result.fighters.some((f) => f.id === c.id && f.down))
+      .map((c) => c.unitId)
+  );
+  const units = state.units.filter((unit) => !destroyed.has(unit.id)).map((unit): Unit => {
     const fighter = setup.combatants.find((c) => c.unitId === unit.id);
     if (fighter === undefined) return unit;
     const after = outcome.get(fighter.id);

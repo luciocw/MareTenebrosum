@@ -14,7 +14,7 @@ export const ROLE_SPRITE: Readonly<Record<BattleRole, UnitKind>> = {
   regular: "soldier",
   militia: "colonist",
   rider: "scout",
-  artillery: "soldier",
+  artillery: "artillery",
   warrior: "colonist"
 };
 

@@ -182,3 +182,13 @@ Comece pela etapa T1. Leia antes `CLAUDE.md`, este arquivo e as seções de comb
 - **Emboscada aliada**: com aldeia aliada por perto, 2 guerreiros entram pelo flanco depois de 20 s. Eles têm sprite próprio.
 - **Batalha ao vivo sem trapaça**: a posição fica gravada na batalha marcada. Ao recarregar no meio, a tela oferece "Continuar" ou "Resolver automaticamente", e o resultado é o mesmo para as mesmas ordens.
 - Save v30: `Colony.mustered`, `Combatant.delay`, e `defense` e `resolver` em `PendingBattle`.
+
+### T5b — Artilharia (feito)
+
+- Nova unidade **artilharia**:
+  - move 1 casa;
+  - é comprada na Europa por 1800;
+  - ou é construída numa colônia com arsenal, por 192 martelos e 40 ferramentas.
+- **Na batalha**: alcance 4, dano alto e estilhaços. É lenta e recarrega devagar. Entra tanto no ataque quanto na defesa.
+- **Quando é derrubada, se perde**: não há colono para voltar.
+- **Fora da batalha**: ataca com força 3 e defende com força 1. Canhão vencido é destruído, e a colônia não cai só por isso.
