@@ -246,9 +246,10 @@ Depois da revisão vieram os itens essenciais:
 
 ### Campanhas (Fase 10)
 
-- **Vinland (1000–1250):** e se os nórdicos tivessem ficado? Só os Nórdicos são jogáveis e não há rivais europeus. O mapa é frio, com tundra ao norte e florestas ao sul. Os povos são Beothuk, Mi'kmaq e Innu, e o conselho tem um elenco próprio: Leif Eriksson, Freydís, Karlsefni, Gudrid, Bjarni, Snorri, Erik, Thorvald e Aud.
-- **Oceania (1770–1900):** um arquipélago, com trópicos ao norte e ilhas frias ao sul. Joga-se com Inglaterra, França ou Holanda, contra as outras duas. Os povos são Māori, Aborígenes australianos e Taitianos; os personagens incluem Cook, Tupaia, Bennelong, Macquarie, La Pérouse, Chisholm, Parkes, Lalor, Wakefield e Flinders. As colônias têm nomes da época.
+- **Vinland (1000–1250):** e se os nórdicos e seus vizinhos do Atlântico tivessem ficado? Joga-se com Nórdicos, Normandos, Francos, Bretões, Irlandeses, Anglo-saxões ou Bascos, sempre contra dois rivais. O mapa é frio, com tundra ao norte e florestas ao sul. Os povos são Beothuk, Mi'kmaq e Innu, e o conselho tem um elenco próprio: Leif Eriksson, Freydís, Karlsefni, Gudrid, Bjarni, Snorri, Erik, Thorvald e Aud.
+- **Oceania (1770–1900):** um arquipélago, com trópicos ao norte e ilhas frias ao sul. Joga-se com Inglaterra, França, Holanda, Espanha, Portugal, Estados Unidos, Rússia ou Alemanha, contra dois rivais. Os povos são Māori, Aborígenes australianos e Taitianos; os personagens incluem Cook, Tupaia, Bennelong, Macquarie, La Pérouse, Chisholm, Parkes, Lalor, Wakefield e Flinders. As colônias têm nomes da época.
 - Cada personagem tem um dos 12 efeitos do conselho; o efeito é o mesmo em qualquer campanha.
+- Cada nação tem uma vantagem própria: navegadores, conquistadores, imigração, diplomatas, mercado, banqueiros, saqueadores, crescimento, pesca, peles ou indústria.
 - O save passou para a v7, e saves v6 abrem automaticamente como partidas nas Américas.
 
 ## Roteiro

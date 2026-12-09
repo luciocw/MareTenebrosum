@@ -8,7 +8,7 @@ import { atWar, raiseTension } from "./diplomacy.ts";
 import { BELLS_PER_REBEL } from "./economy.ts";
 import { isAdjacent, samePosition, terrainAt, tileIndex } from "./map.ts";
 import { hashToUnit } from "./rng.ts";
-import { UNIT_INFO, type UnitKind } from "./rules.ts";
+import { UNIT_INFO, type UnitKind, hasNationBonus } from "./rules.ts";
 import type { Colony, GameEvent, GameState, Position, Unit } from "./types.ts";
 import { findUnit, replaceUnit } from "./units.ts";
 
@@ -112,7 +112,8 @@ export const attack = (state: GameState, attackerId: string, target: Position): 
   const fortified = defender.fortified ? FORTIFY_BONUS : 1;
   const defense = baseDefense * fortified * defenseBonus(state, target, enemyColony) * (1 + rebels / 2);
   // Regulares do Rei são tropas de linha, mais fortes no ataque.
-  const power = strength * (attackerPlayer?.crown === true ? 1.5 : 1);
+  const veteran = hasNationBonus(attackerPlayer?.nation, "conquest") || hasNationBonus(attackerPlayer?.nation, "raider") ? 1.25 : 1;
+  const power = strength * (attackerPlayer?.crown === true ? 1.5 : 1) * veteran;
   const roll = hashToUnit(state.seed, state.turn, tileIndex(state.map, target), state.nextUnitId, attacker.id.length);
   const won = roll < power / (power + defense);
 

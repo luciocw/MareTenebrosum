@@ -244,5 +244,16 @@ export const COLONY_NAMES: Readonly<Record<NationId, readonly string[]>> = {
   france: ["Port-Royal", "Québec", "Trois-Rivières", "Ville-Marie", "Plaisance", "Biloxi", "Mobile", "Cayenne", "Saint-Pierre", "Louisbourg"],
   netherlands: ["Fort Oranje", "Nieuw Amsterdam", "Beverwijck", "Fort Nassau", "Mauritsstad", "Wiltwijck", "Zeelandia", "Willemstad", "Haarlem Nieuw", "Breuckelen"],
   venice: ["Nuova Venezia", "San Marco d'Oltremare", "Rialto Nuovo", "Porto Serenissima", "Nuova Murano", "Castello Nuovo", "Santa Lucia", "Nuova Chioggia", "San Giorgio", "Torcello Nuovo"],
-  norse: ["Leifsbúðir", "Straumfjörður", "Hóp", "Kjalarnes", "Krossanes", "Vínland", "Bjarnarey", "Furðustrandir", "Markland", "Helluland"]
+  norse: ["Leifsbúðir", "Straumfjörður", "Hóp", "Kjalarnes", "Krossanes", "Vínland", "Bjarnarey", "Furðustrandir", "Markland", "Helluland"],
+  // Vinland: nomes inventados na língua de cada povo da época.
+  normans: ["Nouvelle-Rouen", "Port-Rollon", "Val-Guillaume", "Mont-Neuf", "Saint-Ouen-d'Outremer", "Bec-Nouveau", "Hauteville", "Fécamp-Neuf", "Port-Richard", "Côte-Tancrède"],
+  franks: ["Nouvelle-Laon", "Saint-Denis-d'Outremer", "Port-Hugues", "Francie-Neuve", "Val-Robert", "Mont-Capet", "Saint-Martin-Neuf", "Port-Aliénor", "Bourg-Royal", "Gué-Louis"],
+  bretons: ["Kerbrendan", "Porzh-Nevez", "Lann-Gwenn", "Kastell-Mor", "Plouz-Nevez", "Kerys", "Penn-ar-Bed-Nevez", "Lok-Malo", "Aber-Glas", "Enez-Hir"],
+  irish: ["Tír na nÓg", "Cill Bhréanainn", "Dún Nua", "Ros Glas", "Inis Bhréanainn", "Port Láirge Nua", "Cluain Nua", "Áth Fada", "Baile na Mara", "Dún Pádraig Nua"],
+  saxons: ["Niwe Wintanceaster", "Eadweardesburh", "Sǣtūn", "Ælfredesham", "Niwe Lundenwic", "Westwudu", "Brycgtun", "Hēahtūn", "Sǣwīc", "Æðelingaīeg"],
+  basques: ["Itsasoaurre", "Baleaportu", "Berriaundi", "Ibarbide", "Mendibe", "Urdaibai Berria", "Txurruka", "Hondarribi Berria", "Gaztelu", "Ondarra"],
+  // Oceania (séc. XIX)
+  usa: ["New Bedford Station", "Lahaina", "Port Jackson Wharf", "Pago Pago", "Honolulu Station", "Midway", "Wake", "Nantucket Bay", "Fort Kamehameha", "Pearl Harbor"],
+  russia: ["Fort Elizaveta", "Novo-Arkhangelsk", "Port Rumyantsev", "Bukhta Kruzenshterna", "Novaya Kamchatka", "Port Lisyanskogo", "Ostrov Bellinsgauzena", "Mys Lazareva", "Port Golovnina", "Port Kotzebue"],
+  germany: ["Finschhafen", "Friedrich-Wilhelmshafen", "Herbertshöhe", "Apia", "Jaluit", "Simpsonhafen", "Käwieng", "Stephansort", "Rabaul", "Bismarckhafen"]
 };

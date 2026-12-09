@@ -10,7 +10,7 @@ import { EAST_OCEAN_COLUMNS, startingSeaPosition } from "./generate.ts";
 import { isWaterAt } from "./map.ts";
 import { applyTrade, askPrice, bidPrice } from "./market.ts";
 import { hashToUnit } from "./rng.ts";
-import { UNIT_INFO, type UnitKind } from "./rules.ts";
+import { UNIT_INFO, type UnitKind, hasNationBonus } from "./rules.ts";
 import type { GameEvent, GameState, Player, PlayerId, Unit } from "./types.ts";
 import { addUnit, cargoOf, findUnit, freeSlots, maxMoves, replaceUnit } from "./units.ts";
 
@@ -55,7 +55,7 @@ export const newPlayer = (id: PlayerId, player: Pick<Player, "nation" | "explore
   nation: player.nation,
   ai,
   explored: player.explored,
-  gold: player.nation === "venice" ? VENICE_STARTING_GOLD : STARTING_GOLD,
+  gold: hasNationBonus(player.nation, "banker") ? VENICE_STARTING_GOLD : STARTING_GOLD,
   taxRate: 0,
   market: {},
   boycotts: [],
@@ -218,7 +218,7 @@ const reviewTaxes = (state: GameState, player: Player, good: Good): Player => {
     return player;
   }
   const roll = hashToUnit(state.seed, state.turn, player.taxRate, player.tradeVolume);
-  const raise = Math.max(1, 2 + Math.floor(roll * 5) - (player.nation === "venice" ? 1 : 0));
+  const raise = Math.max(1, 2 + Math.floor(roll * 5) - (hasNationBonus(player.nation, "banker") ? 1 : 0));
   return {
     ...player,
     taxDemand: { rate: Math.min(MAX_TAX_RATE, player.taxRate + raise), good },

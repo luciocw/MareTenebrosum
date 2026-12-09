@@ -1,7 +1,7 @@
 import { hasEffect } from "./fathers.ts";
 import { samePosition } from "./map.ts";
 import { amountOf, GOODS } from "./economy.ts";
-import { MOVE_STEP, UNIT_INFO, type UnitKind } from "./rules.ts";
+import { MOVE_STEP, UNIT_INFO, type UnitKind, hasNationBonus } from "./rules.ts";
 import type { GameState, PlayerId, Position, Unit, Voyage, UnitOrigin } from "./types.ts";
 
 /** Quanto de um bem cabe num espaço de porão. */
@@ -40,7 +40,7 @@ export const maxMoves = (state: GameState, unit: Unit): number => {
   const player = state.players.find((p) => p.id === unit.owner);
   const sea = UNIT_INFO[unit.kind].domain === "sea";
   // Portugal: navios mais rápidos. Fernão Dias no conselho: marchas mais longas em terra.
-  const navigator = player?.nation === "portugal" && sea ? MOVE_STEP : 0;
+  const navigator = hasNationBonus(player?.nation, "navigator") && sea ? MOVE_STEP : 0;
   const bandeirante = hasEffect(player, "march") && !sea ? MOVE_STEP : 0;
   return base + navigator + bandeirante;
 };

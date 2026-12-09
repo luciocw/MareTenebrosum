@@ -1,3 +1,4 @@
+import { hasNationBonus, TERRAIN_INFO } from "./rules.ts";
 import { BASE_CROSSES, WORKSHOP_FACTOR } from "./immigration.ts";
 import { plowBonus } from "./pioneer.ts";
 import { hasEffect } from "./fathers.ts";
@@ -76,9 +77,12 @@ export const colonyProduction = (state: GameState, colony: Colony): ColonyProduc
     if (terrain === null) continue;
     // Especialista produz o dobro do bem do seu ofício; Hudson no conselho rende mais peles.
     const expertise = worker.skill === job.good ? 2 : 1;
-    const hudson = job.good === "furs" && hasEffect(state.players.find((p) => p.id === colony.owner), "furs") ? 1.5 : 1;
-    const base = tileYield(terrain, job.good) + plowBonus(state, job.position, terrain, job.good);
-    harvested = addAmounts(harvested, goodAmount(job.good, Math.floor(base * expertise * hudson)));
+    const ownerPlayer = state.players.find((p) => p.id === colony.owner);
+    const hudson = job.good === "furs" && hasEffect(ownerPlayer, "furs") ? 1.5 : 1;
+    const trappers = job.good === "furs" && hasNationBonus(ownerPlayer?.nation, "furs") ? 1.5 : 1;
+    const fishers = job.good === "food" && TERRAIN_INFO[terrain].isWater && hasNationBonus(ownerPlayer?.nation, "fishing") ? 1 : 0;
+    const base = tileYield(terrain, job.good) + plowBonus(state, job.position, terrain, job.good) + fishers;
+    harvested = addAmounts(harvested, goodAmount(job.good, Math.floor(base * expertise * hudson * trappers)));
   }
 
   const foodEaten = workers.length * FOOD_PER_COLONIST;
@@ -99,7 +103,8 @@ export const colonyProduction = (state: GameState, colony: Colony): ColonyProduc
 
     if (info.output === "bells" || info.output === "crosses") continue;
     // Servos e condenados rendem menos nas oficinas.
-    const capacity = inside.reduce((sum, w) => sum + Math.floor((info.perWorker[level - 1] ?? 0) * WORKSHOP_FACTOR[w.origin]), 0);
+    const industry = hasNationBonus(owner?.nation, "industry") ? 1.25 : 1;
+    const capacity = inside.reduce((sum, w) => sum + Math.floor((info.perWorker[level - 1] ?? 0) * WORKSHOP_FACTOR[w.origin] * industry), 0);
     const available =
       amountOf(colony.storage, info.input) + amountOf(harvested, info.input) + amountOf(made, info.input) - amountOf(used, info.input);
     const consumed = Math.max(0, Math.min(capacity, available));
@@ -137,13 +142,18 @@ export const colonyBells = (state: GameState, colony: Colony, population: number
 const workingIn = (state: GameState, colony: Colony, building: BuildingKind): Unit[] =>
   state.units.filter((u) => u.work?.colonyId === colony.id && u.work.job.kind === "building" && u.work.job.building === building);
 
+/** Comida para nascer um colono (francos precisam de menos). */
+export const growthFood = (state: GameState, colony: Colony): number =>
+  hasNationBonus(state.players.find((p) => p.id === colony.owner)?.nation, "growth") ? Math.round(GROWTH_FOOD * 0.8) : GROWTH_FOOD;
+
 /** Cruzes: toda colônia reza um pouco; pregadores na capela ou igreja rezam mais. */
 export const colonyCrosses = (state: GameState, colony: Colony, population: number): number => {
   if (population === 0) return 0;
   const level = buildingLevel(colony.buildings, "church");
   const perPreacher = level === 0 ? 0 : (BUILDING_INFO.church.perWorker[level - 1] ?? 0);
   const preachers = workingIn(state, colony, "church").reduce((sum, u) => sum + WORKSHOP_FACTOR[u.origin], 0);
-  return Math.floor(BASE_CROSSES + preachers * perPreacher);
+  const immigration = hasNationBonus(state.players.find((p) => p.id === colony.owner)?.nation, "immigration") ? 1.5 : 1;
+  return Math.floor((BASE_CROSSES + preachers * perPreacher) * immigration);
 };
 
 interface ColonyTurn {
@@ -215,8 +225,9 @@ const runColony = (state: GameState, colonyId: string): ColonyTurn => {
       current = { ...current, units: current.units.filter((u) => u.id !== victim.id) };
       events.push({ kind: "colonistStarved", colonyId: colony.id });
     }
-  } else if (food >= GROWTH_FOOD) {
-    current = replaceColony(current, colony.id, (c) => ({ ...c, storage: addAmounts(c.storage, { food: -GROWTH_FOOD }) }));
+  } else if (food >= growthFood(state, colony)) {
+    const needed = growthFood(state, colony);
+    current = replaceColony(current, colony.id, (c) => ({ ...c, storage: addAmounts(c.storage, { food: -needed }) }));
     const born = addUnit(current, { kind: "colonist", owner: colony.owner, position: colony.position });
     current = born.state;
     events.push({ kind: "colonyGrew", colonyId: colony.id, unitId: born.unitId });

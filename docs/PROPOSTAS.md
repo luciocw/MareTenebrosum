@@ -69,7 +69,7 @@ Um colono com 20 ferramentas vira **pioneiro** e trabalha alguns turnos num tile
 - **Corsários:** navio sem bandeira que ataca o comércio rival sem declarar guerra.
 - **Pedidos da IA:** o rival pede ouro ou uma colônia; aceitar ou recusar mexe na tensão.
 
-## 7. Novas nações por campanha
+## 7. Novas nações por campanha ✅
 
 Todas com bandeira e cores próprias, desenhadas para o jogo a partir de símbolos de época.
 
