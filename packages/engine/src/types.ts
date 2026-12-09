@@ -131,6 +131,15 @@ export interface Unit {
   readonly sailHome: boolean;
   /** Explorando sozinha: segue para a borda do desconhecido a cada turno. */
   readonly exploring: boolean;
+  /** Prática no ofício atual: turnos seguidos colhendo o mesmo bem. */
+  readonly practice: Practice | null;
+  /** Turnos de serviço cumpridos (condenados e servos ganham a liberdade com o tempo). */
+  readonly service: number;
+}
+
+export interface Practice {
+  readonly good: Good;
+  readonly turns: number;
 }
 
 /** Uma parada da rota: uma colônia (pelo id) ou a Europa, e o que carregar ali. */
@@ -206,6 +215,8 @@ export type GameEvent =
   | { readonly kind: "convertJoined"; readonly playerId: PlayerId; readonly settlementId: string; readonly unitId: string }
   | { readonly kind: "immigrantArrived"; readonly playerId: PlayerId; readonly profile: RecruitProfile }
   | { readonly kind: "improvementDone"; readonly unitId: string; readonly work: PioneerWork; readonly lumber: number }
+  | { readonly kind: "skillLearned"; readonly unitId: string; readonly good: Good }
+  | { readonly kind: "promoted"; readonly unitId: string; readonly origin: UnitOrigin }
   | { readonly kind: "unitBuilt"; readonly colonyId: string; readonly unit: UnitKind }
   | { readonly kind: "constructionNeedsTools"; readonly colonyId: string; readonly building: BuildingKind; readonly tools: number }
   | { readonly kind: "goodsSpoiled"; readonly colonyId: string; readonly good: Good; readonly amount: number }
@@ -233,7 +244,7 @@ export type GameEvent =
     };
 
 export interface GameState {
-  readonly version: 15;
+  readonly version: 16;
   /** Continente e época da partida. */
   readonly campaign: CampaignId;
   /** Tiles com estrada (índices do mapa). */

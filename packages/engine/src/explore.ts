@@ -6,7 +6,7 @@ import { isExplored } from "./fog.ts";
 import { chebyshevDistance, isWaterAt, neighbors, positionOf, samePosition } from "./map.ts";
 import { findPath, isForeignOccupied, moveAlongPath } from "./movement.ts";
 import { settlementAt } from "./natives.ts";
-import { hashToUnit } from "./rng.ts";
+import { hashToUnit, idNumber } from "./rng.ts";
 import { UNIT_INFO } from "./rules.ts";
 import type { GameEvent, GameState, Position, Unit } from "./types.ts";
 import { findUnit, replaceUnit } from "./units.ts";
@@ -36,7 +36,7 @@ const nextTarget = (state: GameState, unit: Unit): Position | null => {
   const ranked = frontier(state, unit)
     .map((position, i) => ({
       position,
-      score: chebyshevDistance(position, unit.position) + hashToUnit(state.seed, state.turn, i, unit.id.length) * 2
+      score: chebyshevDistance(position, unit.position) + hashToUnit(state.seed, state.turn, i, idNumber(unit.id)) * 2
     }))
     .sort((a, b) => a.score - b.score)
     .slice(0, CANDIDATES);

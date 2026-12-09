@@ -24,8 +24,9 @@ import type { GameState } from "./types.ts";
  * v13: embaixadas e pedidos de ouro das potências rivais.
  * v14: navios que voltam sozinhos ao porto de origem.
  * v15: exploração automática.
+ * v16: prática nos ofícios e tempo de serviço.
  */
-export const SAVE_VERSION = 15;
+export const SAVE_VERSION = 16;
 
 const positionSchema = z.object({ x: z.number().int(), y: z.number().int() });
 const amountsSchema = z.record(z.enum(GOODS), z.number().int());
@@ -50,6 +51,8 @@ const eventSchema = z.discriminatedUnion("kind", [
     work: z.enum(["road", "plow", "clear"]),
     lumber: z.number().int()
   }),
+  z.object({ kind: z.literal("skillLearned"), unitId: z.string(), good: z.enum(GOODS) }),
+  z.object({ kind: z.literal("promoted"), unitId: z.string(), origin: z.enum(["free", "servant", "convict", "convert"]) }),
   z.object({ kind: z.literal("unitBuilt"), colonyId: z.string(), unit: z.enum(UNIT_KINDS) }),
   z.object({ kind: z.literal("constructionNeedsTools"), colonyId: z.string(), building: z.enum(BUILDINGS), tools: z.number().int() }),
   z.object({ kind: z.literal("goodsSpoiled"), colonyId: z.string(), good: z.enum(GOODS), amount: z.number().int() }),
@@ -145,6 +148,8 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
       origin: z.enum(["free", "servant", "convict", "convert"]),
       sailHome: z.boolean(),
       exploring: z.boolean(),
+      practice: z.object({ good: z.enum(GOODS), turns: z.number().int().nonnegative() }).nullable(),
+      service: z.number().int().nonnegative(),
       route: z
         .object({
           stops: z.array(z.object({ target: z.string(), load: z.array(z.enum(GOODS)) })),

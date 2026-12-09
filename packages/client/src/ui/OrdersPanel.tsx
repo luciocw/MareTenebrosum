@@ -1,4 +1,5 @@
 import {
+  SERVICE_TURNS,
   amountOf,
   cargoOf,
   colonyAt,
@@ -22,7 +23,7 @@ import {
 import type { Dispatch } from "react";
 import { goodIcon } from "../art/goods.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
-import { EUROPE_PORT_KEYS, SKILL_KEYS, TERRAIN_NAME_KEYS, UNIT_NAME_KEYS } from "../i18n/names.ts";
+import { EUROPE_PORT_KEYS, GOOD_NAME_KEYS, SKILL_KEYS, TERRAIN_NAME_KEYS, UNIT_NAME_KEYS } from "../i18n/names.ts";
 import type { JournalEntry, UiAction } from "../state/uiReducer.ts";
 import { Journal } from "./Journal.tsx";
 import { ActionSheet } from "./ActionSheet.tsx";
@@ -128,6 +129,18 @@ export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, actionShe
               )}
             </dl>
             {selected.destination !== null && <p className="ledger__note">{t("hud.onOrders")}</p>}
+            {selected.kind === "colonist" && selected.origin !== "free" && (
+              <p className="ledger__note">
+                {t(`recruit.${selected.origin}`)}
+                {SERVICE_TURNS[selected.origin] !== null &&
+                  ` · ${t("origin.service", { done: selected.service, needed: SERVICE_TURNS[selected.origin] ?? 0 })}`}
+              </p>
+            )}
+            {selected.practice !== null && selected.skill === null && (
+              <p className="ledger__note">
+                {t("origin.practice", { turns: selected.practice.turns, good: t(GOOD_NAME_KEYS[selected.practice.good]) })}
+              </p>
+            )}
             {selected.fortified && <p className="ledger__note">{t("hud.fortified")}</p>}
             {selected.exploring && <p className="ledger__note">{t("hud.exploring")}</p>}
             {selected.sailHome && <p className="ledger__note">{t("hud.sailingHome")}</p>}

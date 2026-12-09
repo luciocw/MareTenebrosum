@@ -60,10 +60,9 @@ describe("fundar colônia", () => {
     expect(findUnit(state, founderId)?.work?.job.kind).toBe("tile");
   });
 
-  it("soldado dá baixa ao fundar e deixa os mosquetes no armazém", () => {
-    const { state, colonyId, founderId } = withColony("soldier");
-    expect(findUnit(state, founderId)?.kind).toBe("colonist");
-    expect(amountOf(findColony(state, colonyId)?.storage ?? {}, "muskets")).toBe(MUSKETS_PER_SOLDIER);
+  it("soldado não funda colônia: quem funda é colono livre", () => {
+    const soldier = addUnit(stateFromRows(ROWS), { kind: "soldier", owner: "p1", position: { x: 2, y: 1 } });
+    expect(foundColonyBlocker(soldier.state, soldier.unitId)).toBe("soldier-cannot-found");
   });
 
   it("não deixa fundar colado em outra colônia, na água ou com batedor", () => {

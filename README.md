@@ -162,7 +162,7 @@ npm run build      # gera a versão final em packages/client/dist
 | Zoom | Pinça | Roda do mouse, `+` / `−` ou botões |
 | Sair da partida | Menu ☰ → Sair para a tela inicial (a partida fica salva) | Igual |
 | Ver todos os atalhos | Menu ☰ → Atalhos de teclado | `?` ou `H` |
-| Fundar colônia | Botão "Fundar colônia" com um colono ou soldado em terra | Igual |
+| Fundar colônia | Botão "Fundar colônia" com um **colono livre** em terra (soldados, servos, condenados e convertidos não fundam) | Igual |
 | Abrir colônia | Tocar na colônia | Clicar, `Esc` fecha |
 | Mudar trabalho | Na colônia: tocar no colono e depois no tile ou oficina | Igual |
 | Ir ao porto de origem | "Voltar a …" em qualquer lugar: o navio vai sozinho até o alto-mar e zarpa (ou "Navegar para …" já no alto-mar) | `O` |
@@ -173,7 +173,13 @@ npm run build      # gera a versão final em packages/client/dist
 
 A partida é salva automaticamente no navegador a cada ação.
 
-### Colônias (Fase 2)
+### Funções dos personagens
+
+- **Quem funda colônias:** só colonos livres. Soldados guardam e conquistam; numa colônia podem dar baixa e virar colonos.
+- **Prática:** quem colhe o mesmo bem por 8 turnos seguidos pode virar especialista nele (produz o dobro). A ficha da unidade mostra a prática acumulada.
+- **Tempo de serviço:** trabalhando numa colônia, o condenado vira servo em 10 turnos e o servo vira colono livre em 12. Convertidos seguem convertidos (rendem mais no campo).
+
+## Colônias (Fase 2)
 
 - Colonos trabalham nos 8 tiles em volta (comida, madeira, minério, açúcar, tabaco, algodão, peles) ou nas oficinas, que transformam matéria-prima em manufatura (madeira → martelos, minério → ferramentas → mosquetes, açúcar → rum, tabaco → charutos, algodão → tecido, peles → casacos).
 - O tile da colônia produz sozinho comida e um bem secundário.
