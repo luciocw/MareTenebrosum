@@ -185,6 +185,13 @@ A partida é salva automaticamente no navegador a cada ação.
 - Quem perde afunda (35% de chance) ou volta avariado à colônia costeira mais próxima, onde fica 5 turnos no estaleiro e perde a carga. Sem colônia costeira, afunda. O vencedor fica com a carga que couber no porão.
 - Em guerra e com ouro sobrando, as potências rivais compram fragatas e caçam navios inimigos.
 
+### Corsários
+
+- **Corsário** à venda na metrópole por 3.000: navio sem bandeira que ataca o comércio de qualquer potência **sem declarar guerra**.
+- A cada ataque há 40% de chance de ser reconhecido. Reconhecido, a tensão com a vítima sobe 25 pontos (e pode virar guerra). Não reconhecido, ninguém sabe a quem culpar.
+- Qualquer navio de guerra pode atacar um corsário, mesmo sem guerra.
+- As rivais também põem corsários no mar a partir do turno 30 (mais cedo as nações corsárias). No mapa, o corsário aparece sem as cores da nação.
+
 ## Funções dos personagens
 
 - **Quem funda colônias:** só colonos livres. Soldados guardam e conquistam; numa colônia podem dar baixa e virar colonos.

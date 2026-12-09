@@ -40,7 +40,7 @@ export const TERRAIN_INFO: Readonly<Record<Terrain, TerrainInfo>> = {
   mountains: { isWater: false, moveCost: MOVE_STEP * 3 }
 };
 
-export const UNIT_KINDS = ["colonist", "soldier", "scout", "caravel", "wagon", "frigate"] as const;
+export const UNIT_KINDS = ["colonist", "soldier", "scout", "caravel", "wagon", "frigate", "privateer"] as const;
 
 export type UnitKind = (typeof UNIT_KINDS)[number];
 
@@ -66,7 +66,9 @@ export const UNIT_INFO: Readonly<Record<UnitKind, UnitInfo>> = {
   // Carroça: leva mercadorias por terra, entre colônias e até as aldeias do interior.
   wagon: { domain: "land", moves: MOVE_STEP * 2, sight: 1, cargoSlots: 2, passengers: false },
   // Fragata: navio de guerra, ataca navios inimigos e escolta o comércio.
-  frigate: { domain: "sea", moves: MOVE_STEP * 5, sight: 2, cargoSlots: 2, passengers: true }
+  frigate: { domain: "sea", moves: MOVE_STEP * 5, sight: 2, cargoSlots: 2, passengers: true },
+  // Corsário: navio sem bandeira que ataca o comércio de qualquer potência, sem guerra declarada.
+  privateer: { domain: "sea", moves: MOVE_STEP * 5, sight: 2, cargoSlots: 2, passengers: false }
 };
 
 /** Nações jogáveis. Vikings (nórdicos) pensados para a campanha Vinland. */

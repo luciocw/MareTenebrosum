@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { attack } from "./combat.ts";
-import { declareWar } from "./diplomacy.ts";
+import { atWar, declareWar, relationOf } from "./diplomacy.ts";
 import { foundColony } from "./colony.ts";
 import { stateFromRows, withRival } from "./testing.ts";
 import { endTurn } from "./turn.ts";
 import type { GameState } from "./types.ts";
 import { addUnit, findUnit, replaceUnit } from "./units.ts";
-import { REPAIR_TURNS } from "./naval.ts";
+import { PRIVATEER_TENSION, REPAIR_TURNS } from "./naval.ts";
 
 const ROWS = ["~~~~~~~~", "~~~~~~~~", "~~~~~~~~", "~..~~~~~", "~..~~~~~"];
 
@@ -77,5 +77,38 @@ describe("combate naval", () => {
     current = endTurn(current);
     expect(findUnit(current, frigate)?.repair).toBe(0);
     expect(findUnit(current, frigate)?.movesLeft).toBeGreaterThan(0);
+  });
+});
+
+describe("corsários", () => {
+  const raid = (seed: number): { state: GameState; privateer: string } => {
+    const { state } = setup(seed, false);
+    const privateer = addUnit(state, { kind: "privateer", owner: "p1", position: { x: 6, y: 2 } });
+    return { state: privateer.state, privateer: privateer.unitId };
+  };
+
+  it("atacam sem guerra; reconhecidos, a tensão sobe muito; senão, nada", () => {
+    let exposed = 0;
+    let hidden = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const { state, privateer } = raid(seed);
+      const before = relationOf(state, "p1", "ai1")?.tension ?? 0;
+      const result = attack(state, privateer, { x: 5, y: 1 });
+      if (!result.ok) throw new Error(result.error);
+      const naval = result.outcome.naval;
+      if (naval === undefined) throw new Error("sem resultado naval");
+      expect(naval.privateer).toBe(true);
+      const after = relationOf(result.state, "p1", "ai1")?.tension ?? 0;
+      if (naval.exposed) {
+        exposed++;
+        expect(after).toBe(Math.min(100, before + PRIVATEER_TENSION));
+      } else {
+        hidden++;
+        expect(after).toBe(before);
+      }
+      expect(atWar(result.state, "p1", "ai1")).toBe(false);
+    }
+    expect(exposed).toBeGreaterThan(0);
+    expect(hidden).toBeGreaterThan(0);
   });
 });

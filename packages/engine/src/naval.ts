@@ -13,8 +13,12 @@ import type { GameState, Position, Unit } from "./types.ts";
 import { CARGO_SLOT_SIZE, findUnit, freeSlots, replaceUnit } from "./units.ts";
 
 /** Força de ataque no mar; quem não está aqui não ataca (navios mercantes). */
-export const NAVAL_ATTACK: Readonly<Partial<Record<UnitKind, number>>> = { frigate: 4 };
-export const NAVAL_DEFENSE: Readonly<Partial<Record<UnitKind, number>>> = { caravel: 1, frigate: 4 };
+export const NAVAL_ATTACK: Readonly<Partial<Record<UnitKind, number>>> = { frigate: 4, privateer: 3 };
+export const NAVAL_DEFENSE: Readonly<Partial<Record<UnitKind, number>>> = { caravel: 1, frigate: 4, privateer: 2 };
+/** Chance de o corsário ser reconhecido ao atacar sem guerra declarada. */
+export const PRIVATEER_EXPOSURE = 0.4;
+/** Tensão a mais com a vítima quando o corsário é reconhecido. */
+export const PRIVATEER_TENSION = 25;
 /** Turnos parado no estaleiro depois de avariado. */
 export const REPAIR_TURNS = 5;
 /** Chance de o perdedor afundar em vez de ficar avariado. */
@@ -25,6 +29,10 @@ export interface NavalOutcome {
   readonly sunk: boolean;
   /** Quanto de carga o vencedor tomou. */
   readonly plunder: number;
+  /** O atacante era um corsário (sem bandeira). */
+  readonly privateer: boolean;
+  /** O corsário foi reconhecido: a vítima sabe quem mandou. */
+  readonly exposed: boolean;
 }
 
 /** Navios de outro dono nesta posição do mar. */
@@ -96,7 +104,7 @@ const defeat = (state: GameState, loser: Unit, sink: boolean): { state: GameStat
 
 /**
  * Navio de guerra ataca o navio inimigo mais forte no tile vizinho.
- * Só entre potências em guerra.
+ * Entre potências em guerra; corsários atacam (e são atacados) sem guerra.
  */
 export const navalAttack = (state: GameState, attackerId: string, target: Position): CombatResult => {
   const attacker = findUnit(state, attackerId);
@@ -111,17 +119,29 @@ export const navalAttack = (state: GameState, attackerId: string, target: Positi
     (a, b) => (NAVAL_DEFENSE[b.kind] ?? 1) - (NAVAL_DEFENSE[a.kind] ?? 1)
   )[0];
   if (defender === undefined) return { ok: false, error: "no-target" };
-  if (!atWar(state, attacker.owner, defender.owner)) return { ok: false, error: "not-at-war" };
+  // Corsários atacam sem guerra, e qualquer um pode atacar um corsário.
+  const flagless = attacker.kind === "privateer" || defender.kind === "privateer";
+  const war = atWar(state, attacker.owner, defender.owner);
+  if (!war && !flagless) return { ok: false, error: "not-at-war" };
 
+  const salt = tileIndex(state.map, target) + idNumber(attacker.id) * 7;
+  const privateer = attacker.kind === "privateer" && !war;
+  const exposed = !privateer || hashToUnit(state.seed, state.turn, salt, 7) < PRIVATEER_EXPOSURE;
   const spent = replaceUnit(state, attacker.id, (u) => ({ ...u, movesLeft: 0, destination: null }));
-  const angered = raiseTension(spent, attacker.owner, defender.owner, 5);
+  // Corsário reconhecido revolta a vítima; não reconhecido, ninguém sabe a quem culpar.
+  const angered = privateer
+    ? exposed
+      ? raiseTension(spent, attacker.owner, defender.owner, PRIVATEER_TENSION)
+      : spent
+    : war
+      ? raiseTension(spent, attacker.owner, defender.owner, 5)
+      : spent;
 
   const attackerPlayer = state.players.find((p) => p.id === attacker.owner);
   const defenderPlayer = state.players.find((p) => p.id === defender.owner);
   const seafarers = (nation: typeof attackerPlayer): number => (hasNationBonus(nation?.nation, "navigator") ? 1.25 : 1);
   const power = strength * seafarers(attackerPlayer) * (attackerPlayer?.crown === true ? 1.5 : 1);
   const defense = (NAVAL_DEFENSE[defender.kind] ?? 1) * seafarers(defenderPlayer);
-  const salt = tileIndex(state.map, target) + idNumber(attacker.id) * 7;
   const won = hashToUnit(state.seed, state.turn, salt, state.nextUnitId) < power / (power + defense);
   const sink = hashToUnit(state.seed, state.turn, salt, state.nextUnitId, 99) < SINK_CHANCE;
 
@@ -137,7 +157,7 @@ export const navalAttack = (state: GameState, attackerId: string, target: Positi
         defenderOwner: defender.owner,
         captured: null,
         colonyId: null,
-        naval: { sunk: beaten.sunk, plunder: looted.plunder }
+        naval: { sunk: beaten.sunk, plunder: looted.plunder, privateer, exposed }
       }
     };
   }
@@ -147,6 +167,6 @@ export const navalAttack = (state: GameState, attackerId: string, target: Positi
   return {
     ok: true,
     state: beaten.state,
-    outcome: { kind: "lost", defender: defender.kind, defenderOwner: defender.owner, colonyId: null, naval: { sunk: beaten.sunk, plunder: looted.plunder } }
+    outcome: { kind: "lost", defender: defender.kind, defenderOwner: defender.owner, colonyId: null, naval: { sunk: beaten.sunk, plunder: looted.plunder, privateer, exposed } }
   };
 };

@@ -243,6 +243,8 @@ export type GameEvent =
       readonly attackerWon: boolean;
       readonly sunk: boolean;
       readonly plunder: number;
+      readonly privateer: boolean;
+      readonly exposed: boolean;
     }
   | {
       readonly kind: "attacked";
@@ -254,7 +256,7 @@ export type GameEvent =
     };
 
 export interface GameState {
-  readonly version: 17;
+  readonly version: 18;
   /** Continente e época da partida. */
   readonly campaign: CampaignId;
   /** Tiles com estrada (índices do mapa). */

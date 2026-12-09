@@ -28,8 +28,8 @@ export const BOYCOTT_FINE_UNITS = 200;
 
 /** Unidades à venda na Europa (o colono usa o preço de recrutamento, que sobe). */
 /** Unidades de preço fixo. Colonos vêm das docas (ver purchaseRecruit). */
-export const PURCHASABLE: readonly UnitKind[] = ["soldier", "scout", "caravel", "frigate"];
-export const FIXED_PRICES: Readonly<Partial<Record<UnitKind, number>>> = { soldier: 1500, scout: 1200, caravel: 2000, frigate: 4000 };
+export const PURCHASABLE: readonly UnitKind[] = ["soldier", "scout", "caravel", "frigate", "privateer"];
+export const FIXED_PRICES: Readonly<Partial<Record<UnitKind, number>>> = { soldier: 1500, scout: 1200, caravel: 2000, frigate: 4000, privateer: 3000 };
 
 export type EuropeError =
   | "unit-not-found"

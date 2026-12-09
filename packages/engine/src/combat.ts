@@ -17,7 +17,7 @@ export const ATTACK_STRENGTH: Readonly<Partial<Record<UnitKind, number>>> = { so
 /** Unidade fortificada defende 50% melhor. */
 export const FORTIFY_BONUS = 1.5;
 
-export const DEFENSE_STRENGTH: Readonly<Record<UnitKind, number>> = { soldier: 2, colonist: 1, scout: 1, caravel: 1, wagon: 1, frigate: 1 };
+export const DEFENSE_STRENGTH: Readonly<Record<UnitKind, number>> = { soldier: 2, colonist: 1, scout: 1, caravel: 1, wagon: 1, frigate: 1, privateer: 1 };
 
 export type CombatError = "unit-not-found" | "not-your-unit" | "cannot-attack" | "no-moves-left" | "not-adjacent" | "no-target" | "not-at-war";
 
@@ -167,7 +167,9 @@ export const combatEvent = (attackerOwner: string, outcome: CombatOutcome): Game
         defender: outcome.defenderOwner,
         attackerWon: outcome.kind === "won",
         sunk: outcome.naval.sunk,
-        plunder: outcome.naval.plunder
+        plunder: outcome.naval.plunder,
+        privateer: outcome.naval.privateer,
+        exposed: outcome.naval.exposed
       };
 
 const landCombatEvent = (attackerOwner: string, outcome: CombatOutcome): GameEvent => ({
