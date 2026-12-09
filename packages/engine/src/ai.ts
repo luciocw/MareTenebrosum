@@ -50,6 +50,8 @@ const AI_SITE_SPACING = 4;
 const AI_FIRST_COLONY_DEADLINE = 6;
 /** Até quantos passos a pé um colono procura lugar antes de pedir o navio. */
 const AI_SEARCH_RADIUS = 8;
+/** Teto de colônias de cada rival: depois disso, os novos colonos reforçam as que existem. */
+export const AI_MAX_COLONIES = 10;
 /** Até onde a fragata da IA vai atrás de um navio inimigo. */
 const AI_HUNT_RANGE = 8;
 /** Ouro mínimo para a IA comprar uma fragata em guerra. */
@@ -208,6 +210,17 @@ const pickUpWaiting = (state: GameState, ship: Unit): GameState => {
   return current;
 };
 
+/** Vai para a menor colônia própria e trabalha nela. */
+const joinSmallestColony = (state: GameState, unit: Unit): GameState => {
+  const smallest = state.colonies
+    .filter((c) => c.owner === unit.owner)
+    .sort((a, b) => workersOf(state, a.id).length - workersOf(state, b.id).length || chebyshevDistance(a.position, unit.position) - chebyshevDistance(b.position, unit.position))[0];
+  if (smallest === undefined) return state;
+  if (samePosition(smallest.position, unit.position)) return assignNewcomer(state, smallest, unit);
+  const walked = moveAlongPath(state, unit.id, smallest.position);
+  return walked.ok ? walked.state : state;
+};
+
 /** Colono livre: funda colônia num bom lugar ou anda até achar um. */
 const runSettler = (state: GameState, unit: Unit): GameState => {
   // Sem nenhuma colônia depois de alguns turnos, a primeira serve em qualquer terreno que não seja montanha.
@@ -215,6 +228,9 @@ const runSettler = (state: GameState, unit: Unit): GameState => {
   const acceptable =
     treatyPartnerAt(state, unit.owner, unit.position) === null &&
     (goodSite(state, unit.position) || (desperate && terrainAt(state.map, unit.position) !== "mountains"));
+  const ownCount = state.colonies.filter((c) => c.owner === unit.owner).length;
+  // Com colônias demais, a IA para de se espalhar e engrossa as que já tem (deixa espaço no mapa).
+  if (ownCount >= AI_MAX_COLONIES) return joinSmallestColony(state, unit);
   if (foundColonyBlocker(state, unit.id) === null && acceptable) {
     const founded = foundColony(state, unit.id);
     if (founded.ok) return founded.state;
@@ -440,7 +456,8 @@ export const runAiTurn = (state: GameState): { state: GameState; events: GameEve
     const live = findUnit(current, unit.id);
     if (live !== null && live.movesLeft > 0) current = runSettler(current, live);
   }
-  for (const unit of mine().filter((u) => u.carriedBy === null && u.kind === "soldier")) {
+  // Soldado fortificado é guarda da colônia: fica onde está.
+  for (const unit of mine().filter((u) => u.carriedBy === null && u.kind === "soldier" && !u.fortified)) {
     const live = findUnit(current, unit.id);
     if (live !== null && live.movesLeft > 0) current = runWarrior(current, live, events);
   }

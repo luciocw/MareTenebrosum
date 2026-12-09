@@ -1,3 +1,4 @@
+import { CAMPAIGN_INFO } from "./campaigns.ts";
 import { runAiTurn } from "./ai.ts";
 import { exploreStep } from "./explore.ts";
 import { runPioneers } from "./pioneer.ts";
@@ -145,7 +146,10 @@ export const endTurn = (state: GameState): GameState => {
 
   const natives = runNatives(current, current.players.map((p) => p.id));
   const diplomacy = runDiplomacy(natives.state);
-  current = refreshUnits({ ...diplomacy.state, turn: state.turn + 1, year: state.year + 1 }, human);
+  // O ano avança conforme os turnos por ano da campanha (a Oceania tem duas estações por ano).
+  const info = CAMPAIGN_INFO[state.campaign];
+  const year = state.turn % info.turnsPerYear === 0 ? state.year + 1 : state.year;
+  current = refreshUnits({ ...diplomacy.state, turn: state.turn + 1, year }, human);
   events.push(...natives.events, ...diplomacy.events);
 
   const voyages = advanceVoyages(current, human);

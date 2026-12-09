@@ -115,7 +115,8 @@ export type BuildingOutput = Good | "hammers" | "bells" | "crosses";
 /** Sinos da liberdade que todo paço municipal toca, mesmo vazio. */
 export const BASE_BELLS = 1;
 /** Sinos por colono, acumulados, para que ele se torne rebelde. */
-export const BELLS_PER_REBEL = 200;
+/** Sinos acumulados por colono para ele virar rebelde (era 200; as simulações do B7 mostraram a independência tarde demais). */
+export const BELLS_PER_REBEL = 150;
 
 export interface BuildingInfo {
   /** Nível com que toda colônia já começa (0 = precisa construir). */

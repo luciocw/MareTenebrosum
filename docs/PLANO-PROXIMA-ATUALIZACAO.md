@@ -20,23 +20,23 @@ Cada etapa vira um PR próprio, com testes, e é integrada antes de começar a s
 
 ### Etapas
 
-1. **Painel compacto e menu de ações** (PR A1)
+1. **Painel compacto e menu de ações** (PR A1) ✅
    - Painel recolhido por padrão: nome, movimento e as 2–3 ações mais prováveis, mais o botão "⋯ Mais".
    - "Mais" abre uma folha de ações vinda de baixo (bottom sheet), com ícones grandes, agrupada em Mover / Trabalhar / Comerciar / Militar.
    - Selo de fim de turno fixo no canto inferior direito, sempre no mesmo lugar, com o contador de unidades paradas.
    - Critério: o mapa ocupa pelo menos 70% da altura com uma unidade selecionada.
-2. **Mover com segurança** (PR A2)
+2. **Mover com segurança** (PR A2) ✅
    - O primeiro toque no destino mostra o caminho pontilhado e quantos turnos leva; o segundo toque confirma.
    - Arrastar a partir da unidade até o destino também move.
    - Botão "Desfazer movimento", válido para o último passo e só se nada foi revelado ou atacado.
-3. **Toque longo e informações** (PR A3)
+3. **Toque longo e informações** (PR A3) ✅
    - Segurar sobre um tile mostra um cartão com terreno, produção, dono, unidades e aldeia.
    - Segurar sobre uma unidade abre a folha de ações dela.
-4. **Telas em abas no celular** (PR A4)
+4. **Telas em abas no celular** (PR A4) ✅
    - Colônia: abas Terras / Oficinas / Armazém / Obras.
    - Europa: abas Mercado / Docas / Navios.
    - Editor de rota: um passo por parada e botões de bem de 44 px.
-5. **Polimento de toque** (PR A5)
+5. **Polimento de toque** (PR A5) ✅
    - Todos os alvos com pelo menos 44 px.
    - Bilhete do piloto recolhível num ícone.
    - Vibração leve (onde o aparelho permitir) ao confirmar ações.
@@ -47,13 +47,13 @@ Cada etapa vira um PR próprio, com testes, e é integrada antes de começar a s
 
 | # | Recurso | O que entra | Depende de |
 | --- | --- | --- | --- |
-| B1 | **Nomes de navio por campanha** | Knörr em Vinland, navios da época na Oceania (brigue, escuna); texto e sprite próprios | — |
-| B2 | **Combate naval** | Navios atacam navios inimigos em guerra; o vencedor danifica ou afunda e captura a carga; navio danificado volta ao porto para reparo | — |
-| B3 | **Corsários** | Navio sem bandeira (comprado na Europa) que ataca o comércio rival sem declarar guerra; se for descoberto, a tensão sobe | B2 |
-| B4 | **Tratados de fronteira** | Acordo com um rival: zona proibida para fundar colônias (raio em torno das colônias de cada um); quebrar o tratado vira motivo de guerra | — |
-| B5 | **Troca e venda de colônias** | Propor a um rival trocar ou vender uma colônia (com as unidades que estão nela); a IA avalia pelo tamanho e pela distância | B4 |
-| B6 | **Alianças com povos nativos** | Aliança com uma aldeia amiga: guerreiros nativos ajudam na defesa e atacam o rival em guerra comigo; a aldeia pede presentes periódicos | — |
-| B7 | **Equilíbrio do fim de jogo** | Ajuste da força do Rei, do custo dos personagens e do ano final, a partir das partidas de teste do Lucio e de simulações IA contra IA | testes do Lucio |
+| B1 ✅ | **Nomes de navio por campanha** | Knörr em Vinland, navios da época na Oceania (brigue, escuna); texto e sprite próprios | — |
+| B2 ✅ | **Combate naval** | Navios atacam navios inimigos em guerra; o vencedor danifica ou afunda e captura a carga; navio danificado volta ao porto para reparo | — |
+| B3 ✅ | **Corsários** | Navio sem bandeira (comprado na Europa) que ataca o comércio rival sem declarar guerra; se for descoberto, a tensão sobe | B2 |
+| B4 ✅ | **Tratados de fronteira** | Acordo com um rival: zona proibida para fundar colônias (raio em torno das colônias de cada um); quebrar o tratado vira motivo de guerra | — |
+| B5 ✅ | **Troca e venda de colônias** | Propor a um rival trocar ou vender uma colônia (com as unidades que estão nela); a IA avalia pelo tamanho e pela distância | B4 |
+| B6 ✅ | **Alianças com povos nativos** | Aliança com uma aldeia amiga: guerreiros nativos ajudam na defesa e atacam o rival em guerra comigo; a aldeia pede presentes periódicos | — |
+| B7 ✅ | **Equilíbrio do fim de jogo** (ver `docs/EQUILIBRIO.md`) | Ajuste da força do Rei, do custo dos personagens e do ano final, a partir das partidas de teste do Lucio e de simulações IA contra IA | testes do Lucio |
 | B8 | **Campanha da África** | Somente depois de decidir o tom do tema da escravidão; proposta no GDD | decisão do Lucio |
 
 ## Ordem sugerida
