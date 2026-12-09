@@ -289,7 +289,7 @@ export type GameEvent =
     };
 
 export interface GameState {
-  readonly version: 22;
+  readonly version: 23;
   /** Continente e época da partida. */
   readonly campaign: CampaignId;
   /** Tiles com estrada (índices do mapa). */
@@ -314,4 +314,8 @@ export interface GameState {
   readonly reports: readonly GameEvent[];
   /** Casas com rumores ainda não explorados. */
   readonly rumors: readonly Position[];
+  /** Partida completa ou expedição curta (com o dia do desafio, se for o desafio diário). */
+  readonly mode: GameMode;
 }
+
+export type GameMode = { readonly kind: "campaign" } | { readonly kind: "expedition"; readonly turns: number; readonly daily: string | null };

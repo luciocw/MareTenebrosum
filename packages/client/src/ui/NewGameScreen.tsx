@@ -1,4 +1,4 @@
-import { CAMPAIGN_INFO, CAMPAIGNS, findPlayer, type CampaignId, type GameState, type NationId } from "@mare/engine";
+import { CAMPAIGN_INFO, CAMPAIGNS, dailyChallenge, EXPEDITION_TURNS, findPlayer, type CampaignId, type GameMode, type GameState, type NationId } from "@mare/engine";
 import { useState } from "react";
 import { useTranslate } from "../i18n/i18n.tsx";
 import { CAMPAIGN_KEYS } from "../i18n/names.ts";
@@ -9,17 +9,33 @@ interface NewGameScreenProps {
   /** Partida salva no aparelho, se houver. */
   readonly saved: GameState | null;
   readonly onResume: () => void;
-  readonly onStart: (nation: NationId, campaign: CampaignId) => void;
+  readonly onStart: (nation: NationId, campaign: CampaignId, mode: GameMode) => void;
+  /** Começa o desafio do dia. */
+  readonly onDaily: () => void;
+  /** Dia de hoje e o recorde neste aparelho. */
+  readonly today: string;
+  readonly todayBest: number | null;
 }
 
 /** A mesa do capitão: escolha do mar, da coroa e partida. */
-export const NewGameScreen = ({ saved, onResume, onStart }: NewGameScreenProps) => {
+export const NewGameScreen = ({ saved, onResume, onStart, onDaily, today, todayBest }: NewGameScreenProps) => {
   const t = useTranslate();
   const [campaign, setCampaign] = useState<CampaignId>("americas");
   const [nation, setNation] = useState<NationId>("portugal");
   const nations = CAMPAIGN_INFO[campaign].nations;
   const chosenNation = nations.includes(nation) ? nation : (nations[0] ?? "portugal");
   const [confirmNew, setConfirmNew] = useState(false);
+  const [expedition, setExpedition] = useState(false);
+  const [confirmDaily, setConfirmDaily] = useState(false);
+  const playDaily = (): void => {
+    // O desafio também apaga a partida salva: o mesmo aviso de antes.
+    if (saved !== null && !confirmDaily) {
+      setConfirmDaily(true);
+      return;
+    }
+    onDaily();
+  };
+  const daily = dailyChallenge(today);
   const savedNation = saved === null ? null : (findPlayer(saved, saved.currentPlayerId)?.nation ?? null);
 
   const start = (): void => {
@@ -28,7 +44,7 @@ export const NewGameScreen = ({ saved, onResume, onStart }: NewGameScreenProps) 
       setConfirmNew(true);
       return;
     }
-    onStart(chosenNation, campaign);
+    onStart(chosenNation, campaign, expedition ? { kind: "expedition", turns: EXPEDITION_TURNS, daily: null } : { kind: "campaign" });
   };
 
   return (
@@ -55,6 +71,24 @@ export const NewGameScreen = ({ saved, onResume, onStart }: NewGameScreenProps) 
             </button>
           </section>
         )}
+        <section className="daily" aria-label={t("daily.title")}>
+          <Flag nation={daily.nation} scale={2} />
+          <div className="saved-voyage__text">
+            <span className="saved-voyage__title">{t("daily.title")}</span>
+            <span>
+              {t(`nation.${daily.nation}`)} · {t(CAMPAIGN_KEYS[daily.campaign].name)} · {t("daily.turns", { turns: EXPEDITION_TURNS })}
+            </span>
+            <span className="numeral">{todayBest === null ? t("daily.noRecord") : t("daily.record", { score: todayBest })}</span>
+          </div>
+          <button type="button" className="ink-button ink-button--primary" onClick={playDaily}>
+            {confirmDaily ? t("newGame.confirmNew") : t("daily.play")}
+          </button>
+          {confirmDaily && (
+            <p className="captain-table__warning" role="alert">
+              {t("newGame.overwriteWarning")}
+            </p>
+          )}
+        </section>
         {saved !== null && <h2 className="captain-table__prompt">{t("newGame.orNew")}</h2>}
 
         <h2 className="captain-table__prompt">{t("newGame.campaign")}</h2>
@@ -74,6 +108,18 @@ export const NewGameScreen = ({ saved, onResume, onStart }: NewGameScreenProps) 
             </li>
           ))}
         </ul>
+
+        <h2 className="captain-table__prompt">{t("newGame.mode")}</h2>
+        <div className="mode-picker" role="radiogroup" aria-label={t("newGame.mode")}>
+          <button type="button" role="radio" aria-checked={!expedition} className={`campaign${expedition ? "" : " campaign--chosen"}`} onClick={() => setExpedition(false)}>
+            <span className="campaign__name">{t("mode.campaign")}</span>
+            <span className="campaign__text">{t("mode.campaign.text")}</span>
+          </button>
+          <button type="button" role="radio" aria-checked={expedition} className={`campaign${expedition ? " campaign--chosen" : ""}`} onClick={() => setExpedition(true)}>
+            <span className="campaign__name">{t("mode.expedition")}</span>
+            <span className="campaign__text">{t("mode.expedition.text", { turns: EXPEDITION_TURNS })}</span>
+          </button>
+        </div>
 
         <h2 className="captain-table__prompt">{t("newGame.prompt")}</h2>
         <ul className="crowns">

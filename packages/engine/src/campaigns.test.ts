@@ -3,7 +3,7 @@ import { endTurn } from "./turn.ts";
 import { CAMPAIGN_INFO, CAMPAIGNS } from "./campaigns.ts";
 import { foundColony } from "./colony.ts";
 import { drawCandidates, FATHER_INFO, FATHERS, hasEffect } from "./fathers.ts";
-import { createGame, HUMAN_PLAYER_ID } from "./game.ts";
+import { createGame, dailyChallenge, HUMAN_PLAYER_ID } from "./game.ts";
 import { checkOutcome } from "./independence.ts";
 import { NATION_BONUS, TERRAIN_INFO } from "./rules.ts";
 import { deserializeGame, serializeGame } from "./save.ts";
@@ -88,5 +88,24 @@ describe("calendário", () => {
     expect(twice.year).toBe(oceania.year + 1);
     const americas = createGame({ seed: 3, nation: "portugal", campaign: "americas" });
     expect(endTurn(americas).year).toBe(americas.year + 1);
+  });
+});
+
+describe("expedição e desafio do dia", () => {
+  it("o desafio do dia é o mesmo para o mesmo dia e muda de um dia para outro", () => {
+    expect(dailyChallenge("2026-12-09")).toEqual(dailyChallenge("2026-12-09"));
+    const days = ["2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12"].map((d) => dailyChallenge(d).seed);
+    expect(new Set(days).size).toBe(4);
+    const challenge = dailyChallenge("2026-12-09");
+    expect(CAMPAIGN_INFO[challenge.campaign].nations).toContain(challenge.nation);
+  });
+
+  it("a expedição termina depois dos turnos combinados", () => {
+    let game = createGame({ seed: 5, nation: "portugal", mode: { kind: "expedition", turns: 3, daily: null } });
+    // Joga os turnos 1, 2 e 3; ao encerrar o terceiro, a expedição acaba.
+    for (let i = 0; i < 2; i++) game = endTurn(game);
+    expect(game.outcome).toBeNull();
+    game = endTurn(game);
+    expect(game.outcome).toBe("timeUp");
   });
 });

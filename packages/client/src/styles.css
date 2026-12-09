@@ -2093,3 +2093,20 @@ kbd {
 .event-letter__choices .ink-button {
   min-height: 48px;
 }
+
+/* Desafio do dia e escolha do modo, na tela inicial */
+.daily {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  margin: 0.75rem 0;
+  padding: 0.6rem 0.9rem;
+  border: 1px dashed var(--wax);
+}
+
+.mode-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.5rem;
+}

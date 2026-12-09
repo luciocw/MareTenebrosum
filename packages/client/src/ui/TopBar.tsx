@@ -8,6 +8,8 @@ interface TopBarProps {
   readonly nation: NationId;
   readonly year: number;
   readonly turn: number;
+  /** Último turno da expedição, ou null na partida completa. */
+  readonly lastTurn: number | null;
   readonly gold: number;
   readonly taxRate: number;
   readonly onEurope: () => void;
@@ -17,7 +19,7 @@ interface TopBarProps {
   readonly onZoom: (step: number) => void;
 }
 
-export const TopBar = ({ nation, year, turn, gold, taxRate, onEurope, onDiplomacy, onCouncil, onMenu, onZoom }: TopBarProps) => {
+export const TopBar = ({ nation, year, turn, lastTurn, gold, taxRate, onEurope, onDiplomacy, onCouncil, onMenu, onZoom }: TopBarProps) => {
   const t = useTranslate();
   const port = t(EUROPE_PORT_KEYS[nation]);
   return (
@@ -35,7 +37,7 @@ export const TopBar = ({ nation, year, turn, gold, taxRate, onEurope, onDiplomac
           <span className="year-long">{t("hud.year", { year })}</span>
           <span className="year-short">{year}</span>
         </span>
-        <span className="topbar__turn">{t("hud.turn", { turn })}</span>
+        <span className="topbar__turn">{lastTurn === null ? t("hud.turn", { turn }) : t("hud.turnOf", { turn, last: lastTurn })}</span>
       </div>
       <div className="topbar__tools">
         <button type="button" className="ink-button ink-button--icon" onClick={() => onZoom(-1)} aria-label="−">

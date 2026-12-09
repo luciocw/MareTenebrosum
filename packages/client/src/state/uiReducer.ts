@@ -1,4 +1,4 @@
-import { resolveEvent, type EventError, ALLY_UPKEEP, formAlliance, giftAlly, buyColony, sellColony, swapColonies, type DealError, proposeTreaty, renounceTreaty, TREATY_RADIUS, treatyPartnerAt } from "@mare/engine";
+import { resolveEvent, type EventError, type GameMode, ALLY_UPKEEP, formAlliance, giftAlly, buyColony, sellColony, swapColonies, type DealError, proposeTreaty, renounceTreaty, TREATY_RADIUS, treatyPartnerAt } from "@mare/engine";
 import {
   startExploring,
   type ExploreError,
@@ -166,7 +166,7 @@ export interface UiState {
 }
 
 export type UiAction =
-  | { readonly type: "newGame"; readonly nation: NationId; readonly seed: number; readonly campaign: CampaignId }
+  | { readonly type: "newGame"; readonly nation: NationId; readonly seed: number; readonly campaign: CampaignId; readonly mode: GameMode }
   | { readonly type: "loadGame"; readonly game: GameState }
   | { readonly type: "abandonGame" }
   | { readonly type: "select"; readonly unitId: string }
@@ -629,7 +629,7 @@ const reduce = (state: UiState, action: UiAction): UiState => {
     return reduce({ ...state, confirmEndTurn: false }, action);
   }
   if (action.type === "newGame") {
-    const game = createGame({ seed: action.seed, nation: action.nation, campaign: action.campaign });
+    const game = createGame({ seed: action.seed, nation: action.nation, campaign: action.campaign, mode: action.mode });
     const first = nextUnitToMove(game, null);
     return {
       ...initialUiState,

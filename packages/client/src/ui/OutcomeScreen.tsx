@@ -1,5 +1,5 @@
 import { score, type GameState } from "@mare/engine";
-import type { Dispatch } from "react";
+import { useState, type Dispatch } from "react";
 import { useTranslate } from "../i18n/i18n.tsx";
 import type { MessageKey } from "../i18n/ptBR.ts";
 import type { UiAction } from "../state/uiReducer.ts";
@@ -19,14 +19,34 @@ const TEXTS: Readonly<Record<"won" | "lost" | "timeUp", { readonly title: Messag
 /** Fim de partida: o resultado e a pontuação. */
 export const OutcomeScreen = ({ game, onNewGame, dispatch }: OutcomeScreenProps) => {
   const t = useTranslate();
+  const [copied, setCopied] = useState(false);
   if (game.outcome === null) return null;
-  const text = TEXTS[game.outcome];
+  const expedition = game.mode.kind === "expedition";
+  const text = expedition ? { title: "outcome.expedition.title" as const, body: "outcome.expedition.body" as const } : TEXTS[game.outcome];
+  const points = score(game, game.currentPlayerId);
+  const day = game.mode.kind === "expedition" ? game.mode.daily : null;
+  const share = async (): Promise<void> => {
+    const line = t("outcome.shareText", { day: day ?? "", score: points });
+    try {
+      await navigator.clipboard.writeText(line);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
   return (
     <div className="letter-backdrop" role="alertdialog" aria-label={t(text.title)}>
       <article className={`letter outcome outcome--${game.outcome}`}>
         <h1 className="letter__title outcome__title">{t(text.title)}</h1>
         <p className="letter__body">{t(text.body)}</p>
-        <p className="numeral outcome__score">{t("outcome.score", { score: score(game, game.currentPlayerId) })}</p>
+        <p className="numeral outcome__score">{t("outcome.score", { score: points })}</p>
+        {day !== null && (
+          <p className="letter__note">
+            <button type="button" className="ink-button" onClick={() => void share()}>
+              {copied ? t("outcome.copied") : t("outcome.share")}
+            </button>
+          </p>
+        )}
         <div className="letter__actions">
           <button type="button" className="ink-button" onClick={() => dispatch({ type: "dismissOutcome" })}>
             {t("outcome.continue")}
