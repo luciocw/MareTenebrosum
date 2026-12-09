@@ -19,6 +19,7 @@ import { OutcomeScreen } from "./ui/OutcomeScreen.tsx";
 import { EuropeScreen } from "./ui/EuropeScreen.tsx";
 import { KingLetter } from "./ui/KingLetter.tsx";
 import { RivalLetter } from "./ui/RivalLetter.tsx";
+import { EventLetter } from "./ui/EventLetter.tsx";
 import { SettlementDialog } from "./ui/SettlementDialog.tsx";
 import { NewGameScreen } from "./ui/NewGameScreen.tsx";
 import { OrdersPanel } from "./ui/OrdersPanel.tsx";
@@ -283,6 +284,9 @@ export const App = () => {
       {ui.europeOpen && <EuropeScreen game={game} shipId={ui.europeShipId} journal={ui.journal} dispatch={dispatch} />}
       {player?.taxDemand != null && <KingLetter demand={player.taxDemand} currentRate={player.taxRate} dispatch={dispatch} />}
       {player?.taxDemand == null && player?.rivalDemand != null && <RivalLetter game={game} demand={player.rivalDemand} dispatch={dispatch} />}
+      {player?.taxDemand == null && player?.rivalDemand == null && player?.pendingEvent != null && (
+        <EventLetter game={game} event={player.pendingEvent} gold={player.gold} dispatch={dispatch} />
+      )}
     </div>
   );
 };

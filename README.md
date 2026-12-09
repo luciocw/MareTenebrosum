@@ -228,6 +228,12 @@ A partida é salva automaticamente no navegador a cada ação.
   - Quem está em **Explorar** desvia para checar rumores próximos.
 - **Escola** (64 martelos e 30 ferramentas): um especialista dá aulas. A cada 6 turnos a escola forma alguém da colônia, nesta ordem: condenado vira servo, servo vira livre, e colono livre sem ofício aprende o ofício do professor.
 
+## Cartas de evento
+
+- A partir do turno 6, de vez em quando (no máximo uma a cada 8 turnos), chega uma carta com uma situação e 2 ou 3 escolhas.
+- São oito cartas: tempestade no mar, colheita farta, febre na colônia, desertor rival com mapas, mercador estrangeiro, pedido de capela, presentes de uma aldeia amiga e veio de prata.
+- Cada escolha tem consequência: ouro, comida, sinos de liberdade, tensão com rivais, amizade das aldeias, carga perdida ou imposto. As escolhas que custam ouro ficam desativadas quando falta dinheiro.
+
 ## Funções dos personagens
 
 - **Quem funda colônias:** só colonos livres. Soldados guardam e conquistam; numa colônia podem dar baixa e virar colonos.

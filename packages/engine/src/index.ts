@@ -7,6 +7,7 @@ export * from "./deals.ts";
 export * from "./diplomacy.ts";
 export * from "./economy.ts";
 export * from "./europe.ts";
+export * from "./events.ts";
 export * from "./explore.ts";
 export * from "./fathers.ts";
 export * from "./fog.ts";

@@ -30,8 +30,9 @@ import type { GameState } from "./types.ts";
  * v19: tratados de fronteira.
  * v20: alianças com aldeias.
  * v21: rumores no mapa e escola.
+ * v22: cartas de evento.
  */
-export const SAVE_VERSION = 21;
+export const SAVE_VERSION = 22;
 
 const positionSchema = z.object({ x: z.number().int(), y: z.number().int() });
 const amountsSchema = z.record(z.enum(GOODS), z.number().int());
@@ -151,6 +152,15 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
       immigrantsArrived: z.number().int().min(0),
       embassies: z.array(z.string()),
       rivalDemand: z.object({ from: z.string(), gold: z.number().int().min(0) }).nullable(),
+      pendingEvent: z
+        .object({
+          card: z.enum(["storm", "harvest", "fever", "deserter", "merchant", "chapel", "nativeGifts", "silver"]),
+          colonyId: z.string().nullable(),
+          unitId: z.string().nullable(),
+          otherId: z.string().nullable()
+        })
+        .nullable(),
+      lastEventTurn: z.number().int(),
       crown: z.boolean(),
       fathers: z.array(z.enum(FATHERS)),
       fatherCandidates: z.array(z.enum(FATHERS)),

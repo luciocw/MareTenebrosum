@@ -1,4 +1,4 @@
-import { ALLY_UPKEEP, formAlliance, giftAlly, buyColony, sellColony, swapColonies, type DealError, proposeTreaty, renounceTreaty, TREATY_RADIUS, treatyPartnerAt } from "@mare/engine";
+import { resolveEvent, type EventError, ALLY_UPKEEP, formAlliance, giftAlly, buyColony, sellColony, swapColonies, type DealError, proposeTreaty, renounceTreaty, TREATY_RADIUS, treatyPartnerAt } from "@mare/engine";
 import {
   startExploring,
   type ExploreError,
@@ -107,6 +107,7 @@ import {
   FATHER_KEYS,
   RECRUIT_KEYS,
   GOOD_NAME_KEYS,
+  EVENT_KEYS,
   TRIBE_NAME_KEYS,
   NATION_NAME_KEYS,
   SKILL_KEYS,
@@ -188,6 +189,7 @@ export type UiAction =
   | { readonly type: "closeActions" }
   | { readonly type: "openEmbassy"; readonly rivalId: string }
   | { readonly type: "proposeTreaty"; readonly rivalId: string }
+  | { readonly type: "resolveEvent"; readonly choice: number }
   | { readonly type: "sellColony"; readonly colonyId: string; readonly rivalId: string }
   | { readonly type: "buyColony"; readonly colonyId: string }
   | { readonly type: "swapColonies"; readonly mineId: string; readonly theirsId: string }
@@ -287,6 +289,7 @@ export const initialUiState: UiState = {
 };
 
 type ActionError =
+  | EventError
   | DealError
   | MoveError
   | ColonyError
@@ -1150,6 +1153,27 @@ const reduce = (state: UiState, action: UiAction): UiState => {
         ...state,
         game: result.state,
         journal: [{ key: "journal.goldSent", params: { gold: action.gold }, keyParams: { nation: nationKeyOf(game, action.rivalId) } }]
+      };
+    }
+
+    case "resolveEvent": {
+      const pending = findPlayer(game, game.currentPlayerId)?.pendingEvent ?? null;
+      const result = resolveEvent(game, game.currentPlayerId, action.choice);
+      if (!result.ok || pending === null) return { ...state, journal: journalForError(result.ok ? "no-event" : result.error) };
+      const [lucky, unlucky] = EVENT_KEYS[pending.card].results[action.choice] ?? ["event.label", null];
+      const key = result.result.lucky || unlucky === null ? lucky : unlucky;
+      const colony = game.colonies.find((c) => c.id === pending.colonyId)?.name ?? "";
+      const rival = pending.otherId === null ? null : findPlayer(game, pending.otherId);
+      return {
+        ...state,
+        game: result.state,
+        journal: [
+          {
+            key,
+            params: { colony, amount: result.result.amount },
+            keyParams: rival === null ? {} : { nation: NATION_NAME_KEYS[rival.nation] }
+          }
+        ]
       };
     }
 

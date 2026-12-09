@@ -1,4 +1,4 @@
-import type { RecruitProfile, CampaignId, AttitudeLevel, BuildingKind, BuildingOutput, FatherId, Good, NationId, Terrain, TribeId, UnitKind } from "@mare/engine";
+import type { EventCardId, RecruitProfile, CampaignId, AttitudeLevel, BuildingKind, BuildingOutput, FatherId, Good, NationId, Terrain, TribeId, UnitKind } from "@mare/engine";
 import type { MessageKey } from "./ptBR.ts";
 
 /** Chaves de tradução dos nomes do jogo, tipadas para não haver chave inexistente. */
@@ -211,4 +211,88 @@ export const RECRUIT_KEYS: Readonly<Record<RecruitProfile, { readonly name: Mess
   cottonPlanter: { name: "recruit.cottonPlanter", note: "recruit.cottonPlanter.note" },
   sugarPlanter: { name: "recruit.sugarPlanter", note: "recruit.sugarPlanter.note" },
   pioneer: { name: "recruit.pioneer", note: "recruit.pioneer.note" }
+};
+
+interface EventKeys {
+  readonly title: MessageKey;
+  readonly body: MessageKey;
+  readonly choices: readonly MessageKey[];
+  /** Por escolha: o texto do resultado e, quando há risco, o do azar. */
+  readonly results: readonly (readonly [MessageKey, MessageKey | null])[];
+}
+
+export const EVENT_KEYS: Readonly<Record<EventCardId, EventKeys>> = {
+  storm: {
+    title: "event.storm.title",
+    body: "event.storm.body",
+    choices: ["event.storm.choice0", "event.storm.choice1"],
+    results: [
+      ["event.storm.result0", null],
+      ["event.storm.result1", "event.storm.result1.bad"]
+    ]
+  },
+  harvest: {
+    title: "event.harvest.title",
+    body: "event.harvest.body",
+    choices: ["event.harvest.choice0", "event.harvest.choice1"],
+    results: [
+      ["event.harvest.result0", null],
+      ["event.harvest.result1", null]
+    ]
+  },
+  fever: {
+    title: "event.fever.title",
+    body: "event.fever.body",
+    choices: ["event.fever.choice0", "event.fever.choice1"],
+    results: [
+      ["event.fever.result0", null],
+      ["event.fever.result1", "event.fever.result1.bad"]
+    ]
+  },
+  deserter: {
+    title: "event.deserter.title",
+    body: "event.deserter.body",
+    choices: ["event.deserter.choice0", "event.deserter.choice1", "event.deserter.choice2"],
+    results: [
+      ["event.deserter.result0", null],
+      ["event.deserter.result1", null],
+      ["event.deserter.result2", null]
+    ]
+  },
+  merchant: {
+    title: "event.merchant.title",
+    body: "event.merchant.body",
+    choices: ["event.merchant.choice0", "event.merchant.choice1"],
+    results: [
+      ["event.merchant.result0", "event.merchant.result0.bad"],
+      ["event.merchant.result1", null]
+    ]
+  },
+  chapel: {
+    title: "event.chapel.title",
+    body: "event.chapel.body",
+    choices: ["event.chapel.choice0", "event.chapel.choice1"],
+    results: [
+      ["event.chapel.result0", null],
+      ["event.chapel.result1", null]
+    ]
+  },
+  nativeGifts: {
+    title: "event.nativeGifts.title",
+    body: "event.nativeGifts.body",
+    choices: ["event.nativeGifts.choice0", "event.nativeGifts.choice1"],
+    results: [
+      ["event.nativeGifts.result0", null],
+      ["event.nativeGifts.result1", null]
+    ]
+  },
+  silver: {
+    title: "event.silver.title",
+    body: "event.silver.body",
+    choices: ["event.silver.choice0", "event.silver.choice1"],
+    results: [
+      ["event.silver.result0", null],
+      ["event.silver.result1", null]
+    ]
+  }
 };

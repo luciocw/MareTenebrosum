@@ -41,6 +41,10 @@ export interface Player {
   readonly embassies: readonly PlayerId[];
   /** Pedido de ouro de uma potência rival, aguardando resposta. */
   readonly rivalDemand: { readonly from: PlayerId; readonly gold: number } | null;
+  /** Carta de evento esperando a escolha do jogador. */
+  readonly pendingEvent: PendingEvent | null;
+  /** Turno da última carta de evento (para espaçar as cartas). */
+  readonly lastEventTurn: number;
   readonly nation: NationId;
   /** Nação controlada pela IA. */
   readonly ai: boolean;
@@ -156,6 +160,17 @@ export interface Route {
   readonly stops: readonly RouteStop[];
   /** Índice da próxima parada. */
   readonly next: number;
+}
+
+/** Cartas de evento: situações com escolhas. */
+export type EventCardId = "storm" | "harvest" | "fever" | "deserter" | "merchant" | "chapel" | "nativeGifts" | "silver";
+
+export interface PendingEvent {
+  readonly card: EventCardId;
+  /** Colônia, unidade e outra parte (rival ou aldeia) envolvidas, conforme a carta. */
+  readonly colonyId: string | null;
+  readonly unitId: string | null;
+  readonly otherId: string | null;
 }
 
 export type UnitOrigin = "free" | "servant" | "convict" | "convert";
@@ -274,7 +289,7 @@ export type GameEvent =
     };
 
 export interface GameState {
-  readonly version: 21;
+  readonly version: 22;
   /** Continente e época da partida. */
   readonly campaign: CampaignId;
   /** Tiles com estrada (índices do mapa). */
