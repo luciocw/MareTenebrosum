@@ -11,22 +11,25 @@ interface MapViewProps {
   readonly preview: Position | null;
   readonly onTileTap: (position: Position) => void;
   readonly onUnitDrag: (position: Position) => void;
+  readonly onTileHold: (position: Position) => void;
 }
 
 /**
  * Ponte entre o React e o PixiJS: cria o renderizador uma vez e o atualiza
  * quando o estado muda. Os efeitos aqui só controlam o canvas.
  */
-export const MapView = ({ game, selectedUnitId, preview, focus, zoomRequest, onTileTap, onUnitDrag }: MapViewProps) => {
+export const MapView = ({ game, selectedUnitId, preview, focus, zoomRequest, onTileTap, onUnitDrag, onTileHold }: MapViewProps) => {
   const hostRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<MapRenderer | null>(null);
   const tapRef = useRef(onTileTap);
   const dragRef = useRef(onUnitDrag);
+  const holdRef = useRef(onTileHold);
   const latest = useRef({ game, selectedUnitId, preview, focus });
 
   useEffect(() => {
     tapRef.current = onTileTap;
     dragRef.current = onUnitDrag;
+    holdRef.current = onTileHold;
     latest.current = { game, selectedUnitId, preview, focus };
   });
 
@@ -38,7 +41,8 @@ export const MapView = ({ game, selectedUnitId, preview, focus, zoomRequest, onT
     const start = async (): Promise<void> => {
       const renderer = await MapRenderer.create(host, {
         onTileTap: (position) => tapRef.current(position),
-        onUnitDrag: (position) => dragRef.current(position)
+        onUnitDrag: (position) => dragRef.current(position),
+        onTileHold: (position) => holdRef.current(position)
       });
       if (cancelled) {
         renderer.destroy();

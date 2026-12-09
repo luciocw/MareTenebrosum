@@ -1653,3 +1653,13 @@ kbd {
     min-height: 44px;
   }
 }
+
+/* Cartão de informações do tile (toque longo) */
+.tile-card p {
+  margin: 0.35rem 0;
+}
+
+.tile-card__units {
+  margin: 0.3rem 0;
+  padding-left: 1.1rem;
+}

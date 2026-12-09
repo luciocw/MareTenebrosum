@@ -31,7 +31,12 @@ export interface MapRendererOptions {
   readonly onTileTap: (position: Position) => void;
   /** Arrastou a unidade selecionada até um tile. */
   readonly onUnitDrag: (position: Position) => void;
+  /** Toque longo (ou clique direito) num tile. */
+  readonly onTileHold: (position: Position) => void;
 }
+
+/** Quanto tempo o dedo fica parado para contar como toque longo. */
+const HOLD_MS = 450;
 
 /** Escalas inteiras deixam os pixels nítidos. */
 const ZOOM_LEVELS = [2, 3, 4, 5, 6] as const;
@@ -123,9 +128,10 @@ export class MapRenderer {
     const canvas = app.canvas;
     canvas.style.touchAction = "none";
     canvas.addEventListener("pointerdown", this.onPointerDown);
+    canvas.addEventListener("contextmenu", this.onContextMenu);
+    canvas.addEventListener("pointercancel", this.onPointerCancel);
     canvas.addEventListener("pointermove", this.onPointerMove);
     canvas.addEventListener("pointerup", this.onPointerUp);
-    canvas.addEventListener("pointercancel", this.onPointerCancel);
     canvas.addEventListener("wheel", this.onWheel, { passive: false });
 
     app.ticker.add((ticker) => {
@@ -151,9 +157,10 @@ export class MapRenderer {
   destroy(): void {
     const canvas = this.app.canvas;
     canvas.removeEventListener("pointerdown", this.onPointerDown);
+    canvas.removeEventListener("contextmenu", this.onContextMenu);
+    canvas.removeEventListener("pointercancel", this.onPointerCancel);
     canvas.removeEventListener("pointermove", this.onPointerMove);
     canvas.removeEventListener("pointerup", this.onPointerUp);
-    canvas.removeEventListener("pointercancel", this.onPointerCancel);
     canvas.removeEventListener("wheel", this.onWheel);
     // As texturas ficam em cache entre montagens; só os objetos são destruídos.
     this.app.destroy(true, { children: true });
@@ -501,8 +508,43 @@ export class MapRenderer {
     return unit !== null && unit.carriedBy === null && samePosition(unit.position, tile);
   }
 
+  private holdTimer: number | null = null;
+  private held = false;
+
+  private cancelHold(): void {
+    if (this.holdTimer !== null) window.clearTimeout(this.holdTimer);
+    this.holdTimer = null;
+  }
+
+  private tileInMap(tile: Position): boolean {
+    const map = this.input?.game.map;
+    return map !== undefined && tile.x >= 0 && tile.y >= 0 && tile.x < map.width && tile.y < map.height;
+  }
+
+  private readonly onContextMenu = (event: MouseEvent): void => {
+    event.preventDefault();
+    const tile = this.screenToTile(event.clientX, event.clientY);
+    if (this.tileInMap(tile)) this.options.onTileHold(tile);
+  };
+
   private readonly onPointerDown = (event: PointerEvent): void => {
     this.app.canvas.setPointerCapture(event.pointerId);
+    this.cancelHold();
+    this.held = false;
+    // Toque longo só com o dedo (no mouse, o clique direito faz o mesmo).
+    if (event.pointerType !== "mouse") {
+      const x = event.clientX;
+      const y = event.clientY;
+      this.holdTimer = window.setTimeout(() => {
+        this.holdTimer = null;
+        if (this.pointers.size !== 1 || this.dragging) return;
+        const tile = this.screenToTile(x, y);
+        if (!this.tileInMap(tile)) return;
+        this.held = true;
+        this.draggingUnit = false;
+        this.options.onTileHold(tile);
+      }, HOLD_MS);
+    }
     this.pointers.set(event.pointerId, { startX: event.clientX, startY: event.clientY, x: event.clientX, y: event.clientY });
     if (this.pointers.size === 1) {
       this.dragging = false;
@@ -540,7 +582,10 @@ export class MapRenderer {
     }
 
     const moved = Math.hypot(event.clientX - pointer.startX, event.clientY - pointer.startY);
-    if (moved > DRAG_THRESHOLD) this.dragging = true;
+    if (moved > DRAG_THRESHOLD) {
+      this.dragging = true;
+      this.cancelHold();
+    }
     if (!this.dragging) return;
     if (this.draggingUnit && this.input !== null) {
       const tile = this.screenToTile(event.clientX, event.clientY);
@@ -555,6 +600,12 @@ export class MapRenderer {
   };
 
   private readonly onPointerUp = (event: PointerEvent): void => {
+    this.cancelHold();
+    if (this.held) {
+      this.held = false;
+      this.pointers.delete(event.pointerId);
+      return;
+    }
     const wasTap = this.pointers.size === 1 && !this.dragging;
     const dropped = this.pointers.size === 1 && this.dragging && this.draggingUnit ? this.dragTarget : null;
     this.pointers.delete(event.pointerId);
