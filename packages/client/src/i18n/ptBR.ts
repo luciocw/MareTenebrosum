@@ -138,6 +138,7 @@ export const ptBR = {
   "journal.navalLostSunk": "Batalha naval contra {nation}: perdemos o navio e tudo o que levava.",
   "journal.navalLostDamaged": "Batalha naval contra {nation}: o navio voltou avariado ao estaleiro e perdeu a carga.",
   "unit.privateer": "Corsário",
+  "unit.artillery": "Artilharia",
   "inspect.flagless": "sem bandeira",
   "journal.privateerExposed": "O corsário foi reconhecido: {nation} sabe que fomos nós, e a tensão subiu muito.",
   "journal.privateerHidden": "Ninguém reconheceu o corsário. {nation} não sabe a quem culpar.",
@@ -406,6 +407,8 @@ export const ptBR = {
   "colony.produce": "Produzir:",
   "colony.buildWagon": "Carroça (máx. 1 por colônia)",
   "journal.unitBuilt": "Carroça montada em {colony}.",
+  "journal.artilleryBuilt": "Artilharia pronta em {colony}.",
+  "colony.buildArtillery": "Artilharia (precisa de arsenal)",
   "settlement.tradeHow": "Para negociar, traga uma carroça ou um navio com mercadorias até aqui.",
 
   "terrain.ocean": "Alto-mar",

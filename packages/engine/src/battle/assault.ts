@@ -8,7 +8,7 @@ import type { GameState, Position, Unit } from "../types.ts";
 import { findUnit } from "../units.ts";
 import { applyBattleResult, autoResolve } from "./apply.ts";
 import { defendsInPerson, schedulePendingBattle } from "./pending.ts";
-import { autoPlace, availableAttackers, battleSize, enemyColonyAt, setupBattle } from "./setup.ts";
+import { ASSAULT_KINDS, autoPlace, availableAttackers, battleSize, enemyColonyAt, setupBattle } from "./setup.ts";
 import { type AttackerPlacement, BATTLE_MIN_UNITS, type BattleRecord, type BattleSetup, type DefenderPlacement } from "./types.ts";
 
 /** Ondas possíveis: a primeira entra logo, a segunda e a terceira depois. */
@@ -50,7 +50,7 @@ export const scoutsColony = (state: GameState, owner: string, position: Position
 const checkAttacker = (state: GameState, unit: Unit | null, position: Position): AssaultError | null => {
   if (unit === null) return "unit-not-found";
   if (unit.owner !== state.currentPlayerId) return "not-your-unit";
-  if (unit.kind !== "soldier" || unit.carriedBy !== null || unit.work !== null || unit.europe !== null) return "cannot-attack";
+  if (!ASSAULT_KINDS.includes(unit.kind) || unit.carriedBy !== null || unit.work !== null || unit.europe !== null) return "cannot-attack";
   if (unit.movesLeft <= 0) return "no-moves-left";
   if (!isAdjacent(unit.position, position)) return "not-adjacent";
   return null;

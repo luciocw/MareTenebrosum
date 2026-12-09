@@ -250,7 +250,7 @@ export interface Settlement {
 }
 
 /** O que uma colônia pode construir com martelos. */
-export type ConstructionTarget = BuildingKind | "wagon";
+export type ConstructionTarget = BuildingKind | "wagon" | "artillery";
 
 export interface Colony {
   readonly id: string;
@@ -290,7 +290,7 @@ export type GameEvent =
   | { readonly kind: "skillLearned"; readonly unitId: string; readonly good: Good }
   | { readonly kind: "promoted"; readonly unitId: string; readonly origin: UnitOrigin }
   | { readonly kind: "unitBuilt"; readonly colonyId: string; readonly unit: UnitKind }
-  | { readonly kind: "constructionNeedsTools"; readonly colonyId: string; readonly building: BuildingKind; readonly tools: number }
+  | { readonly kind: "constructionNeedsTools"; readonly colonyId: string; readonly building: ConstructionTarget; readonly tools: number }
   | { readonly kind: "goodsSpoiled"; readonly colonyId: string; readonly good: Good; readonly amount: number }
   | { readonly kind: "shipReachedEurope"; readonly unitId: string }
   | { readonly kind: "shipReachedNewWorld"; readonly unitId: string }

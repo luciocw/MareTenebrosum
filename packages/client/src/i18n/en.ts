@@ -140,6 +140,7 @@ export const en: Readonly<Record<MessageKey, string>> = {
   "journal.navalLostSunk": "Naval battle against {nation}: we lost the ship and everything aboard.",
   "journal.navalLostDamaged": "Naval battle against {nation}: the ship limped back to the shipyard and lost its cargo.",
   "unit.privateer": "Privateer",
+  "unit.artillery": "Artillery",
   "inspect.flagless": "no flag",
   "journal.privateerExposed": "The privateer was recognized: {nation} knows it was us, and tension rose sharply.",
   "journal.privateerHidden": "Nobody recognized the privateer. {nation} doesn't know whom to blame.",
@@ -408,6 +409,8 @@ export const en: Readonly<Record<MessageKey, string>> = {
   "colony.produce": "Produce:",
   "colony.buildWagon": "Wagon train (max. 1 per colony)",
   "journal.unitBuilt": "Wagon train ready in {colony}.",
+  "journal.artilleryBuilt": "Artillery ready in {colony}.",
+  "colony.buildArtillery": "Artillery (needs an armory)",
   "settlement.tradeHow": "To trade, bring a wagon train or a ship carrying goods here.",
 
   "terrain.ocean": "Open sea",

@@ -7,7 +7,7 @@ import { hasEffect } from "../fathers.ts";
 import { isAdjacent, samePosition, tileIndex } from "../map.ts";
 import { hasAllyNear } from "../natives.ts";
 import { hashInt, idNumber } from "../rng.ts";
-import { hasNationBonus } from "../rules.ts";
+import { hasNationBonus, type UnitKind } from "../rules.ts";
 import type { Colony, GameState, Player, Position, Unit } from "../types.ts";
 import { buildField, cellAt, cellDistance, cellIndex, distanceToCenter } from "./field.ts";
 import {
@@ -49,12 +49,15 @@ export const VETERAN_ACCURACY = 10;
 /** Fortificado, o defensor aguenta 50% a mais. */
 export const FORTIFIED_HP_PERCENT = 150;
 
+/** Unidades que atacam colônias em batalha. */
+export const ASSAULT_KINDS: readonly UnitKind[] = ["soldier", "artillery"];
+
 /** Soldados de um jogador que podem entrar no ataque a esta colônia (vizinhos, livres e com movimento). */
 export const availableAttackers = (state: GameState, owner: string, colony: Colony): Unit[] =>
   state.units.filter(
     (u) =>
       u.owner === owner &&
-      u.kind === "soldier" &&
+      ASSAULT_KINDS.includes(u.kind) &&
       u.europe === null &&
       u.carriedBy === null &&
       u.work === null &&
@@ -70,7 +73,7 @@ export const standingDefenders = (state: GameState, colony: Colony): Unit[] =>
       u.europe === null &&
       u.carriedBy === null &&
       u.work === null &&
-      (u.kind === "soldier" || u.kind === "scout" || u.kind === "colonist") &&
+      (u.kind === "soldier" || u.kind === "artillery" || u.kind === "scout" || u.kind === "colonist") &&
       samePosition(u.position, colony.position)
   );
 
@@ -90,6 +93,7 @@ const rebelPercent = (state: GameState, colony: Colony, player: Player | undefin
 const roleOf = (unit: Unit, player: Player | undefined): BattleRole => {
   if (unit.kind === "scout") return "rider";
   if (unit.kind === "colonist") return "militia";
+  if (unit.kind === "artillery") return "artillery";
   return player?.crown === true ? "regular" : "musket";
 };
 

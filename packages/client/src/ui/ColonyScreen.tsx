@@ -6,6 +6,9 @@ import {
   buildableOptions,
   canBuildWagon,
   WAGON_HAMMERS,
+  ARTILLERY_HAMMERS,
+  ARTILLERY_TOOLS,
+  canBuildArtillery,
   type ConstructionTarget,
   buildingLevel,
   cargoOf,
@@ -350,6 +353,18 @@ export const ColonyScreen = ({ game, colony, pickId, journal, dispatch }: Colony
                   </span>
                 </button>
               )}
+              {canBuildArtillery(colony) && (
+                <button
+                  type="button"
+                  className={`project${colony.construction === "artillery" ? " project--chosen" : ""}`}
+                  onClick={() => dispatch({ type: "setConstruction", building: colony.construction === "artillery" ? null : "artillery" })}
+                >
+                  <span>{t("colony.buildArtillery")}</span>
+                  <span className="numeral project__cost">
+                    <Icon src={goodIcon("hammers")} size={12} /> {ARTILLERY_HAMMERS} <Icon src={goodIcon("tools")} size={12} /> {ARTILLERY_TOOLS}
+                  </span>
+                </button>
+              )}
             </div>
           </section>
 
@@ -443,6 +458,20 @@ const ConstructionProgress = ({ colony, target }: { readonly colony: Colony; rea
           <span className="progress__fill" style={{ width: `${Math.round(Math.min(1, colony.hammers / WAGON_HAMMERS) * 100)}%` }} />
         </span>
         <span className="numeral">{t("colony.hammersProgress", { hammers: Math.min(colony.hammers, WAGON_HAMMERS), cost: WAGON_HAMMERS })}</span>
+      </div>
+    );
+  }
+  if (target === "artillery") {
+    return (
+      <div className="progress">
+        <span className="progress__name">{t("unit.artillery")}</span>
+        <span className="progress__bar" aria-hidden="true">
+          <span className="progress__fill" style={{ width: `${Math.round(Math.min(1, colony.hammers / ARTILLERY_HAMMERS) * 100)}%` }} />
+        </span>
+        <span className="numeral">
+          {t("colony.hammersProgress", { hammers: Math.min(colony.hammers, ARTILLERY_HAMMERS), cost: ARTILLERY_HAMMERS })}{" "}
+          {t("colony.toolsNeeded", { tools: ARTILLERY_TOOLS })}
+        </span>
       </div>
     );
   }

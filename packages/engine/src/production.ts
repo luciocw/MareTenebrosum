@@ -2,7 +2,7 @@ import { hasNationBonus, TERRAIN_INFO } from "./rules.ts";
 import { BASE_CROSSES, CONVERT_FIELD_GOODS, WORKSHOP_FACTOR } from "./immigration.ts";
 import { plowBonus } from "./pioneer.ts";
 import { hasEffect } from "./fathers.ts";
-import { findColony, replaceColony, WAGON_HAMMERS, workersOf } from "./colony.ts";
+import { ARTILLERY_HAMMERS, ARTILLERY_TOOLS, findColony, replaceColony, WAGON_HAMMERS, workersOf } from "./colony.ts";
 import {
   addAmounts,
   amountOf,
@@ -223,6 +223,23 @@ const advanceConstruction = (colony: Colony, hammers: number): { colony: Colony;
     return {
       colony: { ...colony, construction: null, hammers: total - WAGON_HAMMERS },
       events: [{ kind: "unitBuilt", colonyId: colony.id, unit: "wagon" }]
+    };
+  }
+  if (colony.construction === "artillery") {
+    if (total < ARTILLERY_HAMMERS) return { colony: { ...colony, hammers: total }, events: [] };
+    if (amountOf(colony.storage, "tools") < ARTILLERY_TOOLS) {
+      return {
+        colony: { ...colony, hammers: total },
+        events: [{ kind: "constructionNeedsTools", colonyId: colony.id, building: "artillery", tools: ARTILLERY_TOOLS }]
+      };
+    }
+    return {
+      colony: {
+        ...colony,
+        hammers: total - ARTILLERY_HAMMERS,
+        storage: addAmounts(colony.storage, { tools: ARTILLERY_TOOLS }, -1)
+      },
+      events: [{ kind: "unitBuilt", colonyId: colony.id, unit: "artillery" }]
     };
   }
   const building = colony.construction;
