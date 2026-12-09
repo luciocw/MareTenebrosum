@@ -1,4 +1,4 @@
-import { startEscort, type EscortError, resolveEvent, type EventError, type GameMode, ALLY_UPKEEP, formAlliance, giftAlly, buyColony, sellColony, swapColonies, type DealError, proposeTreaty, renounceTreaty, TREATY_RADIUS, treatyPartnerAt } from "@mare/engine";
+import { humanPlayers, startEscort, type EscortError, resolveEvent, type EventError, type GameMode, ALLY_UPKEEP, formAlliance, giftAlly, buyColony, sellColony, swapColonies, type DealError, proposeTreaty, renounceTreaty, TREATY_RADIUS, treatyPartnerAt } from "@mare/engine";
 import {
   startExploring,
   type ExploreError,
@@ -147,6 +147,8 @@ export interface UiState {
   readonly councilOpen: boolean;
   /** Pediu fim de turno com unidades ainda sem ordens: aguardando confirmação. */
   readonly confirmEndTurn: boolean;
+  /** Modo de dois jogadores: a tela de passar o aparelho está à frente do mapa. */
+  readonly handoff: boolean;
   /** Fundar aqui quebra um tratado de fronteira: espera a confirmação. */
   readonly confirmBreach: boolean;
   readonly keyboardHelpOpen: boolean;
@@ -166,7 +168,8 @@ export interface UiState {
 }
 
 export type UiAction =
-  | { readonly type: "newGame"; readonly nation: NationId; readonly seed: number; readonly campaign: CampaignId; readonly mode: GameMode }
+  | { readonly type: "newGame"; readonly nation: NationId; readonly seed: number; readonly campaign: CampaignId; readonly mode: GameMode; readonly secondNation: NationId | null }
+  | { readonly type: "takeTurn" }
   | { readonly type: "loadGame"; readonly game: GameState }
   | { readonly type: "abandonGame" }
   | { readonly type: "select"; readonly unitId: string }
@@ -278,6 +281,7 @@ export const initialUiState: UiState = {
   diplomacyOpen: false,
   councilOpen: false,
   confirmEndTurn: false,
+  handoff: false,
   confirmBreach: false,
   keyboardHelpOpen: false,
   actionSheetOpen: false,
@@ -631,7 +635,13 @@ const reduce = (state: UiState, action: UiAction): UiState => {
     return reduce({ ...state, confirmEndTurn: false }, action);
   }
   if (action.type === "newGame") {
-    const game = createGame({ seed: action.seed, nation: action.nation, campaign: action.campaign, mode: action.mode });
+    const game = createGame({
+      seed: action.seed,
+      nation: action.nation,
+      campaign: action.campaign,
+      mode: action.mode,
+      ...(action.secondNation === null ? {} : { secondNation: action.secondNation })
+    });
     const first = nextUnitToMove(game, null);
     return {
       ...initialUiState,
@@ -844,6 +854,9 @@ const reduce = (state: UiState, action: UiAction): UiState => {
     case "closeKeyboardHelp":
       return { ...state, keyboardHelpOpen: false };
 
+    case "takeTurn":
+      return { ...state, handoff: false };
+
     case "endTurn": {
       const next = endTurn(game);
       const selected = selectNext(
@@ -852,7 +865,9 @@ const reduce = (state: UiState, action: UiAction): UiState => {
         null
       );
       const reports = next.reports.map((event) => journalForEvent(next, event));
-      return { ...selected, journal: [{ key: "journal.turnBegins", params: { year: next.year } }, ...reports, ...selected.journal] };
+      // Dois jogadores: antes de mostrar o mapa, a tela pede para passar o aparelho.
+      const handoff = humanPlayers(next).length > 1;
+      return { ...selected, handoff, undo: null, journal: [{ key: "journal.turnBegins", params: { year: next.year } }, ...reports, ...selected.journal] };
     }
 
     case "foundColony": {

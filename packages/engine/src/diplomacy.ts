@@ -239,8 +239,20 @@ export const raiseTension = (state: GameState, a: PlayerId, b: PlayerId, amount:
  * aumentam a tensão; o tempo a acalma. A IA declara guerra quando passa do
  * limite e aceita paz quando a guerra esfria.
  */
-export const runDiplomacy = (state: GameState): { state: GameState; events: GameEvent[] } => {
-  const human = state.players.find((p) => !p.ai);
+export const runDiplomacy = (state: GameState): { state: GameState; events: GameEvent[] } =>
+  // Cada jogador humano (dois, no modo de dois jogadores) tem a sua relação com cada rival.
+  state.players
+    .filter((p) => !p.ai && !p.crown)
+    .reduce<{ state: GameState; events: GameEvent[] }>(
+      (acc, human) => {
+        const next = diplomacyFor(acc.state, human.id);
+        return { state: next.state, events: [...acc.events, ...next.events] };
+      },
+      { state, events: [] }
+    );
+
+const diplomacyFor = (state: GameState, humanId: PlayerId): { state: GameState; events: GameEvent[] } => {
+  const human = state.players.find((p) => p.id === humanId);
   if (human === undefined) return { state, events: [] };
   let current = state;
   const events: GameEvent[] = [];

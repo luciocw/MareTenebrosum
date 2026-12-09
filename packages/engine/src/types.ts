@@ -45,6 +45,10 @@ export interface Player {
   readonly pendingEvent: PendingEvent | null;
   /** Turno da última carta de evento (para espaçar as cartas). */
   readonly lastEventTurn: number;
+  /** Acontecimentos guardados para o próximo turno deste jogador (modo de dois jogadores). */
+  readonly inbox: readonly GameEvent[];
+  /** Retrato da nação a cada 5 turnos, para o gráfico de fim de partida. */
+  readonly history: readonly HistoryPoint[];
   readonly nation: NationId;
   /** Nação controlada pela IA. */
   readonly ai: boolean;
@@ -162,6 +166,13 @@ export interface Route {
   readonly stops: readonly RouteStop[];
   /** Índice da próxima parada. */
   readonly next: number;
+}
+
+export interface HistoryPoint {
+  readonly turn: number;
+  readonly population: number;
+  readonly colonies: number;
+  readonly gold: number;
 }
 
 /** Cartas de evento: situações com escolhas. */
@@ -291,7 +302,7 @@ export type GameEvent =
     };
 
 export interface GameState {
-  readonly version: 24;
+  readonly version: 25;
   /** Continente e época da partida. */
   readonly campaign: CampaignId;
   /** Tiles com estrada (índices do mapa). */

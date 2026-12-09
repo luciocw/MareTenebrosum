@@ -1,6 +1,9 @@
 import { score, type GameState } from "@mare/engine";
 import { useState, type Dispatch } from "react";
 import { useTranslate } from "../i18n/i18n.tsx";
+import { NATION_NAME_KEYS } from "../i18n/names.ts";
+import { ACHIEVEMENT_KEYS, earnedAchievements, unlockAchievements } from "../state/achievements.ts";
+import { HistoryChart } from "./HistoryChart.tsx";
 import type { MessageKey } from "../i18n/ptBR.ts";
 import type { UiAction } from "../state/uiReducer.ts";
 
@@ -20,7 +23,11 @@ const TEXTS: Readonly<Record<"won" | "lost" | "timeUp", { readonly title: Messag
 export const OutcomeScreen = ({ game, onNewGame, dispatch }: OutcomeScreenProps) => {
   const t = useTranslate();
   const [copied, setCopied] = useState(false);
+  // Conquistas cumpridas nesta partida: guardadas uma vez, ao abrir o resultado.
+  const [fresh] = useState(() => unlockAchievements(earnedAchievements(game, game.currentPlayerId)));
   if (game.outcome === null) return null;
+  const humans = game.players.filter((p) => !p.ai && !p.crown);
+  const me = game.players.find((p) => p.id === game.currentPlayerId);
   const expedition = game.mode.kind === "expedition";
   const text = expedition ? { title: "outcome.expedition.title" as const, body: "outcome.expedition.body" as const } : TEXTS[game.outcome];
   const points = score(game, game.currentPlayerId);
@@ -40,6 +47,28 @@ export const OutcomeScreen = ({ game, onNewGame, dispatch }: OutcomeScreenProps)
         <h1 className="letter__title outcome__title">{t(text.title)}</h1>
         <p className="letter__body">{t(text.body)}</p>
         <p className="numeral outcome__score">{t("outcome.score", { score: points })}</p>
+        {humans.length > 1 && (
+          <ul className="outcome__players">
+            {humans.map((p) => (
+              <li key={p.id}>
+                {t(NATION_NAME_KEYS[p.nation])}: <span className="numeral">{score(game, p.id)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <HistoryChart history={me?.history ?? []} />
+        {fresh.length > 0 && (
+          <div className="outcome__achievements">
+            <h2>{t("ach.new")}</h2>
+            <ul>
+              {fresh.map((id) => (
+                <li key={id}>
+                  <strong>{t(ACHIEVEMENT_KEYS[id].name)}</strong> · {t(ACHIEVEMENT_KEYS[id].text)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {day !== null && (
           <p className="letter__note">
             <button type="button" className="ink-button" onClick={() => void share()}>

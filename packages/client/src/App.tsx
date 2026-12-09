@@ -20,6 +20,7 @@ import { EuropeScreen } from "./ui/EuropeScreen.tsx";
 import { KingLetter } from "./ui/KingLetter.tsx";
 import { RivalLetter } from "./ui/RivalLetter.tsx";
 import { EventLetter } from "./ui/EventLetter.tsx";
+import { HandoffScreen } from "./ui/HandoffScreen.tsx";
 import { SettlementDialog } from "./ui/SettlementDialog.tsx";
 import { NewGameScreen } from "./ui/NewGameScreen.tsx";
 import { OrdersPanel } from "./ui/OrdersPanel.tsx";
@@ -168,10 +169,10 @@ export const App = () => {
         onResume={() => {
           if (savedGame !== null) dispatch({ type: "loadGame", game: savedGame });
         }}
-        onStart={(nation, campaign, mode) => {
+        onStart={(nation, campaign, mode, secondNation) => {
           clearAutosave();
           setSavedGame(null);
-          dispatch({ type: "newGame", nation, campaign, mode, seed: Math.floor(Math.random() * 2 ** 31) });
+          dispatch({ type: "newGame", nation, campaign, mode, secondNation, seed: Math.floor(Math.random() * 2 ** 31) });
         }}
         today={today}
         todayBest={dailyBest(today)}
@@ -180,7 +181,7 @@ export const App = () => {
           const daily = dailyChallenge(today);
           clearAutosave();
           setSavedGame(null);
-          dispatch({ type: "newGame", nation: daily.nation, campaign: daily.campaign, mode: daily.mode, seed: daily.seed });
+          dispatch({ type: "newGame", nation: daily.nation, campaign: daily.campaign, mode: daily.mode, seed: daily.seed, secondNation: null });
         }}
       />
     );
@@ -302,6 +303,7 @@ export const App = () => {
       {ui.europeOpen && <EuropeScreen game={game} shipId={ui.europeShipId} journal={ui.journal} dispatch={dispatch} />}
       {player?.taxDemand != null && <KingLetter demand={player.taxDemand} currentRate={player.taxRate} dispatch={dispatch} />}
       {player?.taxDemand == null && player?.rivalDemand != null && <RivalLetter game={game} demand={player.rivalDemand} dispatch={dispatch} />}
+      {ui.handoff && <HandoffScreen game={game} dispatch={dispatch} />}
       {player?.taxDemand == null && player?.rivalDemand == null && player?.pendingEvent != null && (
         <EventLetter game={game} event={player.pendingEvent} gold={player.gold} dispatch={dispatch} />
       )}

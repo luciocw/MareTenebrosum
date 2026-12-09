@@ -106,63 +106,96 @@ const concerns = (state: GameState, event: GameEvent, human: PlayerId): boolean 
   if (event.kind === "attacked" || event.kind === "navalBattle") return event.attacker === human || event.defender === human;
   if (event.kind === "warDeclared") return event.by === human || event.against === human;
   if (event.kind === "peaceSigned") return true;
-  if (event.kind === "colonyRaided" || event.kind === "raidRepelled") {
+  if (event.kind === "colonyRaided" || event.kind === "raidRepelled" || event.kind === "taught") {
     return state.colonies.find((c) => c.id === event.colonyId)?.owner === human;
   }
+  // No modo de dois jogadores, cada um só vê o que é seu.
+  if (event.kind === "rivalDemand") return state.players.find((p) => p.id === human)?.rivalDemand?.from === event.from;
+  if (event.kind === "convertJoined") return event.playerId === human;
+  if (event.kind === "rumorExplored") return event.owner === human;
+  if (event.kind === "allyGiftDue" || event.kind === "allyRaid") return state.settlements.find((s) => s.id === event.settlementId)?.ally === human;
   return true;
 };
 
-/**
- * Fim de turno: as colônias do jogador produzem, cada rival joga a sua vez,
- * os nativos e a diplomacia reagem, o ano avança, as unidades recuperam o
- * movimento e as que têm ordem de destino continuam andando.
- */
-export const endTurn = (state: GameState): GameState => {
-  const human = state.currentPlayerId;
+/** Jogadores humanos, na ordem em que jogam (um, ou dois no mesmo aparelho). */
+export const humanPlayers = (state: GameState): PlayerId[] => state.players.filter((p) => !p.ai && !p.crown).map((p) => p.id);
+
+const queue = (state: GameState, playerId: PlayerId, events: readonly GameEvent[]): GameState =>
+  events.length === 0 ? state : { ...state, players: state.players.map((p) => (p.id === playerId ? { ...p, inbox: [...p.inbox, ...events] } : p)) };
+
+/** O fim do turno de um jogador humano: rotas, pioneiros, colônias, aprendizado, imigração, personagens e o Rei. */
+const humanPhase = (state: GameState, human: PlayerId): GameState => {
   // Pioneiros terminam antes da colheita: a madeira da derrubada já entra no armazém.
   // Rotas automáticas usam o movimento que sobrou neste turno.
   const routes = runRoutes(state, human);
   const pioneers = runPioneers(runEscorts(routes.state, human), human);
-  const humanColonies = runColonies(pioneers.state, human);
-  let current = humanColonies.state;
-  const training = runTraining(humanColonies.state, human);
-  const immigration = progressImmigration(training.state, human, humanColonies.crosses);
-  current = immigration.state;
-  const events: GameEvent[] = [...pioneers.events, ...humanColonies.events, ...training.events, ...immigration.events];
-
-  for (const rival of current.players.filter((p) => p.ai && !p.crown && p.id !== human)) {
-    const ai = runAiTurn(refreshUnits({ ...current, currentPlayerId: rival.id }, rival.id));
-    events.push(...ai.events);
-    current = runTraining(runColonies(ai.state, rival.id).state, rival.id).state;
-  }
-  current = { ...current, currentPlayerId: human };
-
+  const colonies = runColonies(pioneers.state, human);
+  const training = runTraining(colonies.state, human);
+  const immigration = progressImmigration(training.state, human, colonies.crosses);
   // Sinos atraem personagens; depois da declaração, o Rei joga a sua vez.
-  const fathers = progressFathers(current, human, humanColonies.bells);
-  current = fathers.state;
-  events.push(...fathers.events);
+  const fathers = progressFathers(immigration.state, human, colonies.bells);
+  let current = fathers.state;
+  const events: GameEvent[] = [...pioneers.events, ...colonies.events, ...training.events, ...immigration.events, ...fathers.events];
   if (current.players.find((p) => p.id === human)?.independence === "declared") {
     const royal = runRoyalForces(current, human);
     current = royal.state;
     events.push(...royal.events);
   }
+  return queue(current, human, events);
+};
 
+/** O resto do mundo, uma vez por rodada: rivais, nativos, diplomacia e o calendário. */
+const worldPhase = (state: GameState, humans: readonly PlayerId[]): GameState => {
+  let current = state;
+  const events: GameEvent[] = [];
+  for (const rival of current.players.filter((p) => p.ai && !p.crown)) {
+    const ai = runAiTurn(refreshUnits({ ...current, currentPlayerId: rival.id }, rival.id));
+    events.push(...ai.events);
+    current = runTraining(runColonies(ai.state, rival.id).state, rival.id).state;
+  }
   const natives = runNatives(current, current.players.map((p) => p.id));
   const diplomacy = runDiplomacy(natives.state);
+  events.push(...natives.events, ...diplomacy.events);
   // O ano avança conforme os turnos por ano da campanha (a Oceania tem duas estações por ano).
   const info = CAMPAIGN_INFO[state.campaign];
   const year = state.turn % info.turnsPerYear === 0 ? state.year + 1 : state.year;
-  current = refreshUnits({ ...diplomacy.state, turn: state.turn + 1, year }, human);
-  events.push(...natives.events, ...diplomacy.events);
+  current = { ...diplomacy.state, turn: state.turn + 1, year };
+  if (current.turn % MARKET_RECOVERY_TURNS === 0) current = { ...current, players: current.players.map((p) => ({ ...p, market: recoverMarket(p.market) })) };
+  // Cada humano recebe o que diz respeito a ele.
+  return humans.reduce((acc, human) => queue(acc, human, events.filter((event) => concerns(acc, event, human))), current);
+};
 
+/** De quantos em quantos turnos o histórico guarda um retrato. */
+export const HISTORY_EVERY = 5;
+
+/** Guarda população, colônias e ouro do jogador a cada HISTORY_EVERY turnos. */
+const recordHistory = (state: GameState, human: PlayerId): GameState => {
+  if ((state.turn - 1) % HISTORY_EVERY !== 0) return state;
+  const colonies = state.colonies.filter((c) => c.owner === human);
+  const population = state.units.filter((u) => u.owner === human && u.work !== null).length;
+  return {
+    ...state,
+    players: state.players.map((p) =>
+      p.id === human && p.history.at(-1)?.turn !== state.turn
+        ? { ...p, history: [...p.history, { turn: state.turn, population, colonies: colonies.length, gold: p.gold }] }
+        : p
+    )
+  };
+};
+
+/** O começo do turno de um jogador humano: movimento de volta, viagens, cartas, relatório e ordens que continuam. */
+const beginTurn = (state: GameState, human: PlayerId): GameState => {
+  let current = refreshUnits({ ...state, currentPlayerId: human }, human);
   const voyages = advanceVoyages(current, human);
-  events.push(...voyages.events);
-  current =
-    current.turn % MARKET_RECOVERY_TURNS === 0
-      ? { ...voyages.state, players: voyages.state.players.map((p) => ({ ...p, market: recoverMarket(p.market) })) }
-      : voyages.state;
+  current = queue(voyages.state, human, voyages.events);
   current = drawEvent(current, human);
-  current = { ...current, reports: events.filter((event) => concerns(current, event, human)) };
+  current = recordHistory(current, human);
+  const inbox = current.players.find((p) => p.id === human)?.inbox ?? [];
+  current = {
+    ...current,
+    reports: inbox.filter((event) => concerns(current, event, human)),
+    players: current.players.map((p) => (p.id === human ? { ...p, inbox: [] } : p))
+  };
   current = { ...current, outcome: current.outcome ?? checkOutcome(current, human) };
 
   const continued = current.units
@@ -189,4 +222,19 @@ export const endTurn = (state: GameState): GameState => {
       const step = exploreStep(acc, unit.id);
       return step.events.length === 0 ? step.state : { ...step.state, reports: [...step.state.reports, ...step.events] };
     }, homeward);
+};
+
+/**
+ * Fim de turno do jogador da vez. No modo de dois jogadores, passa a vez ao
+ * outro; quando todos jogaram, o mundo anda (rivais, nativos, diplomacia, ano)
+ * e começa a rodada seguinte pelo primeiro jogador.
+ */
+export const endTurn = (state: GameState): GameState => {
+  const human = state.currentPlayerId;
+  const played = humanPhase(state, human);
+  const humans = humanPlayers(played);
+  const next = humans[humans.indexOf(human) + 1];
+  if (next !== undefined) return beginTurn(played, next);
+  const world = worldPhase(played, humans);
+  return beginTurn(world, humans[0] ?? human);
 };

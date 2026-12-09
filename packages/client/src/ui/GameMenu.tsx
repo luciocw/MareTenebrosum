@@ -1,4 +1,5 @@
 import { useTranslate } from "../i18n/i18n.tsx";
+import { AchievementsList } from "./AchievementsList.tsx";
 import { LanguagePicker } from "./LanguagePicker.tsx";
 
 interface GameMenuProps {
@@ -25,6 +26,10 @@ export const GameMenu = ({ soundOn, onToggleSound, onResetHints, onKeyboardHelp,
         <button type="button" className="ink-button" onClick={onKeyboardHelp}>
           {t("keys.open")}
         </button>
+        <details className="game-menu__achievements">
+          <summary className="ink-button">{t("ach.title")}</summary>
+          <AchievementsList />
+        </details>
         <button type="button" className="ink-button" onClick={onResetHints}>
           {t("menu.hints")}
         </button>
