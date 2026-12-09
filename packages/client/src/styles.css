@@ -2229,3 +2229,39 @@ kbd {
   text-align: center;
   cursor: pointer;
 }
+
+/* Levar a partida entre aparelhos */
+.transfer {
+  margin: 0.75rem 0;
+}
+
+.transfer > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.transfer__actions {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.transfer__file input {
+  display: none;
+}
+
+.transfer__file {
+  display: inline-flex;
+  align-items: center;
+  margin: 0.4rem 0;
+  cursor: pointer;
+}
+
+.transfer__code {
+  display: block;
+  width: 100%;
+  margin: 0.4rem 0;
+  font: inherit;
+  font-size: 0.85rem;
+  background: var(--parchment-deep);
+  border: 1px solid var(--ink-faint);
+}

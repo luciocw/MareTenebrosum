@@ -176,6 +176,12 @@ export const App = () => {
         }}
         today={today}
         todayBest={dailyBest(today)}
+        onImport={(game) => {
+          // A partida trazida de outro aparelho passa a ser a salva neste.
+          writeAutosave(game);
+          setSavedGame(game);
+          dispatch({ type: "loadGame", game });
+        }}
         onDaily={() => {
           // O desafio substitui a partida salva (o título já avisa ao recomeçar).
           const daily = dailyChallenge(today);
@@ -259,6 +265,7 @@ export const App = () => {
       {hint !== null && <PilotHint hint={hint} onDismiss={() => markHintSeen(hint)} />}
       {menuOpen && (
         <GameMenu
+          game={game}
           soundOn={soundOn}
           onKeyboardHelp={() => {
             setMenuOpen(false);

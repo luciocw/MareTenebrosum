@@ -252,6 +252,14 @@ A partida é salva automaticamente no navegador a cada ação.
 - **Fim de partida:** gráfico de colonos e colônias ao longo dos turnos (um retrato a cada 5 turnos) e, no modo a dois, o placar dos dois jogadores.
 - **Conquistas:** dez metas guardadas no aparelho, de partida em partida (por exemplo: 5 colônias, metade do mapa, 10.000 de ouro, independência, terminar um desafio do dia). As novas aparecem no fim da partida, e a lista completa fica no menu.
 
+## Instalar como app e levar a partida
+
+- **Instalar:** o jogo pode ficar na tela inicial como um app e abre sem internet depois da primeira visita.
+  - **iPhone/iPad (Safari):** Compartilhar → "Adicionar à Tela de Início".
+  - **Android (Chrome):** menu ⋮ → "Instalar app".
+  - **Mac:** no Safari, Arquivo → "Adicionar ao Dock"; no Chrome, o ícone de instalar na barra de endereço.
+- **Levar a partida para outro aparelho:** no menu ☰, "Levar a partida para outro aparelho". Baixe o arquivo `.mtsave` ou copie o código (começa com `MT1:`). No outro aparelho, abra pela tela inicial, em "Abrir partida de outro aparelho".
+
 ## Funções dos personagens
 
 - **Quem funda colônias:** só colonos livres. Soldados guardam e conquistam; numa colônia podem dar baixa e virar colonos.

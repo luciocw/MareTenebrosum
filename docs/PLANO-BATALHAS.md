@@ -122,7 +122,7 @@ O tamanho total fica parecido com seis PRs da série B (combate naval, corsário
 
 ## 9. Decisões do Lucio (9/12/2026)
 
-1. **Habilidades durante a batalha:** a explicar e confirmar. A sugestão é "assistir com duas habilidades". Isso só afeta a etapa T5; T1 a T4 valem para as duas opções.
+1. **Habilidades durante a batalha:** **sim**, "posicionar e assistir, com duas habilidades" (Salva e Chamar milícia na defesa; Carga e Recuar no ataque).
 2. **Ataques do jogador a aldeias:** continuam **instantâneos**.
 3. **Artilharia:** **entra** como unidade nova (etapa T5).
 4. **Ajuste "Batalhas":** começa em **"só as grandes"**.

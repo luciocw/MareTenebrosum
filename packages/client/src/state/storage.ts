@@ -77,3 +77,49 @@ export const saveDailyScore = (day: string, score: number): void => {
     // Sem armazenamento: o recorde não fica guardado.
   }
 };
+
+/** Prefixo do código de save, para reconhecer o que foi colado. */
+const CODE_PREFIX = "MT1:";
+
+const toBase64 = (bytes: Uint8Array): string => {
+  let text = "";
+  for (const byte of bytes) text += String.fromCharCode(byte);
+  return btoa(text);
+};
+
+const fromBase64 = (text: string): Uint8Array => Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
+
+const streamBytes = async (input: Uint8Array, transform: CompressionStream | DecompressionStream): Promise<Uint8Array> => {
+  const stream = new Blob([new Uint8Array(input)]).stream().pipeThrough(transform);
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+};
+
+/** Baixa a partida como arquivo, para abrir em outro aparelho. */
+export const downloadSave = (game: GameState): void => {
+  const blob = new Blob([serializeGame(game)], { type: "application/json" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `mare-tenebrosum-${todayKey()}-turno-${game.turn}.mtsave`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+};
+
+/** Código curto (compactado) da partida, para copiar e colar em outro aparelho. */
+export const saveCode = async (game: GameState): Promise<string> => {
+  const bytes = new TextEncoder().encode(serializeGame(game));
+  return CODE_PREFIX + toBase64(await streamBytes(bytes, new CompressionStream("gzip")));
+};
+
+/** Lê uma partida de um código colado ou do texto de um arquivo .mtsave. */
+export const readSave = async (text: string): Promise<GameState | null> => {
+  try {
+    const trimmed = text.trim();
+    const json = trimmed.startsWith(CODE_PREFIX)
+      ? new TextDecoder().decode(await streamBytes(fromBase64(trimmed.slice(CODE_PREFIX.length)), new DecompressionStream("gzip")))
+      : trimmed;
+    const result = deserializeGame(json);
+    return result.ok ? result.state : null;
+  } catch {
+    return null;
+  }
+};
