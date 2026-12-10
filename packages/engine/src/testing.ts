@@ -29,7 +29,7 @@ export const stateFromRows = (rows: readonly string[], fullyExplored = true): Ga
   const map = mapFromRows(rows);
   const explored = fullyExplored ? map.tiles.map(() => 1) : emptyExplored(map);
   return {
-    version: 32,
+    version: 33,
     campaign: "americas",
     roads: [],
     plowed: [],
@@ -44,6 +44,7 @@ export const stateFromRows = (rows: readonly string[], fullyExplored = true): Ga
     colonies: [],
     nextColonyId: 1,
     settlements: [],
+    razed: [],
     diplomacy: [],
     outcome: null,
     reports: [],

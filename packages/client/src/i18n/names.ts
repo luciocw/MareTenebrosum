@@ -1,4 +1,4 @@
-import { TOOLS_PER_JOB, type EventCardId, type RecruitProfile, type CampaignId, type AttitudeLevel, type BuildingKind, type BuildingOutput, type FatherId, type Good, type NationId, type Terrain, type TribeId, type Unit, type UnitKind } from "@mare/engine";
+import { TOOLS_PER_JOB, type PeopleStance, type EventCardId, type RecruitProfile, type CampaignId, type AttitudeLevel, type BuildingKind, type BuildingOutput, type FatherId, type Good, type NationId, type Terrain, type TribeId, type Unit, type UnitKind } from "@mare/engine";
 import type { MessageKey } from "./ptBR.ts";
 
 /** Chaves de tradução dos nomes do jogo, tipadas para não haver chave inexistente. */
@@ -349,4 +349,18 @@ export const RUPTURE_KEYS: Readonly<
     autonomyTitle: "rupture.oceania.autonomyTitle",
     autonomyBody: "rupture.oceania.autonomyBody"
   }
+};
+
+/** Postura de um povo inteiro diante das colônias. */
+export const STANCE_KEYS: Readonly<Record<PeopleStance, MessageKey>> = {
+  confederation: "people.confederation",
+  watchful: "people.watchful",
+  pact: "people.pact"
+};
+
+/** Explicação de cada postura, em uma frase. */
+export const STANCE_TEXT_KEYS: Readonly<Record<PeopleStance, MessageKey>> = {
+  confederation: "people.confederation.text",
+  watchful: "people.watchful.text",
+  pact: "people.pact.text"
 };

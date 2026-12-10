@@ -1,7 +1,7 @@
-import { score, type GameState } from "@mare/engine";
+import { peoplesFate, score, type GameState } from "@mare/engine";
 import { useState, type Dispatch } from "react";
 import { useTranslate } from "../i18n/i18n.tsx";
-import { NATION_NAME_KEYS, RUPTURE_KEYS } from "../i18n/names.ts";
+import { NATION_NAME_KEYS, RUPTURE_KEYS, TRIBE_NAME_KEYS } from "../i18n/names.ts";
 import { ACHIEVEMENT_KEYS, earnedAchievements, unlockAchievements } from "../state/achievements.ts";
 import { HistoryChart } from "./HistoryChart.tsx";
 import type { MessageKey } from "../i18n/ptBR.ts";
@@ -31,6 +31,7 @@ export const OutcomeScreen = ({ game, onNewGame, dispatch }: OutcomeScreenProps)
   const me = game.players.find((p) => p.id === game.currentPlayerId);
   const expedition = game.mode.kind === "expedition";
   const rupture = RUPTURE_KEYS[game.campaign];
+  const fates = peoplesFate(game);
   const text: { readonly title: MessageKey; readonly body: MessageKey } = expedition
     ? { title: "outcome.expedition.title", body: "outcome.expedition.body" }
     : game.outcome === "won"
@@ -65,6 +66,21 @@ export const OutcomeScreen = ({ game, onNewGame, dispatch }: OutcomeScreenProps)
           </ul>
         )}
         <HistoryChart history={me?.history ?? []} />
+        {fates.length > 0 && (
+          <div className="outcome__achievements">
+            <h2>{t("fate.title")}</h2>
+            <ul>
+              {fates.map((fate) => (
+                <li key={fate.tribe}>
+                  <strong>{t(TRIBE_NAME_KEYS[fate.tribe])}</strong> ·{" "}
+                  {fate.villages === 0
+                    ? t("fate.gone", { razed: fate.razed })
+                    : `${t("fate.villages", { villages: fate.villages })} ${t(`fate.${fate.stance}`)}${fate.razed > 0 ? ` ${t("fate.razed", { razed: fate.razed })}` : ""}`}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {fresh.length > 0 && (
           <div className="outcome__achievements">
             <h2>{t("ach.new")}</h2>

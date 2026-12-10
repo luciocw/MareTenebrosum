@@ -1,8 +1,8 @@
-import { ALLY_UPKEEP, attitudeLevel, GOODS, isExplored, rivalBid, type Colony, TRIBE_INFO, type GameState, type Good } from "@mare/engine";
+import { peoplesOf, ALLY_UPKEEP, attitudeLevel, GOODS, isExplored, rivalBid, type Colony, TRIBE_INFO, type GameState, type Good } from "@mare/engine";
 import type { Dispatch } from "react";
 import { goodIcon } from "../art/goods.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
-import { ATTITUDE_KEYS, GOOD_NAME_KEYS, NATION_NAME_KEYS, TRIBE_NAME_KEYS } from "../i18n/names.ts";
+import { ATTITUDE_KEYS, GOOD_NAME_KEYS, NATION_NAME_KEYS, TRIBE_NAME_KEYS, STANCE_KEYS, STANCE_TEXT_KEYS } from "../i18n/names.ts";
 import type { UiAction } from "../state/uiReducer.ts";
 import { Flag } from "./Flag.tsx";
 
@@ -19,6 +19,8 @@ export const KnownWorld = ({ game, dispatch }: KnownWorldProps) => {
   const t = useTranslate();
   const me = game.currentPlayerId;
   const villages = game.settlements.filter((s) => isExplored(game, me, s.position)).sort((a, b) => a.tribe.localeCompare(b.tribe));
+  // Só os povos de que já se viu alguma aldeia.
+  const peoples = peoplesOf(game).filter((people) => villages.some((v) => v.tribe === people.tribe));
   const foreign = game.colonies.filter((c) => c.owner !== me && isExplored(game, me, c.position));
 
   // Quantas aldeias conhecidas querem cada bem: a lista de compras na metrópole.
@@ -45,6 +47,16 @@ export const KnownWorld = ({ game, dispatch }: KnownWorldProps) => {
             </span>
           ))}
         </p>
+      )}
+
+      {peoples.length > 0 && (
+        <ul className="known-world__peoples">
+          {peoples.map((people) => (
+            <li key={people.tribe} className={`people people--${people.stance}`}>
+              <strong>{t(TRIBE_NAME_KEYS[people.tribe])}</strong> · {t(STANCE_KEYS[people.stance])}: {t(STANCE_TEXT_KEYS[people.stance])}
+            </li>
+          ))}
+        </ul>
       )}
 
       {villages.length > 0 && (

@@ -37,7 +37,7 @@ import type { GameState } from "./types.ts";
  * v25: dois jogadores no mesmo aparelho (caixa de entrada por jogador) e histórico para o gráfico final.
  * v26: pedidos da Coroa.
  */
-export const SAVE_VERSION = 32;
+export const SAVE_VERSION = 33;
 
 const positionSchema = z.object({ x: z.number().int(), y: z.number().int() });
 const amountsSchema = z.record(z.enum(GOODS), z.number().int());
@@ -106,6 +106,8 @@ const eventSchema = z.discriminatedUnion("kind", [
     good: z.enum(GOODS).nullable()
   }),
   z.object({ kind: z.literal("allianceEnded"), settlementId: z.string() }),
+  z.object({ kind: z.literal("peopleStance"), tribe: z.enum(TRIBES), stance: z.enum(["confederation", "watchful", "pact"]) }),
+  z.object({ kind: z.literal("villageFounded"), tribe: z.enum(TRIBES), settlementId: z.string() }),
   z.object({ kind: z.literal("warDeclared"), by: z.string(), against: z.string() }),
   z.object({ kind: z.literal("peaceSigned"), with: z.string() }),
   z.object({ kind: z.literal("fatherJoined"), father: z.enum(FATHERS) }),
@@ -324,6 +326,7 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
       allyDue: z.number().int()
     })
   ),
+  razed: z.array(z.object({ tribe: z.enum(TRIBES), by: z.string(), year: z.number().int() })),
   reports: z.array(eventSchema),
   rumors: z.array(positionSchema),
   mode: z.union([
