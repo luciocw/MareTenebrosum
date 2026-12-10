@@ -15,7 +15,19 @@ import {
   workersOf
 } from "./colony.ts";
 import { atWar, treatyPartnerAt } from "./diplomacy.ts";
-import { addAmounts, amountOf, defaultTileGood, GOODS, goodAmount, tileYield, type BuildingKind } from "./economy.ts";
+import {
+  addAmounts,
+  amountOf,
+  BUILDING_INFO,
+  BUILDINGS,
+  buildingLevel,
+  defaultTileGood,
+  FOOD_PER_COLONIST,
+  GOODS,
+  goodAmount,
+  tileYield,
+  type BuildingKind
+} from "./economy.ts";
 import { FIXED_PRICES, updatePlayer, RECRUIT_PRICE_STEP } from "./europe.ts";
 import { chebyshevDistance, inBounds, isAdjacent, isWaterAt, neighbors, positionOf, samePosition, terrainAt, tileIndex } from "./map.ts";
 import { isExplored } from "./fog.ts";
@@ -25,7 +37,7 @@ import { settlementAt } from "./natives.ts";
 import { colonyProduction } from "./production.ts";
 import { hashToUnit } from "./rng.ts";
 import { hasNationBonus, UNIT_INFO } from "./rules.ts";
-import type { Colony, GameEvent, GameState, PlayerId, Position, Unit } from "./types.ts";
+import type { Colony, GameEvent, GameState, Job, PlayerId, Position, Unit } from "./types.ts";
 import { addUnit, cargoOf, findUnit, freeSlots } from "./units.ts";
 
 /** Ordem de obras preferida pela IA. */
@@ -34,6 +46,8 @@ const AI_BUILD_ORDER: readonly BuildingKind[] = ["stockade", "docks", "warehouse
 export const AI_RECRUIT_TURNS = 4;
 /** Quantos colonos a IA põe numa colônia antes de mandar os próximos fundarem outra. */
 const AI_COLONY_SIZE = 4;
+/** Depois do teto de colônias, até quantos colonos cada uma recebe; o que passa disso vai embora. */
+export const AI_GROWN_COLONY_SIZE = 8;
 /** Estoque que a IA guarda antes de vender o excedente. */
 const AI_KEEP = 30;
 
@@ -210,12 +224,15 @@ const pickUpWaiting = (state: GameState, ship: Unit): GameState => {
   return current;
 };
 
-/** Vai para a menor colônia própria e trabalha nela. */
+/**
+ * Vai para a menor colônia própria que ainda tem trabalho e fica nela.
+ * Sem trabalho em nenhuma, o colono vai embora da terra: a IA não guarda gente parada.
+ */
 const joinSmallestColony = (state: GameState, unit: Unit): GameState => {
   const smallest = state.colonies
-    .filter((c) => c.owner === unit.owner)
+    .filter((c) => c.owner === unit.owner && hasRoom(state, c))
     .sort((a, b) => workersOf(state, a.id).length - workersOf(state, b.id).length || chebyshevDistance(a.position, unit.position) - chebyshevDistance(b.position, unit.position))[0];
-  if (smallest === undefined) return state;
+  if (smallest === undefined) return { ...state, units: state.units.filter((u) => u.id !== unit.id) };
   if (samePosition(smallest.position, unit.position)) return assignNewcomer(state, smallest, unit);
   const walked = moveAlongPath(state, unit.id, smallest.position);
   return walked.ok ? walked.state : state;
@@ -271,25 +288,48 @@ const runSettler = (state: GameState, unit: Unit): GameState => {
 
 /** Colono novo na colônia: comida primeiro, depois madeira e carpintaria. */
 const assignNewcomer = (state: GameState, colony: Colony, unit: Unit): GameState => {
-  const production = colonyProduction(state, colony);
-  const hungry = amountOf(production.net, "food") < 2;
-  const tiles = neighbors(state.map, colony.position)
-    .filter((p) => !isWaterAt(state.map, p))
-    .filter((p) => !state.units.some((u) => u.work?.job.kind === "tile" && samePosition(u.work.job.position, p)));
+  const job = openJob(state, colony);
+  if (job === null) return state;
+  const assigned = assignWork(state, unit.id, colony.id, job);
+  return assigned.ok ? assigned.state : state;
+};
 
-  if (!hungry && amountOf(colony.storage, "lumber") >= 20) {
-    const carpentry = assignWork(state, unit.id, colony.id, { kind: "building", building: "carpenter" });
-    if (carpentry.ok) return carpentry.state;
+/** A colônia ainda recebe gente: está abaixo do tamanho final e tem trabalho para dar. */
+const hasRoom = (state: GameState, colony: Colony): boolean =>
+  workersOf(state, colony.id).length < AI_GROWN_COLONY_SIZE && openJob(state, colony) !== null;
+
+/** Há vaga neste prédio da colônia? */
+const buildingHasRoom = (state: GameState, colony: Colony, building: BuildingKind): boolean => {
+  const slots = BUILDING_INFO[building].workerSlots;
+  if (slots === 0 || buildingLevel(colony.buildings, building) < 1) return false;
+  const inside = workersOf(state, colony.id).filter((w) => w.work?.job.kind === "building" && w.work.job.building === building);
+  return inside.length < slots;
+};
+
+/**
+ * O trabalho que a colônia tem para mais um colono, ou null se não cabe ninguém.
+ * Primeiro a terra em volta; com a terra tomada, as oficinas — desde que a comida aguente mais uma boca.
+ */
+export const openJob = (state: GameState, colony: Colony): Job | null => {
+  const food = amountOf(colonyProduction(state, colony).net, "food");
+  const hungry = food < FOOD_PER_COLONIST;
+  if (!hungry && amountOf(colony.storage, "lumber") >= 20 && buildingHasRoom(state, colony, "carpenter")) {
+    return { kind: "building", building: "carpenter" };
   }
   const good = hungry ? "food" : "lumber";
-  const best = tiles
+  const best = neighbors(state.map, colony.position)
+    .filter((p) => !isWaterAt(state.map, p))
+    .filter((p) => !state.units.some((u) => u.work?.job.kind === "tile" && samePosition(u.work.job.position, p)))
     .map((p) => ({ p, terrain: terrainAt(state.map, p) }))
     .filter((t): t is { p: Position; terrain: NonNullable<ReturnType<typeof terrainAt>> } => t.terrain !== null)
     .sort((a, b) => tileYield(b.terrain, good) - tileYield(a.terrain, good))[0];
-  if (best === undefined) return state;
-  const job = tileYield(best.terrain, good) > 0 ? good : defaultTileGood(best.terrain);
-  const assigned = assignWork(state, unit.id, colony.id, { kind: "tile", position: best.p, good: job });
-  return assigned.ok ? assigned.state : state;
+  if (best !== undefined) {
+    const wanted = tileYield(best.terrain, good) > 0 ? good : defaultTileGood(best.terrain);
+    if (tileYield(best.terrain, wanted) > 0) return { kind: "tile", position: best.p, good: wanted };
+  }
+  if (hungry) return null;
+  const building = BUILDINGS.find((kind) => buildingHasRoom(state, colony, kind));
+  return building === undefined ? null : { kind: "building", building };
 };
 
 /** Soldado: em guerra, ataca o inimigo mais próximo; em paz, guarda a colônia mais próxima. */
@@ -373,6 +413,9 @@ const recruit = (state: GameState, playerId: PlayerId): GameState => {
   const player = state.players.find((p) => p.id === playerId);
   const colony = state.colonies.find((c) => c.owner === playerId);
   if (player === undefined || colony === undefined || player.gold < player.recruitPrice) return state;
+  // Com o teto de colônias e todas cheias, não há onde pôr mais gente: guarda o ouro.
+  const own = state.colonies.filter((c) => c.owner === playerId);
+  if (own.length >= AI_MAX_COLONIES && !own.some((c) => hasRoom(state, c))) return state;
   // Recruta no ritmo normal, ou antes se o ouro estiver sobrando.
   if (state.turn % AI_RECRUIT_TURNS !== 0 && player.gold < player.recruitPrice * 2) return state;
   const paid = updatePlayer(state, playerId, (p) => ({ ...p, gold: p.gold - p.recruitPrice, recruitPrice: p.recruitPrice + RECRUIT_PRICE_STEP }));
