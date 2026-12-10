@@ -3,6 +3,7 @@ import {
   FATHERS,
   READINESS_READY,
   autonomyTerms,
+  petitionTerms,
   fatherCost,
   findPlayer,
   nationRebelPercent,
@@ -13,7 +14,7 @@ import {
 import { useState, type Dispatch } from "react";
 import { portrait } from "../art/goods.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
-import { FATHER_KEYS } from "../i18n/names.ts";
+import { FATHER_KEYS, RUPTURE_KEYS } from "../i18n/names.ts";
 import type { JournalEntry, UiAction } from "../state/uiReducer.ts";
 import { Journal } from "./Journal.tsx";
 
@@ -38,6 +39,9 @@ export const CouncilScreen = ({ game, confirmDeclare, journal, dispatch }: Counc
   const readiness = warReadiness(game, player.id);
   const terms = autonomyTerms(game, player.id);
   const [confirmAutonomy, setConfirmAutonomy] = useState(false);
+  const petition = petitionTerms(game, player.id);
+  const [confirmPetition, setConfirmPetition] = useState(false);
+  const rupture = RUPTURE_KEYS[game.campaign];
   const canDeclare = player.independence === "colony" && rebels >= DECLARATION_THRESHOLD;
 
   return (
@@ -102,8 +106,9 @@ export const CouncilScreen = ({ game, confirmDeclare, journal, dispatch }: Counc
           </section>
 
           <section className="colony__section">
-            <h2>{t("council.declare")}</h2>
+            <h2>{t(rupture.declare)}</h2>
             <p className="colony__hint">{t("council.rebelsHint")}</p>
+            <p className="colony__hint">{t(rupture.note)}</p>
             <span className="progress__bar rebels-bar" aria-hidden="true">
               <span className="progress__fill" style={{ width: `${rebels}%` }} />
               <span className="rebels-bar__mark" style={{ left: `${DECLARATION_THRESHOLD}%` }} />
@@ -156,9 +161,27 @@ export const CouncilScreen = ({ game, confirmDeclare, journal, dispatch }: Counc
             ) : (
               <>
                 <button type="button" className="ink-button ink-button--primary" disabled={!canDeclare} onClick={() => dispatch({ type: "requestDeclare" })}>
-                  {t("council.declare")}
+                  {t(rupture.declare)}
                 </button>
                 {!canDeclare && <p className="colony__hint">{t("council.declareLocked")}</p>}
+                {petition.threshold !== null && (
+                  <div className="readiness">
+                    <strong>{t("council.petition")}</strong>
+                    <span className="colony__hint">{t("council.petition.text", { percent: petition.threshold })}</span>
+                    {confirmPetition ? (
+                      <div className="settlement__confirm">
+                        <span>{t("council.petition.warning")}</span>
+                        <button type="button" className="wax-seal wax-seal--wide" onClick={() => dispatch({ type: "petitionSelfRule" })}>
+                          {t("council.petition.sign")}
+                        </button>
+                      </div>
+                    ) : (
+                      <button type="button" className="ink-button" disabled={!petition.available} onClick={() => setConfirmPetition(true)}>
+                        {t("council.petition.send")}
+                      </button>
+                    )}
+                  </div>
+                )}
               </>
             )}
           </section>

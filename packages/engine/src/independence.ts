@@ -40,8 +40,11 @@ export const nationRebelPercent = (state: GameState, playerId: PlayerId): number
 };
 
 /** Tamanho da força expedicionária: cresce com as colônias e com o tempo. */
-export const royalForceSize = (state: GameState, playerId: PlayerId): number =>
-  8 + state.colonies.filter((c) => c.owner === playerId).length * 2 + Math.floor((state.year - CAMPAIGN_INFO[state.campaign].startYear) / 12);
+export const royalForceSize = (state: GameState, playerId: PlayerId): number => {
+  const campaign = CAMPAIGN_INFO[state.campaign];
+  const base = 8 + state.colonies.filter((c) => c.owner === playerId).length * 2 + Math.floor((state.year - campaign.startYear) / 12);
+  return Math.max(1, Math.round(base * campaign.rupture.royalFactor));
+};
 
 /** Abaixo disto (soldados ÷ força do Rei, em %), as simulações não registraram nenhuma vitória. */
 export const READINESS_RISKY = 30;
@@ -255,6 +258,34 @@ export const negotiateAutonomy = (state: GameState): AutonomyResult => {
   const player = currentPlayer(state);
   if (player === null) return { ok: false, error: "not-your-turn" };
   if (!autonomyTerms(state, player.id).available) return { ok: false, error: "king-refuses" };
+  return { ok: true, state: { ...state, outcome: "autonomy" } };
+};
+
+export interface PetitionTerms {
+  /** Rebeldia exigida nesta campanha; null onde a petição não existe. */
+  readonly threshold: number | null;
+  readonly available: boolean;
+}
+
+/** Petição de governo próprio: o caminho sem guerra, só nas campanhas que o preveem. */
+export const petitionTerms = (state: GameState, playerId: PlayerId): PetitionTerms => {
+  const threshold = CAMPAIGN_INFO[state.campaign].rupture.petitionAt;
+  const player = state.players.find((p) => p.id === playerId);
+  const available =
+    threshold !== null &&
+    state.outcome === null &&
+    state.mode.kind === "campaign" &&
+    player !== undefined &&
+    player.independence === "colony" &&
+    nationRebelPercent(state, playerId) >= threshold;
+  return { threshold, available };
+};
+
+/** Envia a petição: a metrópole concede o governo próprio e a partida termina em autonomia. */
+export const petitionSelfRule = (state: GameState): AutonomyResult => {
+  const player = currentPlayer(state);
+  if (player === null) return { ok: false, error: "not-your-turn" };
+  if (!petitionTerms(state, player.id).available) return { ok: false, error: "king-refuses" };
   return { ok: true, state: { ...state, outcome: "autonomy" } };
 };
 

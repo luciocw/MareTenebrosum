@@ -19,6 +19,9 @@ import {
   AUTONOMY_WAR_TURNS,
   autonomyTerms,
   negotiateAutonomy,
+  petitionSelfRule,
+  petitionTerms,
+  royalForceSize,
   score,
   type IndependenceResult
 } from "./independence.ts";
@@ -196,6 +199,28 @@ describe("autonomia negociada", () => {
     const lostOne = replaceColony(two, taken.id, (c) => ({ ...c, owner: CROWN_ID }));
     const later = { ...lostOne, turn: lostOne.turn + AUTONOMY_WAR_TURNS };
     expect(autonomyTerms(later, "p1")).toEqual({ available: false, turnsLeft: 0, holding: false });
+  });
+});
+
+describe("desfecho por campanha", () => {
+  it("em Vinland o rei manda uma força menor", () => {
+    const { state } = withColony();
+    expect(royalForceSize(state, "p1")).toBe(10);
+    expect(royalForceSize({ ...state, campaign: "vinland", year: 1000 }, "p1")).toBe(6);
+  });
+
+  it("só a Oceania aceita petição de governo próprio, e só com muita rebeldia", () => {
+    const { state, colonyId } = withColony();
+    expect(petitionTerms(state, "p1")).toEqual({ threshold: null, available: false });
+    const oceania = { ...state, campaign: "oceania" as const, year: 1770 };
+    expect(petitionTerms(oceania, "p1")).toEqual({ threshold: 75, available: false });
+    expect(petitionSelfRule(oceania)).toEqual({ ok: false, error: "king-refuses" });
+    const rebels = replaceColony(oceania, colonyId, (c) => ({ ...c, liberty: BELLS_PER_REBEL }));
+    expect(petitionTerms(rebels, "p1").available).toBe(true);
+    const granted = petitionSelfRule(rebels);
+    if (!granted.ok) throw new Error("esperava a concessão");
+    expect(granted.state.outcome).toBe("autonomy");
+    expect(granted.state.players.some((p) => p.id === CROWN_ID)).toBe(false);
   });
 });
 
