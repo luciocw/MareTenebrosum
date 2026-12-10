@@ -1059,7 +1059,7 @@ export const en: Readonly<Record<MessageKey, string>> = {
   "rupture.vinland.note": "In Vinland, the break is to proclaim an Althing, the assembly of free men. The king is far away and the northern sea is harsh: the force he sends is smaller.",
   "rupture.vinland.wonTitle": "The Althing of Vinland",
   "rupture.vinland.wonBody": "The king's ships have turned back east. In Vinland, the assembly of free men now decides.",
-  "rupture.oceania.note": "In Oceania there are two paths: war, or a petition for self-government once nearly the whole colony supports it.",
+  "rupture.oceania.note": "In Oceania there are two paths: war, or a petition for self-government once most of the colony supports it.",
   "rupture.oceania.wonTitle": "A nation in the Pacific",
   "rupture.oceania.wonBody": "The mother country's squadron gave up on so distant an ocean. The islands now fly their own flag.",
   "rupture.oceania.autonomyTitle": "Self-government",

@@ -1057,7 +1057,7 @@ export const ptBR = {
   "rupture.vinland.note": "Em Vinland, a ruptura é proclamar um Althing, a assembleia dos homens livres. O rei está longe e o mar do norte é duro: a força que ele manda é menor.",
   "rupture.vinland.wonTitle": "O Althing de Vinland",
   "rupture.vinland.wonBody": "Os navios do rei voltaram para o leste. Em Vinland, quem decide agora é a assembleia dos homens livres.",
-  "rupture.oceania.note": "Na Oceania há dois caminhos: a guerra, ou uma petição de governo próprio quando quase toda a colônia a apoia.",
+  "rupture.oceania.note": "Na Oceania há dois caminhos: a guerra, ou uma petição de governo próprio quando a maior parte da colônia a apoia.",
   "rupture.oceania.wonTitle": "Uma nação no Pacífico",
   "rupture.oceania.wonBody": "A esquadra da metrópole desistiu de um oceano tão distante. As ilhas agora têm bandeira própria.",
   "rupture.oceania.autonomyTitle": "Governo próprio",

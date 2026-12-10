@@ -156,3 +156,13 @@ Partida IA contra IA, Américas, ritmo rápido, semente 39595:
 
 Outras sementes (Américas normal, Vinlândia e Oceania rápidas) ficam entre 236 e 278 unidades e rodam em 3 a 5 segundos.
 As rivais passam a ter cerca de 80 colonos no fim do jogo, parecido com um jogador que joga bem (65 a 90 nas simulações).
+
+## Petição da Oceania por ritmo (dez/2026)
+
+A petição de governo próprio pedia 75% de rebeldia nos dois ritmos. Em 8 partidas simuladas no ritmo normal, só 1 chegou lá (pico típico entre 50% e 65%); no rápido, 6 de 8.
+
+**Decisão:** 60% no ritmo normal, 75% no rápido. Continua acima dos 50% da declaração, então a petição segue sendo o caminho mais demorado.
+
+## Aldeias novas com limite de 4 por povo (dez/2026)
+
+Aldeias no início → no fim, média de 8 partidas no ritmo rápido: Américas 15,5 → 22,4; Vinlândia 15,5 → 16,5; Oceania 9,9 → 12,1.

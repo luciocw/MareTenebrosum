@@ -31,8 +31,8 @@ export interface CampaignInfo {
 export interface CampaignRupture {
   /** Multiplica a força que a metrópole manda depois da declaração. */
   readonly royalFactor: number;
-  /** Rebeldia (%) para pedir governo próprio sem guerra; null onde esse caminho não existe. */
-  readonly petitionAt: number | null;
+  /** Rebeldia (%) para pedir governo próprio sem guerra, por ritmo de partida; null onde esse caminho não existe. */
+  readonly petitionAt: { readonly normal: number; readonly fast: number } | null;
 }
 
 export const CAMPAIGN_INFO: Readonly<Record<CampaignId, CampaignInfo>> = {
@@ -72,7 +72,7 @@ export const CAMPAIGN_INFO: Readonly<Record<CampaignId, CampaignInfo>> = {
     // 1770–1900 em um turno por ano seriam só 130 turnos: nas simulações, ninguém chegava à independência.
     turnsPerYear: 2,
     // No século XIX, colônias distantes ganharam governo próprio por petição: com muita rebeldia, dá para evitar a guerra.
-    rupture: { royalFactor: 1, petitionAt: 75 }
+    rupture: { royalFactor: 1, petitionAt: { normal: 60, fast: 75 } }
   }
 };
 
