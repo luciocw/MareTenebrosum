@@ -1,5 +1,6 @@
-import { CROWN_FAIL_TAX, CROWN_REFUSE_TAX, CROWN_TURNS, crownProgress, type CrownRequest, type GameState, type Player } from "@mare/engine";
+import { CROWN_FAIL_TAX, CROWN_REFUSE_TAX, CROWN_TURNS, crownProgress, type CrownRequest, type GameState, type NationId, type Player } from "@mare/engine";
 import type { Dispatch } from "react";
+import { RULER_KEYS } from "../i18n/cast.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
 import { GOOD_NAME_KEYS } from "../i18n/names.ts";
 import type { MessageKey } from "../i18n/ptBR.ts";
@@ -20,7 +21,7 @@ const useAsk = (request: CrownRequest, turns: number): string => {
 };
 
 /** Carta do Rei com um pedido novo: aceitar ou recusar. */
-export const CrownLetter = ({ request, dispatch }: { readonly request: CrownRequest; readonly dispatch: Dispatch<UiAction> }) => {
+export const CrownLetter = ({ request, nation, dispatch }: { readonly request: CrownRequest; readonly nation: NationId; readonly dispatch: Dispatch<UiAction> }) => {
   const t = useTranslate();
   const ask = useAsk(request, CROWN_TURNS);
   return (
@@ -32,6 +33,7 @@ export const CrownLetter = ({ request, dispatch }: { readonly request: CrownRequ
         <p className="letter__body">
           {request.rewardGold > 0 ? t("crown.rewardGold", { gold: request.rewardGold }) : t("crown.rewardTax", { tax: request.rewardTax })}
         </p>
+        <p className="letter__signature">— {t(RULER_KEYS[nation])}</p>
         <p className="letter__note">{t("crown.terms", { fail: CROWN_FAIL_TAX, refuse: CROWN_REFUSE_TAX })}</p>
         <div className="event-letter__choices">
           <button type="button" className="ink-button ink-button--primary" onClick={() => dispatch({ type: "answerCrown", accept: true })}>

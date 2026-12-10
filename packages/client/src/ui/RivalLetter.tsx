@@ -1,5 +1,6 @@
 import { findPlayer, type GameState } from "@mare/engine";
 import type { Dispatch } from "react";
+import { GOVERNOR_KEYS } from "../i18n/cast.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
 import { NATION_NAME_KEYS } from "../i18n/names.ts";
 import type { UiAction } from "../state/uiReducer.ts";
@@ -25,6 +26,7 @@ export const RivalLetter = ({ game, demand, dispatch }: RivalLetterProps) => {
           <h1 className="letter__title">{t("rivalDemand.title")}</h1>
         </header>
         <p className="letter__body">{t("rivalDemand.body", { nation, gold: demand.gold })}</p>
+        <p className="letter__signature">— {t(GOVERNOR_KEYS[rival.nation])}</p>
         <div className="letter__actions">
           <button type="button" className="ink-button" onClick={() => dispatch({ type: "answerRivalDemand", accept: false })}>
             {t("rivalDemand.refuse")}

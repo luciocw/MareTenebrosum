@@ -2859,3 +2859,40 @@ kbd {
   font-size: 0.85rem;
   margin-top: 0.2rem;
 }
+
+/* Elenco e crônica */
+.letter__signature {
+  margin: 0.2rem 0 0.6rem;
+  text-align: right;
+  font-family: var(--font-hand);
+  font-style: italic;
+}
+
+.diplomacy__governor {
+  display: block;
+  font-size: 0.85rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.chronicle {
+  margin: 0.8rem 0;
+  padding-top: 0.6rem;
+  border-top: 1px dashed var(--ink);
+}
+
+.chronicle h2 {
+  font-size: 1rem;
+  margin: 0 0 0.2rem;
+}
+
+.chronicle__by {
+  margin: 0;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.chronicle__text {
+  margin: 0.3rem 0 0.6rem;
+  line-height: 1.4;
+}

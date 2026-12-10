@@ -285,7 +285,7 @@ export const App = () => {
       {ui.inspect !== null && <TileCard game={game} position={ui.inspect} onClose={() => dispatch({ type: "closeInspect" })} />}
       {ui.routeEditor !== null && <RouteEditor game={game} editor={ui.routeEditor} journal={ui.journal} dispatch={dispatch} />}
       {ui.keyboardHelpOpen && <KeyboardHelp onClose={() => dispatch({ type: "closeKeyboardHelp" })} />}
-      {hint !== null && <PilotHint hint={hint} onDismiss={() => markHintSeen(hint)} />}
+      {hint !== null && <PilotHint hint={hint} campaign={game.campaign} onDismiss={() => markHintSeen(hint)} />}
       {menuOpen && (
         <GameMenu
           game={game}
@@ -338,11 +338,11 @@ export const App = () => {
       )}
       {ui.diplomacyOpen && <DiplomacyScreen game={game} journal={ui.journal} dispatch={dispatch} />}
       {ui.europeOpen && <EuropeScreen game={game} shipId={ui.europeShipId} journal={ui.journal} dispatch={dispatch} />}
-      {player?.taxDemand != null && <KingLetter demand={player.taxDemand} currentRate={player.taxRate} dispatch={dispatch} />}
+      {player?.taxDemand != null && <KingLetter demand={player.taxDemand} currentRate={player.taxRate} nation={player.nation} dispatch={dispatch} />}
       {player?.taxDemand == null && player?.rivalDemand != null && <RivalLetter game={game} demand={player.rivalDemand} dispatch={dispatch} />}
       {ui.handoff && <HandoffScreen game={game} dispatch={dispatch} />}
       {player?.taxDemand == null && player?.crownRequest != null && !player.crownRequest.accepted && (
-        <CrownLetter request={player.crownRequest} dispatch={dispatch} />
+        <CrownLetter request={player.crownRequest} nation={player.nation} dispatch={dispatch} />
       )}
       {player != null && <CrownBanner game={game} player={player} />}
       {ui.battle !== null && (
