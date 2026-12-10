@@ -218,6 +218,46 @@ export const runRoyalForces = (state: GameState, rebelId: PlayerId): { state: Ga
   return { state: { ...current, currentPlayerId: state.currentPlayerId }, events };
 };
 
+/** Turnos de guerra até o Rei aceitar negociar: uma guerra cara e longa cansa a Coroa. */
+export const AUTONOMY_WAR_TURNS = 15;
+/** Pontos da autonomia negociada (a independência completa vale 500). */
+export const AUTONOMY_SCORE = 250;
+
+export interface AutonomyTerms {
+  /** O Rei aceita negociar agora. */
+  readonly available: boolean;
+  /** Turnos de guerra que ainda faltam para o Rei ouvir uma proposta. */
+  readonly turnsLeft: number;
+  /** O jogador ainda tem mais colônias do que as que a Coroa retomou. */
+  readonly holding: boolean;
+}
+
+/**
+ * Autonomia negociada: quem resiste tempo bastante, com mais colônias do que as que o Rei retomou,
+ * pode encerrar a guerra com um acordo. Vale menos que a independência completa.
+ */
+export const autonomyTerms = (state: GameState, playerId: PlayerId): AutonomyTerms => {
+  const player = state.players.find((p) => p.id === playerId);
+  if (player === undefined || player.independence !== "declared" || player.declaredTurn === null) {
+    return { available: false, turnsLeft: AUTONOMY_WAR_TURNS, holding: false };
+  }
+  const turnsLeft = Math.max(0, player.declaredTurn + AUTONOMY_WAR_TURNS - state.turn);
+  const mine = state.colonies.filter((c) => c.owner === playerId).length;
+  const crown = state.colonies.filter((c) => c.owner === CROWN_ID).length;
+  const holding = mine > 0 && mine > crown;
+  return { available: state.outcome === null && turnsLeft === 0 && holding, turnsLeft, holding };
+};
+
+export type AutonomyResult = { readonly ok: true; readonly state: GameState } | { readonly ok: false; readonly error: "not-your-turn" | "king-refuses" };
+
+/** Assina a autonomia: a guerra acaba e a partida termina com vitória parcial. */
+export const negotiateAutonomy = (state: GameState): AutonomyResult => {
+  const player = currentPlayer(state);
+  if (player === null) return { ok: false, error: "not-your-turn" };
+  if (!autonomyTerms(state, player.id).available) return { ok: false, error: "king-refuses" };
+  return { ok: true, state: { ...state, outcome: "autonomy" } };
+};
+
 /** Vitória, derrota ou fim do tempo. */
 export const checkOutcome = (state: GameState, playerId: PlayerId): GameState["outcome"] => {
   const player = state.players.find((p) => p.id === playerId);
@@ -242,7 +282,7 @@ export const score = (state: GameState, playerId: PlayerId): number => {
   const population = state.colonies
     .filter((c) => c.owner === playerId)
     .reduce((sum, c) => sum + workersOf(state, c.id).length, 0);
-  const independence = state.outcome === "won" ? 500 : 0;
+  const independence = state.outcome === "won" ? 500 : state.outcome === "autonomy" ? AUTONOMY_SCORE : 0;
   // Na expedição, explorar também conta: 1 ponto a cada 20 casas conhecidas.
   const explored = state.mode.kind === "expedition" ? Math.floor(player.explored.reduce((sum, seen) => sum + seen, 0) / 20) : 0;
   return population * 10 + Math.floor(player.gold / 100) + nationRebelPercent(state, playerId) + player.fathers.length * 20 + independence + explored;

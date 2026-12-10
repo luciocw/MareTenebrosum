@@ -363,7 +363,8 @@ export interface GameState {
   readonly settlements: readonly Settlement[];
   readonly diplomacy: readonly Relation[];
   /** Fim da partida: independência conquistada, derrota ou tempo esgotado. */
-  readonly outcome: "won" | "lost" | "timeUp" | null;
+  /** "autonomy": paz negociada na guerra de independência (vitória parcial). */
+  readonly outcome: "won" | "lost" | "autonomy" | "timeUp" | null;
   /** Eventos do último fim de turno. */
   readonly reports: readonly GameEvent[];
   /** Casas com rumores ainda não explorados. */

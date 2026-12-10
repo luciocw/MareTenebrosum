@@ -15,6 +15,11 @@ import {
   rebelPercent,
   runRoyalForces,
   warReadiness,
+  AUTONOMY_SCORE,
+  AUTONOMY_WAR_TURNS,
+  autonomyTerms,
+  negotiateAutonomy,
+  score,
   type IndependenceResult
 } from "./independence.ts";
 import { colonyBells, colonyProduction } from "./production.ts";
@@ -154,6 +159,43 @@ describe("independência", () => {
     for (let i = 0; i < 10; i++) state = endTurn(state);
     expect(state.outcome === null || ["won", "lost"].includes(state.outcome)).toBe(true);
     expect(deserializeGame(serializeGame(state)).ok).toBe(true);
+  });
+});
+
+describe("autonomia negociada", () => {
+  const atWar = () => {
+    const { state, colonyId } = withColony();
+    const rebels = replaceColony(state, colonyId, (c) => ({ ...c, liberty: BELLS_PER_REBEL }));
+    return { state: ok(declareIndependence(rebels)), colonyId };
+  };
+
+  it("o Rei não negocia antes da guerra nem no começo dela", () => {
+    expect(autonomyTerms(withColony().state, "p1").available).toBe(false);
+    const { state } = atWar();
+    expect(autonomyTerms(state, "p1")).toEqual({ available: false, turnsLeft: AUTONOMY_WAR_TURNS, holding: true });
+    expect(negotiateAutonomy(state)).toEqual({ ok: false, error: "king-refuses" });
+  });
+
+  it("depois de resistir, o acordo encerra a partida com vitória parcial", () => {
+    const { state } = atWar();
+    const later = { ...state, turn: state.turn + AUTONOMY_WAR_TURNS };
+    expect(autonomyTerms(later, "p1").available).toBe(true);
+    const signed = negotiateAutonomy(later);
+    if (!signed.ok) throw new Error("esperava o acordo");
+    expect(signed.state.outcome).toBe("autonomy");
+    expect(score(signed.state, "p1") - score(later, "p1")).toBe(AUTONOMY_SCORE);
+    expect(deserializeGame(serializeGame(signed.state)).ok).toBe(true);
+  });
+
+  it("o Rei recusa se já retomou tantas colônias quanto as que restam ao jogador", () => {
+    const { state } = atWar();
+    const second = addUnit(state, { kind: "colonist", owner: "p1", position: { x: 5, y: 2 } });
+    const two = ok(foundColony(second.state, second.unitId));
+    const taken = two.colonies[1];
+    if (taken === undefined) throw new Error("sem segunda colônia");
+    const lostOne = replaceColony(two, taken.id, (c) => ({ ...c, owner: CROWN_ID }));
+    const later = { ...lostOne, turn: lostOne.turn + AUTONOMY_WAR_TURNS };
+    expect(autonomyTerms(later, "p1")).toEqual({ available: false, turnsLeft: 0, holding: false });
   });
 });
 

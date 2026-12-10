@@ -2,6 +2,7 @@ import {
   DECLARATION_THRESHOLD,
   FATHERS,
   READINESS_READY,
+  autonomyTerms,
   fatherCost,
   findPlayer,
   nationRebelPercent,
@@ -9,7 +10,7 @@ import {
   type FatherId,
   type GameState
 } from "@mare/engine";
-import type { Dispatch } from "react";
+import { useState, type Dispatch } from "react";
 import { portrait } from "../art/goods.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
 import { FATHER_KEYS } from "../i18n/names.ts";
@@ -35,6 +36,8 @@ export const CouncilScreen = ({ game, confirmDeclare, journal, dispatch }: Counc
   const rebels = nationRebelPercent(game, player.id);
   const cost = fatherCost(player.fathers.length);
   const readiness = warReadiness(game, player.id);
+  const terms = autonomyTerms(game, player.id);
+  const [confirmAutonomy, setConfirmAutonomy] = useState(false);
   const canDeclare = player.independence === "colony" && rebels >= DECLARATION_THRESHOLD;
 
   return (
@@ -117,7 +120,32 @@ export const CouncilScreen = ({ game, confirmDeclare, journal, dispatch }: Counc
               </div>
             )}
             {player.independence === "declared" ? (
-              <p className="colony__hint colony__hint--active">{t("council.war", { count: player.refRemaining })}</p>
+              <>
+                <p className="colony__hint colony__hint--active">{t("council.war", { count: player.refRemaining })}</p>
+                <div className="readiness">
+                  <strong>{t("council.autonomy")}</strong>
+                  <span className="colony__hint">
+                    {terms.available
+                      ? t("council.autonomy.open")
+                      : !terms.holding
+                        ? t("council.autonomy.losing")
+                        : t("council.autonomy.wait", { turns: terms.turnsLeft })}
+                  </span>
+                  {terms.available && !confirmAutonomy && (
+                    <button type="button" className="ink-button" onClick={() => setConfirmAutonomy(true)}>
+                      {t("council.autonomy.propose")}
+                    </button>
+                  )}
+                  {terms.available && confirmAutonomy && (
+                    <div className="settlement__confirm">
+                      <span>{t("council.autonomy.warning")}</span>
+                      <button type="button" className="wax-seal wax-seal--wide" onClick={() => dispatch({ type: "negotiateAutonomy" })}>
+                        {t("council.autonomy.sign")}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </>
             ) : confirmDeclare ? (
               <div className="settlement__confirm">
                 <span>{t("council.declareWarning")}</span>
