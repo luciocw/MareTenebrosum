@@ -139,6 +139,128 @@ export const generateSettlements = (map: GameMap, seed: number, start: Position,
   return placed;
 };
 
+// ── Povos com agenda própria ────────────────────────────────────
+
+/** Postura de um povo inteiro diante das colônias, somando todas as suas aldeias. */
+export type PeopleStance = "confederation" | "watchful" | "pact";
+
+/** Atitude média abaixo da qual as aldeias de um povo se unem contra as colônias. */
+export const CONFEDERATION_ATTITUDE = 30;
+/** Aldeias necessárias para formar uma confederação. */
+export const CONFEDERATION_VILLAGES = 2;
+/** Atitude média a partir da qual o povo firma um pacto de boa vizinhança. */
+export const PACT_ATTITUDE = ATTITUDE_FRIENDLY;
+/** Chance de ataque por turno de cada aldeia: normal e em confederação. */
+export const RAID_CHANCE = 0.35;
+export const CONFEDERATION_RAID_CHANCE = 0.5;
+/** Povo em pacto paga melhor pelo que compra. */
+export const PACT_BID_BONUS = 1.25;
+/** De quantos em quantos turnos um povo funda uma aldeia nova em terra livre. */
+export const VILLAGE_GROWTH_TURNS = 40;
+/** Limite de aldeias por povo. */
+export const MAX_VILLAGES_PER_PEOPLE = 4;
+/** A aldeia nova nasce a esta distância de uma aldeia do mesmo povo. */
+const NEW_VILLAGE_NEAR = 3;
+const NEW_VILLAGE_FAR = 6;
+/** Distância mínima de uma aldeia nova a qualquer colônia. */
+const NEW_VILLAGE_FROM_COLONY = 3;
+
+export interface PeopleStanding {
+  readonly tribe: TribeId;
+  readonly villages: number;
+  /** Atitude média das aldeias do povo (0–100). */
+  readonly average: number;
+  readonly stance: PeopleStance;
+}
+
+/** Como está um povo: quantas aldeias tem e que postura tomou. */
+export const peopleStanding = (state: GameState, tribe: TribeId): PeopleStanding => {
+  const villages = state.settlements.filter((s) => s.tribe === tribe);
+  const average = villages.length === 0 ? 0 : Math.round(villages.reduce((sum, s) => sum + s.attitude, 0) / villages.length);
+  const stance: PeopleStance =
+    villages.length >= CONFEDERATION_VILLAGES && average < CONFEDERATION_ATTITUDE
+      ? "confederation"
+      : villages.length > 0 && average >= PACT_ATTITUDE
+        ? "pact"
+        : "watchful";
+  return { tribe, villages: villages.length, average, stance };
+};
+
+export interface PeopleFate extends PeopleStanding {
+  /** Aldeias deste povo destruídas durante a partida. */
+  readonly razed: number;
+}
+
+/** Destino de cada povo ao fim da partida: os que ainda têm aldeias e os que as perderam todas. */
+export const peoplesFate = (state: GameState): PeopleFate[] =>
+  TRIBES.filter((tribe) => state.settlements.some((s) => s.tribe === tribe) || state.razed.some((r) => r.tribe === tribe)).map((tribe) => ({
+    ...peopleStanding(state, tribe),
+    razed: state.razed.filter((r) => r.tribe === tribe).length
+  }));
+
+/** Todos os povos que ainda têm aldeias no mapa. */
+export const peoplesOf = (state: GameState): PeopleStanding[] =>
+  TRIBES.filter((tribe) => state.settlements.some((s) => s.tribe === tribe)).map((tribe) => peopleStanding(state, tribe));
+
+/** Lugar para uma aldeia nova: terra livre perto do próprio povo e longe de colônias e de outras aldeias. */
+const newVillageSite = (state: GameState, tribe: TribeId): Position | null => {
+  const own = state.settlements.filter((s) => s.tribe === tribe);
+  let best: Position | null = null;
+  let bestRoll = -1;
+  for (let index = 0; index < state.map.tiles.length; index++) {
+    const terrain = state.map.tiles[index];
+    if (terrain === undefined || TERRAIN_INFO[terrain].isWater || terrain === "mountains") continue;
+    const position = { x: index % state.map.width, y: Math.floor(index / state.map.width) };
+    const nearest = Math.min(...own.map((s) => chebyshevDistance(s.position, position)));
+    if (nearest < NEW_VILLAGE_NEAR || nearest > NEW_VILLAGE_FAR) continue;
+    if (state.settlements.some((s) => chebyshevDistance(s.position, position) < NEW_VILLAGE_NEAR)) continue;
+    if (state.colonies.some((c) => chebyshevDistance(c.position, position) < NEW_VILLAGE_FROM_COLONY)) continue;
+    if (state.units.some((u) => u.carriedBy === null && u.europe === null && samePosition(u.position, position))) continue;
+    const roll = hashToUnit(state.seed, state.turn, index, tribe.length);
+    if (roll > bestRoll) {
+      best = position;
+      bestRoll = roll;
+    }
+  }
+  return best;
+};
+
+/**
+ * Os povos também crescem: de tempos em tempos, quem está em paz funda uma aldeia
+ * nova em terra livre. Quem demora a ocupar o mapa encontra a terra já tomada.
+ */
+const growPeoples = (state: GameState, events: GameEvent[]): GameState => {
+  let current = state;
+  TRIBES.forEach((tribe, order) => {
+    // Cada povo cresce num turno diferente, para não surgirem todas as aldeias de uma vez.
+    if ((current.turn + order * 7) % VILLAGE_GROWTH_TURNS !== 0) return;
+    const standing = peopleStanding(current, tribe);
+    // Só cresce quem está em paz: atitude média pelo menos cautelosa.
+    if (standing.villages === 0 || standing.villages >= MAX_VILLAGES_PER_PEOPLE || standing.average < ATTITUDE_WARY) return;
+    const position = newVillageSite(current, tribe);
+    if (position === null) return;
+    const id = `n${current.turn}-${order}`;
+    const village: Settlement = {
+      id,
+      tribe,
+      position,
+      attitude: standing.average,
+      taught: false,
+      visited: false,
+      mission: null,
+      landGranted: [],
+      lastTribute: -100,
+      ally: null,
+      allyDue: 0,
+      saturation: 0,
+      stock: SETTLEMENT_STOCK_MAX
+    };
+    current = { ...current, settlements: [...current.settlements, village] };
+    events.push({ kind: "villageFounded", tribe, settlementId: id });
+  });
+  return current;
+};
+
 export const settlementAt = (state: GameState, position: Position): Settlement | null =>
   state.settlements.find((s) => samePosition(s.position, position)) ?? null;
 
@@ -311,7 +433,11 @@ export const attackSettlement = (state: GameState, unitId: string, settlementId:
   }
 
   const gold = info.cities ? 200 + Math.floor(roll(state, settlement, 4) * 301) : 50 + Math.floor(roll(state, settlement, 4) * 101);
-  const razed: GameState = { ...state, settlements: state.settlements.filter((s) => s.id !== settlement.id) };
+  const razed: GameState = {
+    ...state,
+    settlements: state.settlements.filter((s) => s.id !== settlement.id),
+    razed: [...state.razed, { tribe: settlement.tribe, by: unit.owner, year: state.year }]
+  };
   const angered = shiftTribe(spendTurn(razed, unit.id), settlement.tribe, -40);
   return {
     ok: true,
@@ -327,7 +453,8 @@ export const nativeBid = (state: GameState, settlement: Settlement, good: Good):
   const wanted = TRIBE_INFO[settlement.tribe].wants.includes(good) ? 2 : 1;
   // Cada aldeia tem o seu gosto: até 15% a mais ou a menos que a vizinha.
   const taste = 0.85 + hashToUnit(state.seed, tileIndex(state.map, settlement.position), good.charCodeAt(0), 31) * 0.3;
-  return Math.max(1, Math.floor((base * wanted * taste * 100) / (100 + settlement.saturation)));
+  const pact = peopleStanding(state, settlement.tribe).stance === "pact" ? PACT_BID_BONUS : 1;
+  return Math.max(1, Math.floor((base * wanted * taste * pact * 100) / (100 + settlement.saturation)));
 };
 
 /** Navio ao lado de uma aldeia costeira vende a carga. */
@@ -615,14 +742,18 @@ export const runNatives = (state: GameState, playerIds: readonly PlayerId[]): { 
   const missions = runMissions(state, playerIds);
   let current = missions.state;
   const events: GameEvent[] = [...missions.events];
+  // Postura de cada povo no começo do turno: vale para o turno inteiro.
+  const stances = new Map(peoplesOf(state).map((p) => [p.tribe, p.stance]));
 
   for (const settlement of state.settlements) {
     const temperament = TRIBE_INFO[settlement.tribe].temperament;
     const drift = Math.sign(temperament - settlement.attitude);
     const pressure = playerIds.reduce((sum, id) => sum + coloniesPressing(state, settlement, id).length, 0);
+    // Povo em pacto tolera melhor os vizinhos: a pressão das colônias pesa a metade.
+    const pressureWeight = stances.get(settlement.tribe) === "pact" ? 1 : 2;
     current = replaceSettlement(current, settlement.id, (s) => ({
       ...s,
-      attitude: clampAttitude(s.attitude + drift - pressure * 2),
+      attitude: clampAttitude(s.attitude + drift - pressure * pressureWeight),
       saturation: Math.max(0, s.saturation - 10),
       stock: Math.min(SETTLEMENT_STOCK_MAX, s.stock + 10)
     }));
@@ -630,14 +761,22 @@ export const runNatives = (state: GameState, playerIds: readonly PlayerId[]): { 
     const allied = findSettlement(current, settlement.id);
     if (allied !== null) current = runAlliance(current, allied, events);
     const updated = findSettlement(current, settlement.id);
-    if (updated === null || updated.attitude >= ATTITUDE_HOSTILE) continue;
+    // Em confederação, todas as aldeias do povo atacam, mesmo as que sozinhas não seriam hostis.
+    const confederated = stances.get(settlement.tribe) === "confederation";
+    if (updated === null || (updated.attitude >= ATTITUDE_HOSTILE && !confederated)) continue;
     const target = current.colonies
       .filter((c) => playerIds.includes(c.owner) && c.owner !== updated.ally && chebyshevDistance(c.position, updated.position) <= RAID_RANGE)
       .sort((a, b) => chebyshevDistance(a.position, updated.position) - chebyshevDistance(b.position, updated.position))[0];
-    if (target === undefined || roll(current, updated, 7) > 0.35) continue;
+    if (target === undefined || roll(current, updated, 7) > (confederated ? CONFEDERATION_RAID_CHANCE : RAID_CHANCE)) continue;
     const raid = raidColony(current, updated, target);
     current = raid.state;
     events.push(raid.event);
+  }
+  current = growPeoples(current, events);
+  // Avisa quando um povo muda de postura.
+  for (const after of peoplesOf(current)) {
+    const before = stances.get(after.tribe);
+    if (before !== undefined && before !== after.stance) events.push({ kind: "peopleStance", tribe: after.tribe, stance: after.stance });
   }
   return { state: current, events };
 };

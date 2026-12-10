@@ -413,6 +413,8 @@ const journalForEvent = (game: GameState, event: GameEvent): JournalEntry => {
   }
   if (event.kind === "rivalDemand") return { key: "journal.rivalDemand", params: { gold: event.gold }, keyParams: { nation: nationKeyOf(game, event.from) } };
   if (event.kind === "convertJoined") return { key: "journal.convertJoined" };
+  if (event.kind === "peopleStance") return { key: `journal.people.${event.stance}`, keyParams: { tribe: TRIBE_NAME_KEYS[event.tribe] } };
+  if (event.kind === "villageFounded") return { key: "journal.villageFounded", keyParams: { tribe: TRIBE_NAME_KEYS[event.tribe] } };
   if (event.kind === "allyGiftDue" || event.kind === "allianceEnded" || event.kind === "allyRaid") {
     const tribe = game.settlements.find((s) => s.id === event.settlementId)?.tribe ?? "tupi";
     const keyParams = { tribe: TRIBE_NAME_KEYS[tribe] };

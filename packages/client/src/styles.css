@@ -2835,3 +2835,27 @@ kbd {
   font-size: 0.9rem;
   font-style: italic;
 }
+
+/* Povos: postura de cada povo no mundo conhecido e no diálogo da aldeia. */
+.known-world__peoples {
+  list-style: none;
+  margin: 0 0 0.6rem;
+  padding: 0;
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.9rem;
+}
+
+.people--confederation strong {
+  color: var(--wax);
+}
+
+.people--pact strong {
+  color: var(--opportunity);
+}
+
+.settlement__people {
+  display: block;
+  font-size: 0.85rem;
+  margin-top: 0.2rem;
+}

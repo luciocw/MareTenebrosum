@@ -178,10 +178,11 @@ describe("interações", () => {
 
 describe("turno dos nativos", () => {
   it("colônia perto da aldeia irrita; longe, a atitude volta ao temperamento", () => {
-    const founder = addUnit(withVillage({ attitude: 70 }), { kind: "colonist", owner: "p1", position: { x: 0, y: 3 } });
+    const founder = addUnit(withVillage({ attitude: 60 }), { kind: "colonist", owner: "p1", position: { x: 0, y: 3 } });
     const founded = ok(foundColony(founder.state, founder.unitId));
     const after = runNatives(founded, ["p1"]).state;
-    expect(after.settlements[0]?.attitude).toBe(68);
+    // +1 de volta ao temperamento, -2 pela colônia encostada.
+    expect(after.settlements[0]?.attitude).toBe(59);
     const calm = runNatives(withVillage({ attitude: 60 }), ["p1"]).state;
     expect(calm.settlements[0]?.attitude).toBe(61);
   });

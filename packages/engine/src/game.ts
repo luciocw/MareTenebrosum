@@ -88,7 +88,7 @@ export const createGame = (options: NewGameOptions): GameState => {
     .slice(0, second === null ? info.rivalCount : Math.max(1, info.rivalCount - 1));
   const rivalIds = rivals.map((_, i) => `ai${i + 1}`);
   const initial: GameState = {
-    version: 32,
+    version: 33,
     campaign,
     roads: [],
     plowed: [],
@@ -107,6 +107,7 @@ export const createGame = (options: NewGameOptions): GameState => {
     colonies: [],
     nextColonyId: 1,
     settlements: generateSettlements(map, options.seed, startingSeaPosition(map), campaign),
+    razed: [],
     diplomacy: initialDiplomacy([HUMAN_PLAYER_ID, ...(second === null ? [] : [SECOND_PLAYER_ID]), ...rivalIds]),
     outcome: null,
     reports: [],

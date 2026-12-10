@@ -225,6 +225,13 @@ export interface PioneerTask {
 }
 
 /** Aldeia ou cidade nativa. */
+/** Uma aldeia destruída: de que povo, por quem e quando. */
+export interface RazedVillage {
+  readonly tribe: TribeId;
+  readonly by: PlayerId;
+  readonly year: number;
+}
+
 export interface Settlement {
   readonly id: string;
   readonly tribe: TribeId;
@@ -318,6 +325,8 @@ export type GameEvent =
     }
   | { readonly kind: "taught"; readonly colonyId: string; readonly unitId: string; readonly change: "skill" | "freed" | "pardoned"; readonly good: Good | null }
   | { readonly kind: "allianceEnded"; readonly settlementId: string }
+  | { readonly kind: "peopleStance"; readonly tribe: TribeId; readonly stance: "confederation" | "watchful" | "pact" }
+  | { readonly kind: "villageFounded"; readonly tribe: TribeId; readonly settlementId: string }
   | { readonly kind: "warDeclared"; readonly by: PlayerId; readonly against: PlayerId }
   | { readonly kind: "peaceSigned"; readonly with: PlayerId }
   | { readonly kind: "fatherJoined"; readonly father: FatherId }
@@ -343,7 +352,7 @@ export type GameEvent =
     };
 
 export interface GameState {
-  readonly version: 32;
+  readonly version: 33;
   /** Continente e época da partida. */
   readonly campaign: CampaignId;
   /** Tiles com estrada (índices do mapa). */
@@ -361,6 +370,8 @@ export interface GameState {
   readonly colonies: readonly Colony[];
   readonly nextColonyId: number;
   readonly settlements: readonly Settlement[];
+  /** Aldeias destruídas ao longo da partida: a crônica final conta o destino de cada povo. */
+  readonly razed: readonly RazedVillage[];
   readonly diplomacy: readonly Relation[];
   /** Fim da partida: independência conquistada, derrota ou tempo esgotado. */
   /** "autonomy": paz negociada na guerra de independência (vitória parcial). */

@@ -1,5 +1,6 @@
 import { weatherOf } from "./seasons.ts";
 import { CAMPAIGN_INFO } from "./campaigns.ts";
+import { isExplored } from "./fog.ts";
 import { runAiTurn } from "./ai.ts";
 import { exploreStep } from "./explore.ts";
 import { runPioneers } from "./pioneer.ts";
@@ -119,6 +120,10 @@ const concerns = (state: GameState, event: GameEvent, human: PlayerId): boolean 
   if (event.kind === "convertJoined") return event.playerId === human;
   if (event.kind === "crownRequestDone" || event.kind === "crownRequestFailed") return event.playerId === human;
   if (event.kind === "rumorExplored") return event.owner === human;
+  // Notícias de um povo só chegam a quem já viu alguma aldeia dele.
+  if (event.kind === "peopleStance" || event.kind === "villageFounded") {
+    return state.settlements.some((s) => s.tribe === event.tribe && isExplored(state, human, s.position));
+  }
   if (event.kind === "allyGiftDue" || event.kind === "allyRaid") return state.settlements.find((s) => s.id === event.settlementId)?.ally === human;
   return true;
 };

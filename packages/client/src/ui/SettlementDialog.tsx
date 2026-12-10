@@ -8,6 +8,7 @@ import {
   ALLY_UPKEEP,
   amountOf,
   attitudeLevel,
+  peopleStanding,
   chebyshevDistance,
   GIFT_GOLD,
   GOODS,
@@ -22,7 +23,7 @@ import {
 import type { Dispatch } from "react";
 import { goodIcon } from "../art/goods.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
-import { ATTITUDE_KEYS, GOOD_NAME_KEYS, SKILL_KEYS, TRIBE_NAME_KEYS, NATION_NAME_KEYS } from "../i18n/names.ts";
+import { ATTITUDE_KEYS, GOOD_NAME_KEYS, SKILL_KEYS, TRIBE_NAME_KEYS, NATION_NAME_KEYS, STANCE_TEXT_KEYS } from "../i18n/names.ts";
 import { settlementImage } from "../map/textures.ts";
 import type { JournalEntry, UiAction } from "../state/uiReducer.ts";
 import { Journal } from "./Journal.tsx";
@@ -42,6 +43,7 @@ export const SettlementDialog = ({ game, settlement, unit, confirmAttack, journa
   const info = TRIBE_INFO[settlement.tribe];
   const tribe = t(TRIBE_NAME_KEYS[settlement.tribe]);
   const level = attitudeLevel(settlement.attitude);
+  const people = peopleStanding(game, settlement.tribe);
   const adjacent = unit !== null && unit.carriedBy === null && unit.europe === null && chebyshevDistance(unit.position, settlement.position) === 1;
   // Navio ou carroça: quem carrega mercadorias pode negociar.
   const isShip = unit !== null && UNIT_INFO[unit.kind].cargoSlots > 0;
@@ -59,6 +61,9 @@ export const SettlementDialog = ({ game, settlement, unit, confirmAttack, journa
               {t("settlement.title", { kind: t(info.cities ? "settlement.city" : "settlement.village"), tribe })}
             </h1>
             <span className={`attitude attitude--${level}`}>{t("settlement.attitude", { level: t(ATTITUDE_KEYS[level]).toLowerCase() })}</span>
+            <span className="settlement__people">
+              {t("people.line", { tribe, villages: people.villages })} {t(STANCE_TEXT_KEYS[people.stance])}
+            </span>
           </div>
         </header>
 
