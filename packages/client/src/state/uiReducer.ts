@@ -884,6 +884,8 @@ const reduce = (state: UiState, action: UiAction): UiState => {
     case "explore": {
       if (state.selectedUnitId === null) return state;
       const unitId = state.selectedUnitId;
+      // O atalho de teclado segue a mesma regra do botão: com gente a bordo, primeiro desembarque.
+      if (game.units.some((u) => u.carriedBy === unitId)) return { ...state, journal: [{ key: "journal.exploreWithPassengers" }] };
       const result = startExploring(game, unitId);
       if (!result.ok) return { ...state, journal: journalForError(result.error) };
       const found = result.discovery?.kind === "rumorExplored" ? [rumorEntry(result.discovery.outcome, result.discovery.amount)] : [];

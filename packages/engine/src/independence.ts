@@ -43,6 +43,30 @@ export const nationRebelPercent = (state: GameState, playerId: PlayerId): number
 export const royalForceSize = (state: GameState, playerId: PlayerId): number =>
   8 + state.colonies.filter((c) => c.owner === playerId).length * 2 + Math.floor((state.year - CAMPAIGN_INFO[state.campaign].startYear) / 12);
 
+/** Abaixo disto (soldados ÷ força do Rei, em %), as simulações não registraram nenhuma vitória. */
+export const READINESS_RISKY = 30;
+/** A partir disto, as simulações não registraram nenhuma derrota. */
+export const READINESS_READY = 50;
+
+export type ReadinessLevel = "weak" | "risky" | "ready";
+
+export interface WarReadiness {
+  readonly soldiers: number;
+  readonly royal: number;
+  /** Soldados do jogador em relação à força do Rei, em % (pode passar de 100). */
+  readonly percent: number;
+  readonly level: ReadinessLevel;
+}
+
+/** Prontidão para a guerra: compara os soldados do jogador com a força que o Rei mandaria hoje. */
+export const warReadiness = (state: GameState, playerId: PlayerId): WarReadiness => {
+  const soldiers = state.units.filter((u) => u.owner === playerId && u.kind === "soldier").length;
+  const royal = royalForceSize(state, playerId);
+  const percent = Math.floor((soldiers / royal) * 100);
+  const level = percent >= READINESS_READY ? "ready" : percent >= READINESS_RISKY ? "risky" : "weak";
+  return { soldiers, royal, percent, level };
+};
+
 export type IndependenceError = "not-your-turn" | "already-declared" | "not-enough-rebels" | "not-a-candidate";
 
 export type IndependenceResult =

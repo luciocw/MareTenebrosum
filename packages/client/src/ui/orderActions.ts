@@ -82,7 +82,9 @@ export const orderActions = (c: OrderContext): OrderAction[] => {
   if (c.canUndo) add({ key: "undo", group: "move", label: t("action.undoMove"), run: () => dispatch({ type: "undoMove" }) });
   if (selected?.destination != null || selected?.roadTo != null) add({ key: "cancel", group: "move", label: t("action.cancelOrder"), run: () => dispatch({ type: "cancelOrder" }) });
 
-  if (selected !== null && selected.carriedBy === null && selected.work === null && selected.europe === null && !selected.exploring) {
+  // Navio com gente a bordo não oferece "Explorar": ele vagaria pelo mar com os colonos presos.
+  const passengers = selected !== null && game.units.some((u) => u.carriedBy === selected.id);
+  if (selected !== null && !passengers && selected.carriedBy === null && selected.work === null && selected.europe === null && !selected.exploring) {
     add({ key: "explore", group: "move", label: t("action.explore"), run: () => dispatch({ type: "explore" }) });
   }
   add({ key: "skip", group: "move", label: t("action.skip"), disabled: selected === null, run: () => dispatch({ type: "skipUnit" }) });

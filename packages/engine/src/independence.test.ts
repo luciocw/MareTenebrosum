@@ -14,6 +14,7 @@ import {
   progressFathers,
   rebelPercent,
   runRoyalForces,
+  warReadiness,
   type IndependenceResult
 } from "./independence.ts";
 import { colonyBells, colonyProduction } from "./production.ts";
@@ -153,5 +154,32 @@ describe("independência", () => {
     for (let i = 0; i < 10; i++) state = endTurn(state);
     expect(state.outcome === null || ["won", "lost"].includes(state.outcome)).toBe(true);
     expect(deserializeGame(serializeGame(state)).ok).toBe(true);
+  });
+});
+
+describe("prontidão para a guerra", () => {
+  const withSoldiers = (count: number): GameState => {
+    let state = withColony().state;
+    for (let i = 0; i < count; i++) state = addUnit(state, { kind: "soldier", owner: "p1", position: { x: 2, y: 2 } }).state;
+    return state;
+  };
+
+  it("compara os soldados com a força que o Rei mandaria", () => {
+    // 1 colônia no ano inicial: 8 + 2 = 10 regulares.
+    const readiness = warReadiness(withSoldiers(4), "p1");
+    expect(readiness.royal).toBe(10);
+    expect(readiness.soldiers).toBe(4);
+    expect(readiness.percent).toBe(40);
+  });
+
+  it("classifica em fraca, arriscada e pronta", () => {
+    expect(warReadiness(withSoldiers(2), "p1").level).toBe("weak");
+    expect(warReadiness(withSoldiers(3), "p1").level).toBe("risky");
+    expect(warReadiness(withSoldiers(5), "p1").level).toBe("ready");
+  });
+
+  it("não conta soldados de outras potências", () => {
+    const state = addUnit(withSoldiers(1), { kind: "soldier", owner: "p2", position: { x: 5, y: 2 } }).state;
+    expect(warReadiness(state, "p1").soldiers).toBe(1);
   });
 });
