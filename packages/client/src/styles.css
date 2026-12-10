@@ -1,3 +1,13 @@
+@font-face {
+  font-family: "Silkscreen Numerals";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("@fontsource/silkscreen/files/silkscreen-latin-400-normal.woff2") format("woff2");
+  /* Algarismos e % + - / : × − */
+  unicode-range: U+30-39, U+25, U+2B, U+2D, U+2F, U+3A, U+D7, U+2212;
+}
+
 /*
  * Mare Tenebrosum — interface como objetos de época.
  * Pergaminho, tinta ferrogálica, lacre. Sem degradês, sem vidro, sem cartões arredondados.
@@ -18,7 +28,8 @@
   /* Títulos e botões: letra de época. Textos e instruções: serifa legível. Números: pixel. */
   --font-hand: "IM Fell English", "Iowan Old Style", Georgia, serif;
   --font-text: "Alegreya", "Iowan Old Style", Georgia, serif;
-  --font-pixel: "Silkscreen", ui-monospace, monospace;
+  /* A fonte pixel só tem os algarismos e sinais: as letras caem na serifa, que se lê melhor em frases. */
+  --font-pixel: "Silkscreen Numerals", var(--font-text);
 
   /* Sinais: o mesmo par cor + símbolo em toda a interface. */
   --selection: var(--gold);
@@ -2771,5 +2782,42 @@ kbd {
     display: block;
     margin: 0.2rem auto 0;
     font-size: 0.55rem;
+  }
+}
+
+/* Partida nova: resumo da viagem com as escolhas recolhidas. */
+.voyage-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin: 0.8rem 0;
+  padding: 0.7rem 0.8rem;
+  border: 1px dashed var(--ink);
+}
+
+.voyage-summary .saved-voyage__text {
+  flex: 1;
+}
+
+/* No celular o bilhete do piloto fica enxuto: sem retrato e com os botões ao lado do nome. */
+@media (max-width: 640px) {
+  .pilot {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+    padding: 0.45rem 0.6rem;
+    font-size: 0.92rem;
+  }
+
+  .pilot__portrait {
+    display: none;
+  }
+
+  .pilot__text p {
+    line-height: 1.25;
+  }
+
+  .pilot__actions .ink-button {
+    min-height: 36px;
+    padding-block: 0.2rem;
   }
 }
