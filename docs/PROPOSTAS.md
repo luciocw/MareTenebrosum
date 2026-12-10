@@ -114,7 +114,7 @@ Entregas de dezembro de 2026, nascidas de simulações IA contra IA (números em
 - **Abertura mais limpa** ✅: zarpar na primeira tela; escolhas em "personalizar".
 - **Explorar escondido com passageiros** ✅.
 - **Painel de ordens recolhível** ✅: mapa livre de 63% para 79% no celular.
-- 💡 Lembrar entre partidas se o painel ficou recolhido.
+- **Painel lembra a escolha** ✅: recolhido ou aberto, fica guardado no aparelho entre partidas.
 
 ## 10. Nativos com agenda ✅ (alianças militares continuam para depois)
 

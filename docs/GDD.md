@@ -246,7 +246,7 @@ O conceito visual é **"o mapa é uma carta náutica viva"**: pixel art retrô c
 
 - Jogável com uma mão: tocar seleciona, arrastar move, segurar abre detalhes.
 - Turno rápido: botão "próxima unidade" e fim de turno sempre no polegar.
-- **Painel de ordens recolhível:** uma aba na borda do painel o reduz a uma faixa com a unidade e o fim do turno, deixando cerca de 80% da tela para o mapa (63% com o painel aberto).
+- **Painel de ordens recolhível:** uma aba na borda do painel o reduz a uma faixa com a unidade e o fim do turno, deixando cerca de 80% da tela para o mapa (63% com o painel aberto). A escolha fica guardada no aparelho.
 - **Abertura enxuta:** a tela de partida nova mostra um resumo da viagem e o botão de zarpar na primeira tela; as escolhas ficam atrás de "personalizar". No celular o mapa abre um nível de zoom mais afastado.
 - **Ordens seguras:** "Explorar" some do navio enquanto há passageiros a bordo, para ninguém ficar preso no mar.
 - Save automático a cada turno; retomar a partida em um toque.
