@@ -306,7 +306,7 @@ const gameStateSchema: z.ZodType<GameState> = z.object({
       treaty: z.number().int().nullable()
     })
   ),
-  outcome: z.enum(["won", "lost", "timeUp"]).nullable(),
+  outcome: z.enum(["won", "lost", "autonomy", "timeUp"]).nullable(),
   settlements: z.array(
     z.object({
       id: z.string(),

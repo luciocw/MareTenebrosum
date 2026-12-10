@@ -56,7 +56,7 @@ export const cueFor = (before: UiState, after: UiState): Cue | null => {
   const now = after.game;
   if (now === null) return null;
   if (old === null) return "turn";
-  if (now.outcome !== null && old.outcome === null) return now.outcome === "won" ? "victory" : "defeat";
+  if (now.outcome !== null && old.outcome === null) return now.outcome === "won" || now.outcome === "autonomy" ? "victory" : "defeat";
 
   if (after.journal !== before.journal) {
     for (const entry of after.journal) {

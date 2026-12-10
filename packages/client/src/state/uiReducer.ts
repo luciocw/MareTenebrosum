@@ -31,6 +31,7 @@ import {
   type FortifyError,
   chooseFather,
   declareIndependence,
+  negotiateAutonomy,
   type FatherId,
   type IndependenceError,
   attack,
@@ -293,6 +294,7 @@ export type UiAction =
   | { readonly type: "chooseFather"; readonly father: FatherId }
   | { readonly type: "requestDeclare" }
   | { readonly type: "declareIndependence" }
+  | { readonly type: "negotiateAutonomy" }
   | { readonly type: "dismissOutcome" };
 
 export const initialUiState: UiState = {
@@ -1205,6 +1207,12 @@ const reduce = (state: UiState, action: UiAction): UiState => {
 
     case "requestDeclare":
       return { ...state, confirmDeclare: true };
+
+    case "negotiateAutonomy": {
+      const result = negotiateAutonomy(game);
+      if (!result.ok) return state;
+      return { ...state, game: result.state, councilOpen: false, confirmDeclare: false, journal: [{ key: "journal.autonomySigned" }] };
+    }
 
     case "declareIndependence": {
       const result = declareIndependence(game);

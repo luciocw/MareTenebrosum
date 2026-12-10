@@ -13,9 +13,10 @@ interface OutcomeScreenProps {
   readonly dispatch: Dispatch<UiAction>;
 }
 
-const TEXTS: Readonly<Record<"won" | "lost" | "timeUp", { readonly title: MessageKey; readonly body: MessageKey }>> = {
+const TEXTS: Readonly<Record<"won" | "lost" | "autonomy" | "timeUp", { readonly title: MessageKey; readonly body: MessageKey }>> = {
   won: { title: "outcome.won.title", body: "outcome.won.body" },
   lost: { title: "outcome.lost.title", body: "outcome.lost.body" },
+  autonomy: { title: "outcome.autonomy.title", body: "outcome.autonomy.body" },
   timeUp: { title: "outcome.timeUp.title", body: "outcome.timeUp.body" }
 };
 
