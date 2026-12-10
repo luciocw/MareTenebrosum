@@ -29,7 +29,8 @@ export const NewGameScreen = ({ saved, onResume, onStart, onImport, onDaily, tod
   const chosenNation = nations.includes(nation) ? nation : (nations[0] ?? "portugal");
   const [confirmNew, setConfirmNew] = useState(false);
   const [expedition, setExpedition] = useState(false);
-  const [fast, setFast] = useState(false);
+  // Rápido é o padrão: nas simulações, o ritmo normal deixa trechos de 40 a 70 turnos sem novidade.
+  const [fast, setFast] = useState(true);
   const [twoPlayers, setTwoPlayers] = useState(false);
   const [second, setSecond] = useState<NationId | null>(null);
   const others = nations.filter((id) => id !== chosenNation);

@@ -1,9 +1,11 @@
 import {
   DECLARATION_THRESHOLD,
   FATHERS,
+  READINESS_READY,
   fatherCost,
   findPlayer,
   nationRebelPercent,
+  warReadiness,
   type FatherId,
   type GameState
 } from "@mare/engine";
@@ -32,6 +34,7 @@ export const CouncilScreen = ({ game, confirmDeclare, journal, dispatch }: Counc
   if (player === null) return null;
   const rebels = nationRebelPercent(game, player.id);
   const cost = fatherCost(player.fathers.length);
+  const readiness = warReadiness(game, player.id);
   const canDeclare = player.independence === "colony" && rebels >= DECLARATION_THRESHOLD;
 
   return (
@@ -102,6 +105,17 @@ export const CouncilScreen = ({ game, confirmDeclare, journal, dispatch }: Counc
               <span className="progress__fill" style={{ width: `${rebels}%` }} />
               <span className="rebels-bar__mark" style={{ left: `${DECLARATION_THRESHOLD}%` }} />
             </span>
+            {player.independence === "colony" && (
+              <div className={`readiness readiness--${readiness.level}`}>
+                <strong>{t(`council.readiness.${readiness.level}`)}</strong>
+                <span className="numeral">{t("council.readiness.count", { soldiers: readiness.soldiers, royal: readiness.royal })}</span>
+                <span className="progress__bar rebels-bar" aria-hidden="true">
+                  <span className="progress__fill" style={{ width: `${Math.min(100, readiness.percent)}%` }} />
+                  <span className="rebels-bar__mark" style={{ left: `${READINESS_READY}%` }} />
+                </span>
+                <span className="colony__hint">{t(`council.readiness.${readiness.level}.text`, { needed: Math.max(0, Math.ceil((readiness.royal * READINESS_READY) / 100) - readiness.soldiers) })}</span>
+              </div>
+            )}
             {player.independence === "declared" ? (
               <p className="colony__hint colony__hint--active">{t("council.war", { count: player.refRemaining })}</p>
             ) : confirmDeclare ? (
