@@ -4,6 +4,9 @@ export const ptBR = {
 
   "newGame.prompt": "Qual coroa financia a viagem?",
   "newGame.start": "Zarpar",
+  "newGame.summary": "Nova viagem",
+  "newGame.customize": "Personalizar",
+  "newGame.customizeClose": "Recolher",
   "newGame.savedTitle": "Viagem em andamento",
   "newGame.orNew": "Ou comece uma nova viagem",
   "newGame.keepSaved": "Manter a salva",

@@ -41,6 +41,8 @@ const HOLD_MS = 450;
 /** Escalas inteiras deixam os pixels nítidos. */
 const ZOOM_LEVELS = [2, 3, 4, 5, 6] as const;
 const DEFAULT_ZOOM_INDEX = 1;
+/** Em tela estreita (celular), a partida abre um nível mais afastada: cabe mais mapa em volta do navio. */
+const NARROW_SCREEN = 640;
 const DRAG_THRESHOLD = 8;
 const PINCH_STEP = 1.35;
 
@@ -124,6 +126,7 @@ export class MapRenderer {
       this.unitLayer,
       this.selection
     );
+    if (app.screen.width < NARROW_SCREEN) this.zoomIndex = DEFAULT_ZOOM_INDEX - 1;
     this.world.scale.set(this.zoom);
     app.stage.addChild(this.world);
 

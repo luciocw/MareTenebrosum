@@ -32,6 +32,8 @@ export const NewGameScreen = ({ saved, onResume, onStart, onImport, onDaily, tod
   // Rápido é o padrão: nas simulações, o ritmo normal deixa trechos de 40 a 70 turnos sem novidade.
   const [fast, setFast] = useState(true);
   const [twoPlayers, setTwoPlayers] = useState(false);
+  // As escolhas ficam recolhidas: quem só quer jogar zarpa com o padrão em um toque.
+  const [customize, setCustomize] = useState(false);
   const [second, setSecond] = useState<NationId | null>(null);
   const others = nations.filter((id) => id !== chosenNation);
   const secondNation = second !== null && others.includes(second) ? second : (others[0] ?? null);
@@ -108,6 +110,25 @@ export const NewGameScreen = ({ saved, onResume, onStart, onImport, onDaily, tod
         </section>
         {saved !== null && <h2 className="captain-table__prompt">{t("newGame.orNew")}</h2>}
 
+        <section className="voyage-summary" aria-label={t("newGame.summary")}>
+          <Flag nation={chosenNation} scale={3} />
+          <div className="saved-voyage__text">
+            <span className="saved-voyage__title">{t("newGame.summary")}</span>
+            <span>
+              {t(`nation.${chosenNation}`)} · {t(CAMPAIGN_KEYS[campaign].name)}
+            </span>
+            <span>
+              {t(expedition ? "mode.expedition" : "mode.campaign")} · {t(fast ? "pace.fast" : "pace.normal")}
+              {twoPlayers ? ` · ${t("players.two")}` : ""}
+            </span>
+          </div>
+          <button type="button" className="ink-button" aria-expanded={customize} onClick={() => setCustomize(!customize)}>
+            {t(customize ? "newGame.customizeClose" : "newGame.customize")}
+          </button>
+        </section>
+
+        {customize && (
+          <>
         <h2 className="captain-table__prompt">{t("newGame.campaign")}</h2>
         <ul className="campaigns">
           {CAMPAIGNS.map((id) => (
@@ -192,6 +213,8 @@ export const NewGameScreen = ({ saved, onResume, onStart, onImport, onDaily, tod
                 </li>
               ))}
             </ul>
+          </>
+        )}
           </>
         )}
 

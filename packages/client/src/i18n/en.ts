@@ -6,6 +6,9 @@ export const en: Readonly<Record<MessageKey, string>> = {
 
   "newGame.prompt": "Which crown funds the voyage?",
   "newGame.start": "Set sail",
+  "newGame.summary": "New voyage",
+  "newGame.customize": "Customize",
+  "newGame.customizeClose": "Collapse",
   "newGame.savedTitle": "Voyage in progress",
   "newGame.orNew": "Or start a new voyage",
   "newGame.keepSaved": "Keep the saved one",
