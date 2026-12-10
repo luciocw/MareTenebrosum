@@ -134,3 +134,25 @@ IA contra IA, Américas, 4 partidas, colônias do jogador (média aproximada):
 | 80 | 7–9 / 14% | 7–13 / 26% |
 
 A primeira carta de evento chega no turno 4–6 (no normal, 8–20).
+
+## Colonos parados das rivais (dez/2026)
+
+**Problema:** depois de chegar ao teto de 10 colônias, cada rival continuava ganhando colonos (nascimentos e recrutas) sem ter onde pô-los. Eles se empilhavam numa colônia só — mais de 660 numa mesma casa — e a partida ficava lenta.
+
+**Regra nova da IA:**
+
+- No teto de colônias, o colono livre vai para a menor colônia que ainda tem trabalho (terra em volta primeiro, oficinas depois, se a comida aguentar).
+- Cada colônia de rival cresce até 8 colonos (`AI_GROWN_COLONY_SIZE`). Antes do teto continua valendo 4, para a rival se espalhar.
+- Sem vaga em nenhuma colônia, o colono vai embora e a rival para de recrutar.
+
+Partida IA contra IA, Américas, ritmo rápido, semente 39595:
+
+| | Antes | Depois |
+| --- | --- | --- |
+| Unidades no turno 200 | 1047 | 271 |
+| Unidades no turno 300 | cerca de 1750 | 264 |
+| Colonos de cada rival trabalhando / parados (turno 300) | 40 / 640 | 80 / 0–3 |
+| Tempo para simular 300 turnos | cerca de 60 s | 7 s |
+
+Outras sementes (Américas normal, Vinlândia e Oceania rápidas) ficam entre 236 e 278 unidades e rodam em 3 a 5 segundos.
+As rivais passam a ter cerca de 80 colonos no fim do jogo, parecido com um jogador que joga bem (65 a 90 nas simulações).
