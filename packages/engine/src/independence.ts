@@ -11,6 +11,7 @@ import { drawCandidates, FATHER_INFO, fatherCost, type FatherId } from "./father
 import { isWaterAt, neighbors } from "./map.ts";
 import { isForeignOccupied } from "./movement.ts";
 import { settlementAt } from "./natives.ts";
+import { isFastPace } from "./rules.ts";
 import type { Colony, GameEvent, GameState, Player, PlayerId } from "./types.ts";
 import { addUnit, maxMoves } from "./units.ts";
 
@@ -269,7 +270,9 @@ export interface PetitionTerms {
 
 /** Petição de governo próprio: o caminho sem guerra, só nas campanhas que o preveem. */
 export const petitionTerms = (state: GameState, playerId: PlayerId): PetitionTerms => {
-  const threshold = CAMPAIGN_INFO[state.campaign].rupture.petitionAt;
+  // No ritmo normal os sinos rendem menos: a exigência cai junto, para o caminho caber na partida.
+  const required = CAMPAIGN_INFO[state.campaign].rupture.petitionAt;
+  const threshold = required === null ? null : isFastPace(state) ? required.fast : required.normal;
   const player = state.players.find((p) => p.id === playerId);
   const available =
     threshold !== null &&

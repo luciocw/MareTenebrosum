@@ -341,7 +341,7 @@ export const App = () => {
       {player?.taxDemand != null && <KingLetter demand={player.taxDemand} currentRate={player.taxRate} nation={player.nation} dispatch={dispatch} />}
       {player?.taxDemand == null && player?.rivalDemand != null && <RivalLetter game={game} demand={player.rivalDemand} dispatch={dispatch} />}
       {ui.handoff && <HandoffScreen game={game} dispatch={dispatch} />}
-      {player?.taxDemand == null && player?.crownRequest != null && !player.crownRequest.accepted && (
+      {player?.taxDemand == null && player?.rivalDemand == null && player?.crownRequest != null && !player.crownRequest.accepted && (
         <CrownLetter request={player.crownRequest} nation={player.nation} dispatch={dispatch} />
       )}
       {player != null && <CrownBanner game={game} player={player} />}

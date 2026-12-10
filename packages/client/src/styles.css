@@ -1409,6 +1409,17 @@ button {
     font-size: 0.9rem;
   }
 
+  /* Tela estreita: movimento e local na mesma linha, para o painel roubar menos mapa. */
+  .ledger__rows {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.35rem;
+  }
+
+  .ledger__rows dd {
+    margin-right: 0.5rem;
+  }
+
   .ledger__cargo .ink-button--primary {
   background: var(--ink);
   color: var(--parchment);

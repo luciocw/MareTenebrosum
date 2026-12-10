@@ -213,7 +213,8 @@ describe("desfecho por campanha", () => {
     const { state, colonyId } = withColony();
     expect(petitionTerms(state, "p1")).toEqual({ threshold: null, available: false });
     const oceania = { ...state, campaign: "oceania" as const, year: 1770 };
-    expect(petitionTerms(oceania, "p1")).toEqual({ threshold: 75, available: false });
+    expect(petitionTerms(oceania, "p1")).toEqual({ threshold: 60, available: false });
+    expect(petitionTerms({ ...oceania, pace: "fast" }, "p1").threshold).toBe(75);
     expect(petitionSelfRule(oceania)).toEqual({ ok: false, error: "king-refuses" });
     const rebels = replaceColony(oceania, colonyId, (c) => ({ ...c, liberty: BELLS_PER_REBEL }));
     expect(petitionTerms(rebels, "p1").available).toBe(true);
