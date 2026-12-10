@@ -473,6 +473,8 @@ export const ptBR = {
   "hud.noMovesLand": "Sem movimento neste turno (desembarcar ou andar gasta o turno): volta a andar no próximo. Ainda dá para fundar colônia ou trabalhar numa.",
   "hud.location": "Local",
   "hud.aboard": "A bordo",
+  "hud.collapse": "Recolher o painel de ordens",
+  "hud.expand": "Abrir o painel de ordens",
   "hud.noSelection": "Toque numa unidade para dar ordens.",
 
   "action.next": "Próxima",

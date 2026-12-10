@@ -475,6 +475,8 @@ export const en: Readonly<Record<MessageKey, string>> = {
   "hud.noMovesLand": "No moves left this turn (landing or walking spends it): moves again next turn. It can still found a colony or work in one.",
   "hud.location": "Location",
   "hud.aboard": "Aboard",
+  "hud.collapse": "Collapse the orders panel",
+  "hud.expand": "Open the orders panel",
   "hud.noSelection": "Tap a unit to give orders.",
 
   "action.next": "Next",

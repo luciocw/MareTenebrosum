@@ -23,7 +23,7 @@ import {
   type GameState,
   type Unit
 } from "@mare/engine";
-import type { Dispatch } from "react";
+import { useState, type Dispatch } from "react";
 import { goodIcon } from "../art/goods.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
 import { EUROPE_PORT_KEYS, GOOD_NAME_KEYS, TERRAIN_NAME_KEYS, unitTitleKey } from "../i18n/names.ts";
@@ -56,6 +56,8 @@ const steps = (points: number): number => Math.ceil(points / MOVE_STEP);
  */
 export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, actionSheetOpen, canUndo, dispatch }: OrdersPanelProps) => {
   const t = useTranslate();
+  // Recolhido, o painel vira uma faixa (unidade e fim do turno) e devolve o mapa; os atalhos continuam valendo.
+  const [collapsed, setCollapsed] = useState(false);
   const terrain = selected === null ? null : terrainAt(game.map, selected.position);
   const cargo = selected === null ? [] : cargoOf(game, selected.id);
   const slots = selected === null ? 0 : UNIT_INFO[selected.kind].cargoSlots;
@@ -113,7 +115,21 @@ export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, actionShe
   });
 
   return (
-    <footer className="ledger">
+    <footer className={`ledger${collapsed ? " ledger--collapsed" : ""}`}>
+      <button
+        type="button"
+        className="ledger__toggle"
+        onClick={(event) => {
+          setCollapsed(!collapsed);
+          // Solta o foco: senão a barra de espaço (fim do turno) acionaria a aba de novo.
+          event.currentTarget.blur();
+        }}
+        aria-expanded={!collapsed}
+        aria-label={t(collapsed ? "hud.expand" : "hud.collapse")}
+        title={t(collapsed ? "hud.expand" : "hud.collapse")}
+      >
+        {collapsed ? "▴" : "▾"}
+      </button>
       <Journal entries={journal} />
 
       <div className="ledger__body">
