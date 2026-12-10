@@ -2821,3 +2821,17 @@ kbd {
     padding-block: 0.2rem;
   }
 }
+
+/* Foco da colônia: reorganiza os colonos em um toque. */
+.focus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.4rem 0 0.6rem;
+}
+
+.focus__label {
+  font-size: 0.9rem;
+  font-style: italic;
+}

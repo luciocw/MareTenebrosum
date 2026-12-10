@@ -1,6 +1,7 @@
 import {
   colonyOutlook,
   defaultTileGood,
+  COLONY_FOCUSES,
   previewAssignment,
   type PreviewChange,
   foodForecast,
@@ -169,6 +170,17 @@ export const ColonyScreen = ({ game, colony, pickId, initialTab, journal, dispat
         </header>
 
         <Journal entries={journal} className="colony__journal" />
+
+        {workers.length > 1 && (
+          <div className="focus" role="group" aria-label={t("focus.title")}>
+            <span className="focus__label">{t("focus.title")}</span>
+            {COLONY_FOCUSES.map((focus) => (
+              <button key={focus} type="button" className="ink-button ink-button--small" onClick={() => dispatch({ type: "organizeColony", colonyId: colony.id, focus })}>
+                {t(`focus.${focus}`)}
+              </button>
+            ))}
+          </div>
+        )}
 
         {picked !== null && (
           <p className="colony__hint colony__hint--active">
