@@ -1,5 +1,6 @@
 import { EMBASSY_PRICE, isExplored, relationOf, type GameState } from "@mare/engine";
 import { useState, type Dispatch } from "react";
+import { GOVERNOR_KEYS } from "../i18n/cast.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
 import { NATION_NAME_KEYS } from "../i18n/names.ts";
 import type { JournalEntry, UiAction } from "../state/uiReducer.ts";
@@ -46,6 +47,7 @@ export const DiplomacyScreen = ({ game, journal, dispatch }: DiplomacyScreenProp
                 <Flag nation={rival.nation} scale={3} />
                 <div className="diplomacy__info">
                   <span className="diplomacy__name">{t(NATION_NAME_KEYS[rival.nation])}</span>
+                  <span className="diplomacy__governor">{t("cast.governorOf", { name: t(GOVERNOR_KEYS[rival.nation]), nation: t(NATION_NAME_KEYS[rival.nation]) })}</span>
                   <span className="diplomacy__stance">{t(atWar ? "diplomacy.war" : "diplomacy.peace")}</span>
                   <span className="diplomacy__tension" aria-label={`${t("diplomacy.tension")} ${relation.tension}`}>
                     <span className="progress__bar">

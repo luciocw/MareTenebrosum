@@ -3,6 +3,7 @@ import { useState, type Dispatch } from "react";
 import { useTranslate } from "../i18n/i18n.tsx";
 import { NATION_NAME_KEYS, RUPTURE_KEYS, TRIBE_NAME_KEYS } from "../i18n/names.ts";
 import { ACHIEVEMENT_KEYS, earnedAchievements, unlockAchievements } from "../state/achievements.ts";
+import { Chronicle } from "./Chronicle.tsx";
 import { HistoryChart } from "./HistoryChart.tsx";
 import type { MessageKey } from "../i18n/ptBR.ts";
 import type { UiAction } from "../state/uiReducer.ts";
@@ -66,6 +67,7 @@ export const OutcomeScreen = ({ game, onNewGame, dispatch }: OutcomeScreenProps)
           </ul>
         )}
         <HistoryChart history={me?.history ?? []} />
+        <Chronicle game={game} />
         {fates.length > 0 && (
           <div className="outcome__achievements">
             <h2>{t("fate.title")}</h2>
