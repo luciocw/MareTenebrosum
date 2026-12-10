@@ -320,3 +320,33 @@ export const EVENT_KEYS: Readonly<Record<EventCardId, EventKeys>> = {
     ]
   }
 };
+
+/** Textos da ruptura próprios de cada campanha: cada época rompe com a metrópole do seu jeito. */
+export const RUPTURE_KEYS: Readonly<
+  Record<CampaignId, { readonly declare: MessageKey; readonly note: MessageKey; readonly wonTitle: MessageKey; readonly wonBody: MessageKey; readonly autonomyTitle: MessageKey; readonly autonomyBody: MessageKey }>
+> = {
+  americas: {
+    declare: "council.declare",
+    note: "rupture.americas.note",
+    wonTitle: "outcome.won.title",
+    wonBody: "outcome.won.body",
+    autonomyTitle: "outcome.autonomy.title",
+    autonomyBody: "outcome.autonomy.body"
+  },
+  vinland: {
+    declare: "rupture.vinland.declare",
+    note: "rupture.vinland.note",
+    wonTitle: "rupture.vinland.wonTitle",
+    wonBody: "rupture.vinland.wonBody",
+    autonomyTitle: "outcome.autonomy.title",
+    autonomyBody: "outcome.autonomy.body"
+  },
+  oceania: {
+    declare: "council.declare",
+    note: "rupture.oceania.note",
+    wonTitle: "rupture.oceania.wonTitle",
+    wonBody: "rupture.oceania.wonBody",
+    autonomyTitle: "rupture.oceania.autonomyTitle",
+    autonomyBody: "rupture.oceania.autonomyBody"
+  }
+};

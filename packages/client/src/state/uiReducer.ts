@@ -33,6 +33,7 @@ import {
   declareIndependence,
   negotiateAutonomy,
   organizeColony,
+  petitionSelfRule,
   type ColonyFocus,
   type FatherId,
   type IndependenceError,
@@ -297,6 +298,7 @@ export type UiAction =
   | { readonly type: "requestDeclare" }
   | { readonly type: "declareIndependence" }
   | { readonly type: "negotiateAutonomy" }
+  | { readonly type: "petitionSelfRule" }
   | { readonly type: "organizeColony"; readonly colonyId: string; readonly focus: ColonyFocus }
   | { readonly type: "dismissOutcome" };
 
@@ -1216,6 +1218,12 @@ const reduce = (state: UiState, action: UiAction): UiState => {
 
     case "requestDeclare":
       return { ...state, confirmDeclare: true };
+
+    case "petitionSelfRule": {
+      const result = petitionSelfRule(game);
+      if (!result.ok) return state;
+      return { ...state, game: result.state, councilOpen: false, confirmDeclare: false, journal: [{ key: "journal.petitionGranted" }] };
+    }
 
     case "negotiateAutonomy": {
       const result = negotiateAutonomy(game);

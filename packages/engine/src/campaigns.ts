@@ -24,6 +24,15 @@ export interface CampaignInfo {
   readonly climate: ClimateBand;
   /** Turnos por ano: campanhas curtas no calendário têm estações, para dar tempo de crescer. */
   readonly turnsPerYear: number;
+  /** Como a campanha chega ao fim: cada época rompe com a metrópole do seu jeito. */
+  readonly rupture: CampaignRupture;
+}
+
+export interface CampaignRupture {
+  /** Multiplica a força que a metrópole manda depois da declaração. */
+  readonly royalFactor: number;
+  /** Rebeldia (%) para pedir governo próprio sem guerra; null onde esse caminho não existe. */
+  readonly petitionAt: number | null;
 }
 
 export const CAMPAIGN_INFO: Readonly<Record<CampaignId, CampaignInfo>> = {
@@ -35,7 +44,9 @@ export const CAMPAIGN_INFO: Readonly<Record<CampaignId, CampaignInfo>> = {
     rivalCount: 2,
     shape: "continent",
     climate: "americas",
-    turnsPerYear: 1
+    turnsPerYear: 1,
+    // A ruptura clássica: declarar e enfrentar a força expedicionária inteira.
+    rupture: { royalFactor: 1, petitionAt: null }
   },
   // História alternativa: e se os nórdicos (e os vizinhos que navegavam o Atlântico) tivessem ficado?
   vinland: {
@@ -46,7 +57,9 @@ export const CAMPAIGN_INFO: Readonly<Record<CampaignId, CampaignInfo>> = {
     rivalCount: 2,
     shape: "continent",
     climate: "north",
-    turnsPerYear: 1
+    turnsPerYear: 1,
+    // No ano 1000 a travessia do Atlântico Norte é longa e perigosa: o rei manda bem menos gente.
+    rupture: { royalFactor: 0.6, petitionAt: null }
   },
   oceania: {
     startYear: 1770,
@@ -57,7 +70,9 @@ export const CAMPAIGN_INFO: Readonly<Record<CampaignId, CampaignInfo>> = {
     shape: "archipelago",
     climate: "south",
     // 1770–1900 em um turno por ano seriam só 130 turnos: nas simulações, ninguém chegava à independência.
-    turnsPerYear: 2
+    turnsPerYear: 2,
+    // No século XIX, colônias distantes ganharam governo próprio por petição: com muita rebeldia, dá para evitar a guerra.
+    rupture: { royalFactor: 1, petitionAt: 75 }
   }
 };
 

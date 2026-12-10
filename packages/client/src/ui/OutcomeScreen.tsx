@@ -1,7 +1,7 @@
 import { score, type GameState } from "@mare/engine";
 import { useState, type Dispatch } from "react";
 import { useTranslate } from "../i18n/i18n.tsx";
-import { NATION_NAME_KEYS } from "../i18n/names.ts";
+import { NATION_NAME_KEYS, RUPTURE_KEYS } from "../i18n/names.ts";
 import { ACHIEVEMENT_KEYS, earnedAchievements, unlockAchievements } from "../state/achievements.ts";
 import { HistoryChart } from "./HistoryChart.tsx";
 import type { MessageKey } from "../i18n/ptBR.ts";
@@ -30,7 +30,14 @@ export const OutcomeScreen = ({ game, onNewGame, dispatch }: OutcomeScreenProps)
   const humans = game.players.filter((p) => !p.ai && !p.crown);
   const me = game.players.find((p) => p.id === game.currentPlayerId);
   const expedition = game.mode.kind === "expedition";
-  const text = expedition ? { title: "outcome.expedition.title" as const, body: "outcome.expedition.body" as const } : TEXTS[game.outcome];
+  const rupture = RUPTURE_KEYS[game.campaign];
+  const text: { readonly title: MessageKey; readonly body: MessageKey } = expedition
+    ? { title: "outcome.expedition.title", body: "outcome.expedition.body" }
+    : game.outcome === "won"
+      ? { title: rupture.wonTitle, body: rupture.wonBody }
+      : game.outcome === "autonomy"
+        ? { title: rupture.autonomyTitle, body: rupture.autonomyBody }
+        : TEXTS[game.outcome];
   const points = score(game, game.currentPlayerId);
   const day = game.mode.kind === "expedition" ? game.mode.daily : null;
   const share = async (): Promise<void> => {
