@@ -46,7 +46,25 @@ Cada continente é uma campanha separada, com mapa, época e elenco próprios. O
 
 **Mapas:** gerados aleatoriamente a partir de regras do continente (clima, relevo, recursos), com opção de um mapa "histórico" aproximado em cada campanha.
 
-**Fim de partida:** independência vencida, derrota para a força expedicionária, ou limite de anos atingido (vitória por pontuação).
+**Fim de partida:** independência vencida, autonomia negociada (vitória parcial), derrota para a força expedicionária, ou limite de anos atingido (vitória por pontuação).
+
+**Ruptura por campanha:** o caminho até o fim muda com o continente.
+
+| Campanha | Como se rompe com a metrópole |
+| --- | --- |
+| Américas | Pela guerra: o Rei manda a força expedicionária inteira |
+| Vinland | Pela guerra, mas a metrópole está longe: a força é 40% menor |
+| Oceania | Pela guerra, ou por uma petição de governo próprio sem guerra (60% de rebeldes no ritmo normal, 75% no rápido) |
+
+**Ritmo:** a partida nova já vem no ritmo rápido (colonos nascem com menos comida, obras e sinos rendem mais); o normal continua disponível. Os números estão em `docs/EQUILIBRIO.md`.
+
+**Três atos:** depois dos primeiros passos, a campanha mostra a meta do momento num quadro pequeno no mapa.
+
+| Ato | Metas |
+| --- | --- |
+| 1 · Chegada | 2 colônias, 5 colonos, 1 obra |
+| 2 · Prosperidade | 4 colônias, 16 colonos, 2 personagens no conselho, 25% de rebeldes |
+| 3 · Ruptura | 50% de rebeldes, prontidão para a guerra e a declaração |
 
 ## Nações colonizadoras
 
@@ -94,6 +112,13 @@ Os povos nativos são sociedades com cultura e reação próprias, não obstácu
 
 **Atitude:** um medidor por povo, de amigável a hostil. Cai com ocupação de terras e ataques; sobe com comércio justo e presentes.
 
+**Agenda própria:** cada povo reage como um todo ao que o jogador faz com as suas aldeias.
+
+- **Confederação:** com a atitude média baixa e pelo menos duas aldeias, o povo se une; todas as aldeias passam a atacar, e com mais frequência.
+- **Pacto:** com a atitude média alta, o povo pressiona menos e paga melhor no comércio.
+- **Crescimento:** povos bem tratados fundam aldeias novas de tempos em tempos (no máximo quatro por povo).
+- **Memória:** aldeias destruídas ficam registradas e aparecem no desfecho da partida, em "Os povos da terra".
+
 **Pesquisa:** nomes, culturas e representação visual precisam de pesquisa e, idealmente, de revisão por alguém dessas comunidades antes da publicação.
 
 ## Loop principal de jogo
@@ -127,6 +152,7 @@ O ciclo econômico (explorar, fundar, produzir, comerciar) se repete a cada turn
 - Prédios evoluem em níveis (casa → oficina → fábrica) e custam martelos e ferramentas.
 - Comida sustenta a população; excedente gera novos colonos.
 - Armazém com capacidade limitada; o excesso estraga.
+- **Foco da colônia:** três botões (Comida, Comércio, Sinos) reorganizam todos os colonos de uma vez para aquele objetivo, sem deixar ninguém com fome. O ajuste fino, colono por colono, continua disponível.
 
 ### Economia e cadeia produtiva
 
@@ -161,6 +187,7 @@ O ciclo econômico (explorar, fundar, produzir, comerciar) se repete a cada turn
 - O Rei aumenta impostos ao longo do tempo. Recusar um aumento boicota aquele produto até pagar uma multa.
 - O Rei reforça a força expedicionária conforme a colônia cresce.
 - Eventos: guerras na Europa arrastam a colônia, pedidos de ouro, favores.
+- **Elenco:** o Rei, o piloto e os governadores rivais têm nome próprio (todos inventados) e assinam as cartas que mandam.
 
 ### Independência
 
@@ -168,6 +195,9 @@ O ciclo econômico (explorar, fundar, produzir, comerciar) se repete a cada turn
 - Com mais de 50% de apoio total, a independência pode ser declarada.
 - O Rei envia a força expedicionária (o primeiro desembarque vem dois turnos depois da declaração, para dar tempo de armar as colônias); vence quem esgotar as tropas do Rei, perde quem ficar sem colônias.
 - Colônias com alto apoio dão bônus de combate aos defensores.
+- **Prontidão para a guerra:** o Conselho compara os soldados do jogador com a força do Rei e diz se a guerra está fraca, arriscada ou pronta. Nas simulações, abaixo de 30% da força do Rei a guerra nunca foi vencida; acima de 50%, nunca foi perdida.
+- **Autonomia negociada:** depois de 15 turnos de guerra, quem ainda segura mais colônias que a Coroa pode propor um acordo: governo próprio sob a bandeira do Rei. Conta como vitória parcial.
+- **Crônica:** no fim, a partida vira um texto curto com os marcos (chegada, primeira colônia, auge, conselho, povos, declaração e desfecho), que pode ser copiado.
 
 ### Personagens históricos
 
@@ -216,6 +246,9 @@ O conceito visual é **"o mapa é uma carta náutica viva"**: pixel art retrô c
 
 - Jogável com uma mão: tocar seleciona, arrastar move, segurar abre detalhes.
 - Turno rápido: botão "próxima unidade" e fim de turno sempre no polegar.
+- **Painel de ordens recolhível:** uma aba na borda do painel o reduz a uma faixa com a unidade e o fim do turno, deixando cerca de 80% da tela para o mapa (63% com o painel aberto).
+- **Abertura enxuta:** a tela de partida nova mostra um resumo da viagem e o botão de zarpar na primeira tela; as escolhas ficam atrás de "personalizar". No celular o mapa abre um nível de zoom mais afastado.
+- **Ordens seguras:** "Explorar" some do navio enquanto há passageiros a bordo, para ninguém ficar preso no mar.
 - Save automático a cada turno; retomar a partida em um toque.
 - No desktop, a mesma interface ganha atalhos de teclado, mouse e tela mais ampla.
 - Tutorial embutido na primeira partida, contado pelo diário de bordo, sem telas de texto longas.
@@ -238,6 +271,8 @@ A IA começa com regras simples e legíveis ("se acontece X, faz Y") e ganha cam
 | Potências rivais | Onde fundar colônias, o que produzir, quando comerciar e guerrear | Prioridades fixas por nação (ex.: Espanha expande e ataca, Holanda comercia) |
 | Povos nativos | Comerciar, ensinar, exigir, atacar | Medidor de atitude + gatilhos por evento |
 | O Rei | Impostos, eventos, tamanho da força expedicionária | Regras ligadas à riqueza e ao tamanho do jogador |
+
+**Tamanho das rivais:** cada rival funda até 10 colônias de 4 colonos; no teto, as colônias crescem até 8 colonos. Colono sem vaga vai embora e a rival para de recrutar, para não acumular gente parada.
 
 **Níveis de dificuldade:** ajustam bônus da IA, impostos e força expedicionária, não a inteligência em si.
 

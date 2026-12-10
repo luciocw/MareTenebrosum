@@ -2907,3 +2907,84 @@ kbd {
   margin: 0.3rem 0 0.6rem;
   line-height: 1.4;
 }
+
+/* Painel de ordens recolhível: a aba fica na borda de cima; recolhido, sobra uma faixa. */
+.ledger__toggle {
+  position: absolute;
+  left: 10px;
+  bottom: 100%;
+  width: 48px;
+  height: 30px;
+  padding: 0;
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--ink);
+  background: var(--parchment);
+  border: 1px solid var(--ink);
+  border-bottom: none;
+  border-radius: 4px 4px 0 0;
+  cursor: pointer;
+}
+
+/* Área de toque maior que a aba desenhada. */
+.ledger__toggle::before {
+  content: "";
+  position: absolute;
+  inset: -14px -8px 0;
+}
+
+.ledger--collapsed .ledger__journal {
+  max-height: none;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ledger--collapsed .ledger__body {
+  flex-wrap: nowrap;
+  align-items: center;
+  padding-top: 0.35rem;
+  padding-bottom: 0.35rem;
+}
+
+.ledger--collapsed .ledger__unit {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.6rem;
+}
+
+.ledger--collapsed .ledger__unit-name {
+  margin: 0;
+}
+
+.ledger--collapsed .ledger__rows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.35rem;
+}
+
+.ledger--collapsed .ledger__rows dd {
+  margin-right: 0.5rem;
+}
+
+.ledger--collapsed .ledger__note,
+.ledger--collapsed .ledger__cargo,
+.ledger--collapsed .ledger__actions,
+.ledger--collapsed .ledger__idle,
+.ledger--collapsed .wax-seal .hotkey {
+  display: none;
+}
+
+.ledger--collapsed .ledger__seal {
+  order: 0;
+}
+
+.ledger--collapsed .wax-seal {
+  width: auto;
+  height: 44px;
+  padding: 0 1rem;
+  border-radius: 22px;
+  white-space: nowrap;
+}

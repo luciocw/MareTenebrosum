@@ -96,6 +96,37 @@ Todas com bandeira e cores próprias, desenhadas para o jogo a partir de símbol
 | Rússia | Companhia Russo-Americana; forte no Havaí em 1816 | peles e resistência ao frio |
 | Alemanha | Nova Guiné e Samoa a partir de 1884 | indústria (oficinas rendem mais) |
 
+## 8. Ritmo, objetivos e desfecho ✅
+
+Entregas de dezembro de 2026, nascidas de simulações IA contra IA (números em `EQUILIBRIO.md`).
+
+- **Ritmo rápido como padrão** ✅: no ritmo normal, metade das partidas simuladas não chegava a 50% de rebeldes.
+- **Prontidão para a guerra** ✅: medidor no Conselho antes de declarar.
+- **Autonomia negociada** ✅: saída com vitória parcial depois de 15 turnos de guerra.
+- **Três atos** ✅: Chegada, Prosperidade e Ruptura, com metas visíveis no mapa.
+- **Desfecho por campanha** ✅: força menor em Vinland; petição sem guerra na Oceania.
+- **Crônica da partida** ✅: resumo em texto no fim, com botão de copiar.
+- **Elenco com nome** ✅: Rei, piloto e governadores assinam as cartas.
+
+## 9. Menos trabalho repetido ✅
+
+- **Foco da colônia** ✅: Comida, Comércio ou Sinos com um toque.
+- **Abertura mais limpa** ✅: zarpar na primeira tela; escolhas em "personalizar".
+- **Explorar escondido com passageiros** ✅.
+- **Painel de ordens recolhível** ✅: mapa livre de 63% para 79% no celular.
+- 💡 Lembrar entre partidas se o painel ficou recolhido.
+
+## 10. Nativos com agenda ✅ (alianças militares continuam para depois)
+
+- **Confederação e pacto** ✅: o povo inteiro reage à atitude média das suas aldeias.
+- **Aldeias novas** ✅: povos bem tratados crescem, até quatro aldeias.
+- **Destino dos povos no desfecho** ✅.
+- 💡 Aliança militar contra um rival europeu.
+
+## 11. Rivais ✅
+
+- **Sem colonos parados** ✅: no teto de colônias, as rivais crescem até 8 colonos por colônia e dispensam o excedente (a partida de teste caiu de cerca de 1.750 unidades para 264).
+
 ## Ordem sugerida
 
 1. Pioneiros: estrada, arar e derrubar mata (R, P, L).
