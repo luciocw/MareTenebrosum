@@ -27,6 +27,7 @@ import { useState, type Dispatch } from "react";
 import { goodIcon } from "../art/goods.ts";
 import { useTranslate } from "../i18n/i18n.tsx";
 import { EUROPE_PORT_KEYS, GOOD_NAME_KEYS, TERRAIN_NAME_KEYS, unitTitleKey } from "../i18n/names.ts";
+import { loadPanelCollapsed, savePanelCollapsed } from "../state/panelPrefs.ts";
 import type { JournalEntry, UiAction } from "../state/uiReducer.ts";
 import { Journal } from "./Journal.tsx";
 import { ActionSheet } from "./ActionSheet.tsx";
@@ -57,7 +58,7 @@ const steps = (points: number): number => Math.ceil(points / MOVE_STEP);
 export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, actionSheetOpen, canUndo, dispatch }: OrdersPanelProps) => {
   const t = useTranslate();
   // Recolhido, o painel vira uma faixa (unidade e fim do turno) e devolve o mapa; os atalhos continuam valendo.
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(loadPanelCollapsed);
   const terrain = selected === null ? null : terrainAt(game.map, selected.position);
   const cargo = selected === null ? [] : cargoOf(game, selected.id);
   const slots = selected === null ? 0 : UNIT_INFO[selected.kind].cargoSlots;
@@ -121,6 +122,7 @@ export const OrdersPanel = ({ game, selected, journal, confirmEndTurn, actionShe
         className="ledger__toggle"
         onClick={(event) => {
           setCollapsed(!collapsed);
+          savePanelCollapsed(!collapsed);
           // Solta o foco: senão a barra de espaço (fim do turno) acionaria a aba de novo.
           event.currentTarget.blur();
         }}
