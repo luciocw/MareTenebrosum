@@ -12,6 +12,7 @@ export * from "./escort.ts";
 export * from "./events.ts";
 export * from "./explore.ts";
 export * from "./fathers.ts";
+export * from "./focus.ts";
 export * from "./fog.ts";
 export * from "./game.ts";
 export * from "./generate.ts";

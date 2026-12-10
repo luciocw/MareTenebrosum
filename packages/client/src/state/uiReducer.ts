@@ -32,6 +32,8 @@ import {
   chooseFather,
   declareIndependence,
   negotiateAutonomy,
+  organizeColony,
+  type ColonyFocus,
   type FatherId,
   type IndependenceError,
   attack,
@@ -295,6 +297,7 @@ export type UiAction =
   | { readonly type: "requestDeclare" }
   | { readonly type: "declareIndependence" }
   | { readonly type: "negotiateAutonomy" }
+  | { readonly type: "organizeColony"; readonly colonyId: string; readonly focus: ColonyFocus }
   | { readonly type: "dismissOutcome" };
 
 export const initialUiState: UiState = {
@@ -1023,6 +1026,12 @@ const reduce = (state: UiState, action: UiAction): UiState => {
     case "workBuilding": {
       if (state.colonyPickId === null || state.openColonyId === null) return state;
       return colonyAction(state, assignWork(game, state.colonyPickId, state.openColonyId, { kind: "building", building: action.building }));
+    }
+
+    case "organizeColony": {
+      const result = organizeColony(game, action.colonyId, action.focus);
+      if (!result.ok) return state;
+      return { ...state, game: result.state, journal: [{ key: `journal.focus.${action.focus}` }] };
     }
 
     case "releaseWork":
