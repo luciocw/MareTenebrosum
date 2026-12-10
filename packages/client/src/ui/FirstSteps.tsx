@@ -2,6 +2,7 @@ import type { GameState } from "@mare/engine";
 import { useEffect, useState } from "react";
 import { useTranslate } from "../i18n/i18n.tsx";
 import type { MessageKey } from "../i18n/ptBR.ts";
+import { ActGoals } from "./ActGoals.tsx";
 import { FIRST_STEPS, loadFirstSteps, saveFirstSteps, stepsDone, type FirstStep, type FirstStepsProgress } from "../state/firstSteps.ts";
 
 const STEP_KEYS: Readonly<Record<FirstStep, MessageKey>> = {
@@ -33,7 +34,8 @@ export const FirstSteps = ({ game, resetToken }: { readonly game: GameState; rea
     saveFirstSteps(next);
   }, [done, progress]);
 
-  if (progress.hidden) return null;
+  // Guia fechado: o lugar passa a mostrar as metas do ato atual.
+  if (progress.hidden) return <ActGoals game={game} />;
   const hide = (): void => {
     const next = { ...progress, hidden: true };
     setProgress(next);
